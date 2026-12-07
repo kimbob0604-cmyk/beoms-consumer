@@ -83,6 +83,7 @@
       return `${sec} <span class="muted">수출</span> ${pctB(y, 0)} <span class="muted">· 종목 시총 중앙값</span> ${pctB(median(data.stocks.filter(s => s.sector === sec).map(s => s.ret3)), 0)}`;
     });
     const pv = ss.filter(s => s.preview);
+    const nb = data.nowcast, ncs = nb ? ss.filter(s => s.nc && s.nc.q === nb.q && s.nc.est != null) : [];
     const sv = s => `${pick(s.c, s.n)} <span class="muted">${own(s) ? '수출' : '업황'}</span> ${pctB(mainFlow(s).yoy3, 0)} <span class="muted">· 시총</span> ${pctB(s.ret3, 0)}`;
     const rows = [
       ['분야', secs.join(' · ')],
@@ -91,6 +92,8 @@
       moves.length ? ['국가', moves.map(m => `${U.esc(m.g.label)} → ${cname(m.c)} ${pctB(m.y, 0)}`).join(' · ')] : null,
       up.length ? ['수출↑ 시총↓', `${up.map(sv).join(' · ')} <span class="muted small">(회사 지역 흐름이 매출의 ${data.cover_min * 100}% 이상인 종목만 · 시총은 3개월 변화)</span>`] : null,
       dn.length ? ['수출↓ 시총↑', dn.map(sv).join(' · ')] : null,
+      ncs.length ? ['분기 매출 추정', `<a href="stocks.html${st.sector === 'all' ? '' : `?sector=${encodeURIComponent(st.sector)}`}">${nb.q.slice(2)} · ${ncs.length}곳 중 ${ncs.filter(s => s.nc.yoy >= 0).length}곳 증가</a> <span class="muted">(${+nb.last_ym.slice(5)}월 수출까지 · ${nb.progress.filter(p => p.done).length}/3개월)</span> · `
+        + ncs.slice().sort((a, b) => b.nc.yoy - a.nc.yoy).slice(0, 3).map(s => `${pick(s.c, s.n)} ${pctB(s.nc.yoy, 0)}`).join(' · ')] : null,
       pv.length ? ['프리뷰', pv.map(s => `${pick(s.c, s.n)} ${s.preview.q.slice(2)} 추정 ${U.eok(s.preview.est)}${s.preview.cns ? ` <span class="muted">(컨센 대비</span> ${pctB(s.preview.diff, 0)}<span class="muted">)</span>` : ''} ${s.preview.verdict ? `<i class="cs-v ${s.preview.verdict.replace(' ', '')}">${s.preview.verdict}</i>` : ''}`).join(' · ')] : null,
     ].filter(Boolean);
     $('brief').innerHTML = `<div class="card cs-brief"><h3>${ymLabel(data.last_ym)}월 요점 <small class="muted">숫자는 최근 3개월 전년비 · 규칙으로 뽑은 것이라 해석은 붙이지 않습니다</small></h3>
@@ -523,6 +526,75 @@
     }).join('');
   }
 
+  // ---------- 수출로 본 분기 매출 추정판 (nowcast.py, 2026-12-07 — 세종데이터 '수출 기반 분기 추정' 구조 참고) ----------
+  // 실적이 아직 안 나온 분기의 매출을 수출(회사 지역 흐름)로 어림한다. 회사 수출로 확인된 흐름은 수출만, 상관이 약한 흐름은 작년 같은 분기·최근 추세(계절)와 섞는다.
+  // 범위(전년 대비 −70% 미만·+100% 초과)를 벗어나면 숫자를 숨긴다. 추정은 db/nowcast.db 에 달마다 남겨 상향·하향과 적중을 본다.
+  const NC_BINS = [[-Infinity, -0.2, '−20% 이하'], [-0.2, -0.1, '−20~−10%'], [-0.1, 0, '−10~0%'], [0, 0.1, '0~10%'], [0.1, 0.2, '10~20%'], [0.2, 0.5, '20~50%'], [0.5, Infinity, '+50% 이상']];
+  const qLabel = q => `${q.slice(2, 4)}년 ${q[5]}분기`;
+  const ncHow = n => (n.w >= 1 ? '<span class="pill" title="회사 수출로 확인된 흐름 — 수출만으로 계산">수출</span>'
+    : `<span class="pill" title="매출 상관 ${n.r.toFixed(2)} — 수출 쪽 ${Math.round(n.w * 100)}%, 계절(작년 같은 분기 × 최근 4분기 추세) ${Math.round((1 - n.w) * 100)}%">수출 ${Math.round(n.w * 100)}% · 계절 ${Math.round((1 - n.w) * 100)}%</span>`);
+  function renderNowcast() {
+    const b = data.nowcast;
+    if (!b) { $('nowcast').innerHTML = ''; return; }
+    const all = data.stocks.filter(s => s.nc && s.nc.q === b.q);
+    const rows = all.filter(inSector);
+    const shown = rows.filter(s => s.nc.est != null).sort((x, y) => y.nc.yoy - x.nc.yoy);
+    const out = rows.filter(s => s.nc.est == null);
+    const up = shown.filter(s => s.nc.yoy >= 0).length;
+    const lastM = +b.last_ym.slice(5);
+    const bins = NC_BINS.map(([lo, hi, l]) => [l, shown.filter(s => s.nc.yoy >= lo && s.nc.yoy < hi).length, lo >= 0]);
+    const top = Math.max(1, ...bins.map(x => x[1]));
+    const sumB = shown.reduce((t, s) => t + s.nc.base, 0), sumE = shown.reduce((t, s) => t + s.nc.est, 0);
+    const por = s => (s.mc && s.nc.op > 0 ? s.mc / (s.nc.op * 4) : null);
+    const revs = rows.filter(s => s.nc.rev && Math.abs(s.nc.rev.chg) >= b.rev_min);
+    const acc = b.acc.length ? b.acc[b.acc.length - 1] : null;
+    const rec = acc
+      ? `<b>${qLabel(acc.q)}</b> 저장 추정 ${acc.n}곳 · 방향 적중 <b>${acc.hit}/${acc.n}</b> · 오차 중앙값 <b>${(acc.mae * 100).toFixed(1)}%</b>`
+      : b.back ? `<b>${qLabel(b.back.q)}</b> 되맞춤 ${b.back.n}곳 · 방향 적중 <b>${b.back.hit}/${b.back.n}</b> · 오차 중앙값 <b>${(b.back.mae * 100).toFixed(1)}%</b>
+          <small class="muted">— 저장 기록이 아직 없어 그 분기 전 자료로 다시 계산한 값(수출은 석 달 확정치). 이번 달부터 기록을 쌓아 실제 공시와 맞춰 봅니다.</small>` : '<span class="muted">비교할 기록이 아직 없습니다.</span>';
+    const nextM = b.progress.find(p => !p.done);
+    $('nowcast').innerHTML = `<div class="card cs-nc">
+      <div class="cs-d-head"><h3>수출로 본 ${qLabel(b.q)} 매출 <small class="muted">${lastM}월 수출까지 · 회사 지역 흐름이 있는 ${all.length}곳${st.sector !== 'all' ? ` 중 ${U.esc(st.sector)} ${rows.length}곳` : ''}</small></h3></div>
+      <p class="cs-nc-lead">${lastM}월 수출로 보면 <b>${shown.length}곳 중 <span class="up">${up}곳</span></b>은 작년 같은 분기보다 매출이 늘고 <b class="down">${shown.length - up}곳</b>은 줄어드는 계산${out.length ? ` <small class="muted">(범위 밖 ${out.length}곳 제외)</small>` : ''}</p>
+      <div class="cs-nc-top">
+        <div class="cs-nc-bins">${bins.map(([l, n, pos]) => `<div class="cs-nc-bin"><b>${n}</b><i class="${pos ? 'up' : 'down'}" style="height:${Math.round(n / top * 54) + 2}px"></i><small>${l}</small></div>`).join('')}</div>
+        <div class="cs-nc-side">
+          <div><span class="muted">${qLabel(b.q)} 수출 반영</span> <b>${b.progress.filter(p => p.done).length}/3개월</b></div>
+          <div class="cs-nc-prog">${b.progress.map(p => `<span class="${p.done ? 'on' : ''}">${+p.ym.slice(5)}월 ${p.done ? '✓' : `<small>${p.eta} 예상</small>`}</span>`).join('')}</div>
+          <div><span class="muted">작년 같은 분기 합</span> ${U.eok(sumB)} → <span class="muted">추정 합</span> <b>${U.eok(sumE)}</b> ${pctB(sumB > 0 ? sumE / sumB - 1 : null)}</div>
+          <div class="small">${rec}</div>
+          <div class="small">${revs.length ? `<span class="muted">지난 기록 대비</span> 상향 ${revs.filter(s => s.nc.rev.chg > 0).map(s => `${pick(s.c, s.n)} ${pctB(s.nc.rev.chg, 0)}`).join(' · ') || '<span class="muted">없음</span>'}
+              · 하향 ${revs.filter(s => s.nc.rev.chg < 0).map(s => `${pick(s.c, s.n)} ${pctB(s.nc.rev.chg, 0)}`).join(' · ') || '<span class="muted">없음</span>'}`
+            : `<span class="muted">상향·하향: ${nextM ? `${+nextM.ym.slice(5)}월 치(${nextM.eta})가 들어오면 이번 기록과 비교합니다` : '다음 기록과 비교합니다'}.</span>`}</div>
+        </div>
+      </div>
+      <div class="tbl-wrap"><table class="tbl cs-tbl cs-nc-tbl"><thead><tr><th>종목</th><th>분야</th><th title="수출 쪽과 계절 쪽 가중치">방식</th>
+        <th class="num">작년 ${b.q.slice(5)} 매출</th><th class="num">${b.q.slice(5)} 추정</th><th class="num">전년비</th>
+        <th class="num" title="추정 매출 × 최근 4분기 영업이익률">추정 영업이익</th><th class="num" title="시총 ÷ (추정 영업이익 × 4)">연환산 POR</th>
+        <th class="num" title="같은 분기를 지난달 수출로 추정했던 값 대비">지난 기록 대비</th><th title="그 분기 전 자료로 다시 계산한 추정 전년비 → 실제 전년비">지난 분기 되맞춤</th></tr></thead>
+      <tbody>${[...shown, ...out].map(s => {
+        const n = s.nc, h = n.past[n.past.length - 1];
+        return `<tr data-s="${s.c}" class="${st.s === s.c ? 'on' : ''}" ${Stock.hintAttr(s)}>
+          <td class="name-cell">${Stock.link(s)}</td><td class="muted">${s.sector}</td><td>${ncHow(n)}</td>
+          <td class="num" data-v="${n.base}">${U.eok(n.base)}</td>
+          ${n.est == null ? `<td class="num muted" colspan="2" title="전년 대비 ${b.lo * 100}% 미만 또는 +${b.hi * 100}% 초과 — 숫자를 숨깁니다">범위 밖</td>`
+            : `<td class="num" data-v="${n.est}"><b>${U.eok(n.est)}</b></td><td class="num" data-v="${n.yoy}">${pctB(n.yoy)}</td>`}
+          <td class="num" data-v="${n.op ?? ''}">${n.op != null && n.est != null ? U.eok(n.op) : '<span class="muted">–</span>'}</td>
+          <td class="num" data-v="${por(s) ?? ''}">${por(s) && n.est != null ? U.mult(por(s)) : '<span class="muted">–</span>'}</td>
+          <td class="num" data-v="${n.rev?.chg ?? ''}">${n.rev ? pctB(n.rev.chg) : '<span class="muted">–</span>'}</td>
+          <td class="small">${h ? `${h.q.slice(2)} ${U.pct(h.yoy, 0)} → <b class="${U.cls(h.act_yoy)}">${U.pct(h.act_yoy, 0)}</b> ${(h.yoy >= 0) === (h.act_yoy >= 0) ? '<span class="up" title="늘지·줄지 방향이 맞음">✓</span>' : '<span class="down" title="방향이 틀림">✗</span>'}` : '<span class="muted">–</span>'}</td></tr>`;
+      }).join('')}</tbody></table></div>
+      <details class="cs-nc-how"><summary>ⓘ 어떻게 계산하나</summary>
+        <p>① 수출 쪽 = 작년 같은 분기 매출 × (1 + a + b × 분기 수출 전년비). a·b 는 지난 12분기의 (수출 전년비, 매출 전년비)에 맞춘 직선이고, 덜 찬 분기는 들어온 달에 작년 같은 분기의 달별 비중을 적용해 분기 수출을 늘려 넣습니다.</p>
+        <p>② 계절 쪽 = 작년 같은 분기 매출 × (1 + 최근 4분기 매출 전년비) — 수출을 보지 않는 기준선.</p>
+        <p>③ 추정 = w × ① + (1 − w) × ②. 매출 상관 ${data.r_ok} 이상·${data.min_nq}분기 이상·수출 ÷ 매출 ${data.cover_min * 100}~${data.cover_max * 100}% 인 흐름(회사 수출로 확인)은 w = 1,
+          상관이 ${b.r_low}~${data.r_ok} 이면 w = (상관 − ${b.r_low}) ÷ ${(data.r_ok - b.r_low).toFixed(1)} — 수출과 덜 같이 움직일수록 계절 쪽을 더 믿습니다. 상관 ${b.r_low} 이하·수출이 너무 작거나 큰 종목은 판에 넣지 않습니다.</p>
+        <p>④ 작년 같은 분기 대비 ${b.lo * 100}% 미만이거나 +${b.hi * 100}% 넘으면 숫자를 숨기고 순위·합계에서 뺍니다. ⑤ 그 분기 실적이 공시되면 추정 대신 실제로 바뀌고 다음 분기로 넘어갑니다.</p>
+        <p>추정 영업이익 = 추정 매출 × 최근 4분기 영업이익률, 연환산 POR = 시총 ÷ (추정 영업이익 × 4). 추정은 반영한 마지막 수출 달마다 기록해 다음 달 상향·하향(±${b.rev_min * 100}% 넘게)과 공시 뒤 적중(늘지·줄지 방향, 오차 중앙값)을 봅니다.</p>
+        <p class="muted">수출은 품목·지역(시군구) 통계라 회사 직접 수출이 아닙니다. 해외 생산·내수·가격 변화는 반영되지 않습니다. 어림값이며 매매 권유가 아닙니다.</p>
+      </details></div>`;
+  }
+
   // ---------- 종목 표 ----------
   const verdictHtml = p => (!p ? '<span class="muted">–</span>' : p.verdict ? `<i class="cs-v ${p.verdict.replace(' ', '')}">${p.verdict}</i> <small class="${U.cls(p.diff)}">${U.pct(p.diff, 0)}</small>`
     : `<small class="muted" title="지난 분기 되맞춤 오차가 커서 판정은 내지 않는다">추정 ${U.eok(p.est)} · 참고</small>`);
@@ -735,6 +807,8 @@
               ${p.cns && !p.verdict ? `오차가 ${data.mae_ok * 100}% 를 넘어 BEAT·MISS 판정은 내지 않습니다. ` : ''}어림값이며 매매 권유가 아닙니다.</small></div>` : ''}
           ${s.next ? `<div class="cs-prev"><b>진행 중인 ${s.next.q} — ${s.next.months}개월 수출로 어림한 매출 ${U.eok(s.next.est)}</b>${s.next.cns ? ` · 컨센서스 ${U.eok(s.next.cns)} 대비 ${pctB(s.next.diff)}` : ''}
             <small class="muted">들어온 달의 수출에 전년 같은 분기의 달별 비중을 적용해 분기 수출을 어림했습니다. 달이 다 차기 전이라 판정은 내지 않습니다.</small></div>` : ''}
+          ${s.nc ? `<div class="cs-prev"><b>추정판 ${s.nc.q} 매출 ${s.nc.est != null ? `${U.eok(s.nc.est)} (작년 ${U.eok(s.nc.base)} 대비 ${pctB(s.nc.yoy)})` : '범위 밖'}</b> ${ncHow(s.nc)}
+            <small class="muted">수출 쪽 ${s.nc.est_exp != null ? U.eok(s.nc.est_exp) : '–'}${s.nc.est_season != null ? ` · 계절 쪽 ${U.eok(s.nc.est_season)} (최근 4분기 매출 전년비 ${U.pct(s.nc.g_season, 1)})` : ''} · ${s.nc.months}/3개월 반영 · 흐름: ${U.esc(s.nc.label)}${s.nc.rev ? ` · 지난 기록(${s.nc.rev.asof.slice(5)}월 수출까지) ${U.eok(s.nc.rev.prev)} 대비 ${U.pct(s.nc.rev.chg, 1)}` : ''}</small></div>` : ''}
           ${s.past?.length ? `<p class="small cs-past"><span class="muted">같은 방법으로 지난 분기를 다시 맞춰 보면 (추정 ÷ 실제 − 1):</span> ${s.past.map(h => `${h.q.slice(2)} <b class="${U.cls(h.err)}">${U.pct(h.err, 0)}</b>`).join(' · ')}</p>` : ''}
         </div>
         <div><h4>분기 수출 vs 매출 <small class="muted">억원 · 막대 = 매출, 선 = 지금 고른 프록시의 수출</small></h4><div id="q-chart"></div></div>
@@ -795,7 +869,7 @@
 
   const PARTS = [['brief', () => renderBrief()], ['watch', () => renderWatch()], ['mom', () => renderMom()], ['news', () => renderNews()],
     ['heat', () => renderHeat()], ['eu', () => renderEU()], ['tour', () => renderTour()], ['med', () => renderMed()], ['trends', () => renderTrends()],
-    ['alt', () => renderAlt()], ['amz', () => renderAmz()], ['prelim', () => renderPrelim()], ['decomp', () => renderDecomp()], ['groups', () => renderGroups()], ['chain', () => renderChain()], ['table', () => renderTable()],
+    ['alt', () => renderAlt()], ['amz', () => renderAmz()], ['prelim', () => renderPrelim()], ['decomp', () => renderDecomp()], ['groups', () => renderGroups()], ['nowcast', () => renderNowcast()], ['chain', () => renderChain()], ['table', () => renderTable()],
     ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
   // 탭 링크에 분야 필터를 붙인다 (다른 탭으로 가도 같은 분야)
   function tabLinks() {

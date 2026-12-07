@@ -134,3 +134,18 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 .dc-panel svg .yoy { fill: none; stroke: var(--sub); stroke-width: 2; } .dc-panel svg .pre { fill: url(#dc-hatch); stroke: var(--sub); }
 .dc-leg { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 4px 0; font-size: 12px; color: var(--sub); } .dc-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .dc-lines { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: var(--sub); } .dc-lines li { margin: 1px 0; }
+
+/* 수출로 본 분기 매출 추정판 (2026-12-07) */
+.cs-nc-lead { margin: 4px 0 12px; font-size: 16px; line-height: 1.5; } .cs-nc-lead .up, .cs-nc-lead b.up { color: var(--up); } .cs-nc-lead .down { color: var(--down); }
+.cs-nc-top { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.2fr); gap: 18px; align-items: end; margin-bottom: 12px; }
+@media (max-width: 760px) { .cs-nc-top { grid-template-columns: 1fr; } }
+.cs-nc-bins { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; align-items: end; }
+.cs-nc-bin { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; }
+.cs-nc-bin i { display: block; width: 70%; border-radius: 4px 4px 0 0; background: var(--down); opacity: .8; } .cs-nc-bin i.up { background: var(--up); }
+.cs-nc-bin small { color: var(--sub); font-size: 10px; text-align: center; white-space: nowrap; }
+.cs-nc-side { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.cs-nc-side b.up { color: var(--up); } .cs-nc-side b.down { color: var(--down); }
+.cs-nc-prog { display: flex; gap: 6px; flex-wrap: wrap; } .cs-nc-prog span { padding: 2px 8px; border-radius: 6px; background: var(--chip); color: var(--sub); font-size: 12px; }
+.cs-nc-prog span.on { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--text); font-weight: 700; }
+.cs-nc-tbl td .pill { white-space: nowrap; } .cs-nc-tbl td .up { color: var(--up); } .cs-nc-tbl td .down { color: var(--down); }
+.cs-nc-how { margin-top: 10px; font-size: 12.5px; line-height: 1.65; } .cs-nc-how summary { cursor: pointer; color: var(--sub); } .cs-nc-how p { margin: 6px 0; }

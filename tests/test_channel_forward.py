@@ -1,4 +1,7 @@
 """channel_forward.py — 공개 채널 미리보기 읽기, 키워드, 처음 실행 기준, 보낸 뒤에만 표시"""
+import json
+import os
+import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -49,6 +52,15 @@ class RunTest(unittest.TestCase):
             p = mock.patch.object(target, val, (lambda: self.c) if val == 'connect' else Path('/nonexistent/.env'))
             p.start()
             self.addCleanup(p.stop)
+        # 실제 channel_watch.json 은 채널이 늘어난다(2026-12-07 4곳) — 시험은 박종현 채널 하나로 고정
+        tmp = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8')
+        json.dump({'channels': [{'username': 'alexppark', 'label': '다올 박종현', 'keywords': ['아마존', 'Amazon', '틱톡', 'TikTok']}],
+                   'max_age_hours': 48}, tmp, ensure_ascii=False)
+        tmp.close()
+        self.addCleanup(os.unlink, tmp.name)
+        p = mock.patch.object(F, 'CFG', Path(tmp.name))
+        p.start()
+        self.addCleanup(p.stop)
         self.env = mock.patch.dict('os.environ', {'CONSUMER_TG_TOKEN': 't', 'CONSUMER_TG_CHAT': 'c', 'CONSUMER_TG_ENABLED': '1'})
         self.env.start()
         self.addCleanup(self.env.stop)
@@ -76,6 +88,19 @@ class RunTest(unittest.TestCase):
         code, _ = self.run_with([post(11, 'Amazon')], send=mock.Mock(side_effect=RuntimeError('x')))
         self.assertEqual(code, 1)
         self.assertEqual(self.last(), 10)
+
+
+
+class WatchWordsTest(unittest.TestCase):
+    def test_watch_mode_uses_stock_names_and_sector_words(self):
+        with mock.patch('consumer_bot.load', return_value={'stocks': [{'n': '삼양식품'}, {'n': '에이피알'}]}):
+            kws, strip = F.watch_words()
+        self.assertIn('삼양식품', kws)
+        self.assertIn('화장품', kws)
+        self.assertIn('아마존', kws)
+        p = post(1, '경기관련소비재 업종 동향')
+        self.assertEqual(F.hit(p, ['소비재'], strip), [])          # '경기관련소비재'는 소비재가 아니다
+        self.assertEqual(F.hit(post(2, '삼양식품 3Q 리뷰'), kws, strip)[:1], ['삼양식품'])
 
 
 if __name__ == '__main__':

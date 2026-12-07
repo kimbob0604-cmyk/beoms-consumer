@@ -27,6 +27,7 @@ from pathlib import Path
 
 import dash  # noqa: F401  (범스보드 모듈 경로 — dash.py)
 import consumer as K
+import nowcast as NC            # 수출로 본 분기 매출 추정판·기록 (2026-12-07)
 import db                      # 범스보드 dashboard.db
 import eu_trade as EUT
 import medical as MED
@@ -460,6 +461,7 @@ def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str) -> list:
                     nxt = {**nxt, 'months': part[2], 'verdict': None}      # 덜 찬 분기는 판정을 내지 않는다
             past = [{'q': h['q'], 'est': round(h['est']), 'act': round(h['act']), 'err': round(h['err'], 4)}
                     for h in K.hindcast(main['exp_q'], rev_q)]
+        nc = nowcast_row(t, fx, flows, rev_q, opm)
         qs = sorted(set(rev_q) | set(main['exp_q'] if main else {}))[-14:]
         # 화면에서 프록시(흐름)를 바꿔 다시 계산할 때 쓰는 값: 분기 매출, 아직 실적이 안 나온 분기의 컨센서스, 영업이익률
         last_rev = max(rev_q) if rev_q else ''
@@ -474,11 +476,70 @@ def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str) -> list:
             'flows': [{k: v for k, v in f.items() if k != 'exp_q'} for f in flows],
             'q': [{'q': q, 'rev': round(rev_q[q]) if q in rev_q else None,
                    'exp': round(main['exp_q'][q]) if main and q in main['exp_q'] else None} for q in qs],
-            'preview': prev, 'next': nxt, 'past': past, 'fit': fit,
+            'preview': prev, 'next': nxt, 'past': past, 'fit': fit, 'nc': nc,
             'rq': {q: round(v, 1) for q, v in sorted(rev_q.items())[-28:]}, 'opm': round(opm, 4) if opm is not None else None,
             'cnsq': {q: v for q, v in cnsq.items() if v[0] is not None},
         })
     return out
+
+
+def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm) -> dict | None:
+    """수출로 본 분기 매출 추정판의 한 줄 (nowcast.py). 회사 지역 흐름 중 수출 가중치가 가장 큰 것(같으면 상관 높은 것)을 쓴다"""
+    cands = [(NC.weight(f['r'], f['nq'], f['cover']), f) for f in flows if f['kind'] == 'sigungu' and f['basis'] != 'scan']
+    cands = [(w, f) for w, f in cands if w is not None]
+    if not cands:
+        return None
+    w, f = max(cands, key=lambda x: (x[0], x[1]['r']))
+    krw = [None if u is None else u * fx[m] / 1e8 for u, m in zip(f['usd'], t.months)]
+    tg = NC.target(t.months, krw, f['exp_q'], rev_q)
+    if not tg:
+        return None
+    q, eq, months = tg
+    b = NC.blend(eq, rev_q, q, w)
+    if not b:
+        return None
+    r1 = lambda v: None if v is None else round(v, 1)
+    r4 = lambda v: None if v is None else round(v, 4)
+    op = b['est'] * opm if b['est'] is not None and opm is not None else None
+    return {'q': q, 'months': months, 'flow': f['id'], 'label': f['label'], 'r': r4(f['r']), 'cover': r4(f['cover']),
+            'w': b['w'], 'base': r1(b['base']), 'est': r1(b['est']), 'yoy': r4(b['yoy']), 'range': b['range'],
+            'x': r4(b['x']), 'g_exp': r4(b['g_exp']), 'est_exp': r1(b['est_exp']), 'g_season': r4(b['g_season']),
+            'est_season': r1(b['est_season']), 'a': r4(b['a']), 'b': r4(b['b']), 'r2': r4(b['r2']), 'n': b['n'],
+            'op': r1(op), 'exp_q': r1(eq[q]),
+            'past': [{k: (r1(v) if k in ('est', 'act') else r4(v) if k != 'q' else v) for k, v in h.items()}
+                     for h in NC.backcast(f['exp_q'], rev_q, b['w'])]}
+
+
+def nowcast_board(stocks: list, last_ym: str, nc_conn=None) -> dict | None:
+    """추정판 머리: 분기·진행률·늘고 주는 곳 수, 기록(상향·하향·적중). nc_conn 이 있으면 이번 추정을 db/nowcast.db 에 남긴다"""
+    rows = [s for s in stocks if s.get('nc')]
+    if not rows:
+        return None
+    qs = [s['nc']['q'] for s in rows]
+    q = max(set(qs), key=qs.count)
+    shown = [s for s in rows if s['nc']['q'] == q and s['nc']['est'] is not None]
+    acc, back = [], None
+    if nc_conn is not None:
+        NC.save(nc_conn, last_ym, [{'c': s['c'], 'q': s['nc']['q'], 'est': s['nc']['est'], 'yoy': s['nc']['yoy'],
+                                    'w': s['nc']['w'], 'months': s['nc']['months']} for s in rows])
+        rev = NC.revisions(nc_conn, last_ym)
+        for s in rows:
+            if s['c'] in rev:
+                r = rev[s['c']]
+                s['nc']['rev'] = {'asof': r['prev_asof'], 'prev': round(r['prev'], 1), 'chg': round(r['chg'], 4)}
+        actual = {s['c']: s['rq'] for s in stocks if s.get('rq')}
+        acc = list(NC.accuracy(nc_conn, actual).values())
+    past = {}
+    for s in rows:                                    # 되맞춤 — 저장 기록이 쌓이기 전 참고
+        for h in s['nc']['past']:
+            past.setdefault(h['q'], []).append(h)
+    if past:
+        lq = max(past)
+        back = {**NC.summarize(lq, past[lq]), 'q': lq}
+    up = sum(1 for s in shown if s['nc']['yoy'] >= 0)
+    return {'q': q, 'last_ym': last_ym, 'progress': NC.progress(q, last_ym), 'n': len(shown), 'up': up, 'down': len(shown) - up,
+            'out': sum(1 for s in rows if s['nc']['q'] == q and s['nc']['range']), 'acc': acc, 'back': back,
+            'lo': NC.LO, 'hi': NC.HI, 'r_low': NC.R_LOW, 'rev_min': NC.REV_MIN}
 
 
 def surges(t: Trade, assets: dict) -> list:
@@ -583,7 +644,7 @@ def amazon_part(stocks) -> dict:
         aconn.close()
 
 
-def build(conn, tconn, hconn=None) -> tuple:
+def build(conn, tconn, hconn=None, nc_conn=None) -> tuple:
     hs = json.loads(HS_FILE.read_text(encoding='utf-8'))
     assets = json.loads(ASSETS.read_text(encoding='utf-8'))
     t = Trade(tconn, hs)
@@ -614,6 +675,7 @@ def build(conn, tconn, hconn=None) -> tuple:
                          {s['c']: s['sector'] for s in stocks}),
         'r_ok': K.R_OK, 'band': K.BAND, 'cover_min': K.COVER_MIN, 'cover_max': K.COVER_MAX, 'mae_ok': K.MAE_OK,
         'min_q': K.MIN_Q, 'min_nq': K.MIN_NQ,
+        'nowcast': nowcast_board(stocks, t.months[-1], nc_conn),
     }
     return data, {'built_at': data['built_at'], 'calls': calls}
 
@@ -624,7 +686,7 @@ def main() -> int:
         return 0
     conn, tconn = db.connect(), trade_connect()
     hconn = sqlite3.connect(f'file:{HISTORY_DB}?mode=ro', uri=True) if HISTORY_DB.exists() else None
-    data, calls = build(conn, tconn, hconn)
+    data, calls = build(conn, tconn, hconn, NC.connect())
     if data is None:
         print('수출 통계가 비어 있습니다. 건너뜁니다.')
         return 0
@@ -636,6 +698,9 @@ def main() -> int:
     OUT_CALLS.with_name('consumer_calls_pub.json').write_text(
         json.dumps({**calls, 'calls': calls_public(calls['calls']), 'public': True}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     pv = [s for s in data['stocks'] if s['preview']]
+    nb = data['nowcast']
+    if nb:
+        print(f"분기 매출 추정판: {nb['q']} ({sum(p['done'] for p in nb['progress'])}/3개월) · {nb['n']}곳 중 늘어남 {nb['up']} · 범위 밖 {nb['out']}")
     print(f"consumer.json: {data['last_ym']}까지 · 묶음 {len(data['groups'])} · 종목 {len(data['stocks'])} · 프리뷰 {len(pv)} · "
           f"급등 {len(data['surge'])} · IR {len(data['ir'])} · 컨콜 노트 {sum(len(v) for v in calls['calls'].values())}건 "
           f"(시군구 {data['sgg_from']}~{data['sgg_to']})")
