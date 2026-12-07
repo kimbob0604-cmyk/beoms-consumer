@@ -75,7 +75,8 @@ class SeriesTest(unittest.TestCase):
         self.assertAlmostEqual(it['yoy'], 1.0)
         self.assertAlmostEqual(it['mom'], 1.0)
         self.assertEqual(len(it['m']), W.N_MONTHS)
-        text = W.message(w)
+        with mock.patch.object(W, 'nowcast_lines', return_value=[]):   # 실제 consumer.json 에 기대지 않게
+            text = W.message(w)
         self.assertIn('2026.10월 수출 확정치', text)
         self.assertIn('휴젤 춘천시 2.0백만달러 (YoY +100.0%, MoM +100.0%)', text)
         self.assertIn('실리콘투 성남시+인천 중구 3.0백만달러 (YoY +0.0%, MoM +0.0%)', text)
@@ -266,6 +267,39 @@ ESTAT:DS-045409(1.0),x,M,EU27_2020,CN,330499,1,VALUE_IN_EUROS,2026-09,
         self.assertAlmostEqual(eu27['kr_sh3'], 900 / 1800)
         self.assertIsNone(e['rep'][1]['kr3'])                               # 독일 자료가 없다 → 0 합 아님
         self.assertIsNone(EUT.build(T.connect(Path(':memory:'))))
+
+
+class NowcastLinesTest(unittest.TestCase):
+    """월간 확정치 글 끝의 추정판 요약 (2026-12-07)"""
+    def write(self, last_ym, revs):
+        import json, tempfile, os
+        st = []
+        for i, (n, chg) in enumerate(revs):
+            nc = {'q': '2026Q4', 'base': 100.0, 'est': 110.0 if i % 2 == 0 else 95.0, 'yoy': 0.1 if i % 2 == 0 else -0.05}
+            if chg is not None:
+                nc['rev'] = {'asof': '2026-10', 'prev': 100.0, 'chg': chg}
+            st.append({'n': n, 'nc': nc})
+        f = tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8')
+        json.dump({'nowcast': {'q': '2026Q4', 'last_ym': last_ym, 'rev_min': 0.02,
+                               'progress': [{'done': True}, {'done': True}, {'done': False}]}, 'stocks': st}, f, ensure_ascii=False)
+        f.close()
+        self.addCleanup(os.unlink, f.name)
+        return Path(f.name)
+
+    def test_revisions(self):
+        p = self.write('2026-11', [('A', 0.05), ('B', -0.03), ('C', 0.01), ('D', None)])
+        out = W.nowcast_lines('2026-11', p)
+        self.assertIn('26년 4분기', out[0])
+        self.assertIn('2/3개월', out[0])
+        self.assertIn('4곳 중 2곳 증가', out[1])
+        self.assertEqual(out[2], ' &gt; 상향: A +5.0%')               # C(+1%)는 2% 문턱 아래
+        self.assertEqual(out[3], ' &gt; 하향: B -3.0%')
+
+    def test_first_month_and_stale(self):
+        p = self.write('2026-10', [('A', None)])
+        self.assertIn('다음 달부터', W.nowcast_lines('2026-10', p)[-1])
+        self.assertEqual(W.nowcast_lines('2026-11', p), [])             # 지난달 빌드면 붙이지 않는다
+        self.assertEqual(W.nowcast_lines('2026-11', Path('/nonexistent.json')), [])
 
 
 if __name__ == '__main__':

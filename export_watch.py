@@ -151,9 +151,44 @@ def message(w: dict) -> str:
             lines.append(f' &gt; {html.escape(it["n"])} {html.escape(it["label"])}{tag} '
                          f'{_musd(it["usd"])} (YoY {_pct(it["yoy"])}, MoM {_pct(it["mom"])})')
         lines.append('')
+    nc = nowcast_lines(w['last_ym'])
+    if nc:
+        lines += nc + ['']
     if w.get('link'):
         lines.append(f'▶ {w["link"]}')
     return '\n'.join(lines).strip()
+
+
+def nowcast_lines(last_ym: str, path: Path = None, top: int = 5) -> list:
+    """종목 탭 추정판(build_consumer → consumer.json 'nowcast')의 요약 — 이번 달 수출로 다시 계산한 분기 매출의 상향·하향 (2026-12-07 사용자 '봇에도 붙여').
+    consumer.json 이 이번 달 수출로 빌드된 것일 때만 (run_daily 는 빌드 뒤에 알림을 보낸다). 없으면 []"""
+    path = path or ROOT / 'public' / 'data' / 'consumer.json'
+    try:
+        d = json.loads(path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return []
+    b = d.get('nowcast')
+    if not b or b.get('last_ym') != last_ym:
+        return []
+    rows = [s for s in d.get('stocks', []) if s.get('nc') and s['nc']['q'] == b['q']]
+    shown = [s for s in rows if s['nc']['est'] is not None]
+    if not shown:
+        return []
+    base, est = sum(s['nc']['base'] for s in shown), sum(s['nc']['est'] for s in shown)
+    q = f"{b['q'][2:4]}년 {b['q'][5]}분기"
+    done = sum(1 for x in b['progress'] if x['done'])
+    out = [f'<b>📈 수출로 본 {q} 매출</b> <i>({int(last_ym[5:7])}월 수출까지 · {done}/3개월)</i>',
+           f" &gt; {len(shown)}곳 중 {sum(1 for s in shown if s['nc']['yoy'] >= 0)}곳 증가 · 합계 전년비 {_pct(est / base - 1 if base else None)}"]
+    revs = [s for s in rows if s['nc'].get('rev') and abs(s['nc']['rev']['chg']) >= b.get('rev_min', 0.02)]
+    ups = sorted((s for s in revs if s['nc']['rev']['chg'] > 0), key=lambda s: -s['nc']['rev']['chg'])[:top]
+    dns = sorted((s for s in revs if s['nc']['rev']['chg'] < 0), key=lambda s: s['nc']['rev']['chg'])[:top]
+    item = lambda s: f"{html.escape(s['n'])} {_pct(s['nc']['rev']['chg'])}"
+    if not any(s['nc'].get('rev') for s in rows):
+        out.append(' &gt; 상향·하향: 지난 기록이 없어 다음 달부터')
+    else:
+        out.append(f" &gt; 상향: {', '.join(item(s) for s in ups) or '없음'}")
+        out.append(f" &gt; 하향: {', '.join(item(s) for s in dns) or '없음'}")
+    return out
 
 
 # ------------------------------------------------------------
