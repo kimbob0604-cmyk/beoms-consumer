@@ -1,0 +1,31 @@
+{
+  "_note": "channel_forward.py 가 읽는다. 공개 채널의 새 글에 키워드(대소문자 무시)가 있으면 봇(@beomjun_consumer_bot)이 그 글 링크를 미리보기가 펼쳐지게 보낸다. 키워드·채널은 여기서 더하면 된다. 2026-11-26 사용자 요청: 다올 박종현 채널의 아마존·틱톡 글. 2026-12-07 사용자 요청: 소비재 담당 애널리스트 채널 셋(김명주·권우정·한유정)을 더함 — keywords \"watch\" = 관심 종목 이름·업종 낱말(docpool_watch.json)이 든 글만.",
+  "channels": [
+    {
+      "username": "alexppark",
+      "label": "다올 박종현",
+      "keywords": [
+        "아마존",
+        "Amazon",
+        "틱톡",
+        "TikTok"
+      ]
+    },
+    {
+      "username": "kmj_retailcosmetics",
+      "label": "한투 김명주",
+      "keywords": "watch"
+    },
+    {
+      "username": "kyobofnbcosmetic",
+      "label": "교보 권우정",
+      "keywords": "watch"
+    },
+    {
+      "username": "hanwha_yujunghan",
+      "label": "한화 한유정",
+      "keywords": "watch"
+    }
+  ],
+  "max_age_hours": 48
+}

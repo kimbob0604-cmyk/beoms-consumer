@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Beom's Consumer 로컬 서버(serve.py, http://127.0.0.1:8790)를 늘 켜 둔다. 로그인하면 뜨고, 꺼지면 다시 띄운다. 2026-11-26 사용자 요청.
+     이 컴퓨터의 화면은 잠기지 않은 전체판(대체데이터·컨콜 원문 포함). 밖에서는 https://kimbob0604-cmyk.github.io/beoms-consumer/ (암호).
+     설치: cp launchd/com.kimbob.beomsconsumer.serve.plist ~/Library/LaunchAgents/ && launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.kimbob.beomsconsumer.serve.plist
+     끄기: launchctl bootout gui/$(id -u)/com.kimbob.beomsconsumer.serve -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.kimbob.beomsconsumer.serve</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/opt/homebrew/bin/python3</string>
+        <string>/Users/beomjun/Beom's Consumer/serve.py</string>
+        <string>8790</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/beomjun/Beom's Consumer</string>
+
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <!-- 포트가 잠깐 막혀 있을 때 너무 자주 다시 띄우지 않게 -->
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/beomjun/Beom's Consumer/logs/launchd.serve.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/beomjun/Beom's Consumer/logs/launchd.serve.err.log</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+        <key>LANG</key>
+        <string>ko_KR.UTF-8</string>
+    </dict>
+</dict>
+</plist>

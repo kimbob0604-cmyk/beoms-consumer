@@ -1,0 +1,96 @@
+"""
+매일 갱신: 수출 통계·해외 수요·검색·뉴스 수집 → 알림 → consumer.json 빌드 → 텔레그램 봇 아침 글 → 암호 배포 → 월간 수출 잠정치·확정치 알림.
+
+범스보드 daily.py 가 자기 수집(가격·컨센서스·네이버·DART·텔레그램 컨콜) 뒤에 이 파일을 부른다
+(월~토 07:10, 12:10, 평일 20:40 — 시총·POR·분기 실적·컨콜 노트를 범스보드 DB 에서 읽으므로 그 뒤여야 한다).
+따로 예약(launchd)은 없다. 손으로 돌려도 된다. 같은 날 다시 돌려도 안전하다(수집기마다 오늘 받은 것은 건너뛴다).
+
+종료 코드 0 = 정상, 1 = 일부 실패(범스보드 daily 가 알림에 '범스 컨슈머 …' 로 붙인다). 출력은 logs/daily_YYYYMMDD.log.
+
+  python3 run_daily.py
+  python3 run_daily.py --build-only    # 수집·봇 없이 빌드·배포만
+"""
+
+import fcntl
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+LOG_DIR = ROOT / 'logs'
+
+# (단계, 명령, 괜찮은 종료 코드, 실패 때 남길 말). 4 = 키·권한·로그인이 없어 건너뜀, 아직 할 때가 아님
+STEPS = [
+    # 관세청 수출 통계: 올해 창은 14~21일에 하루 한 번(매월 15일경 전월 확정), 그 밖엔 7일에 한 번만 다시 받는다 — 아니면 바로 끝난다
+    ('수출 통계', ['collect_trade.py'], (0, 4), '관세청 수출 통계 일부 실패 — 다음 실행에서 이어 받음'),
+    # EU 화장품 수입(Eurostat, 키 없음): 하루 한 번, 최근 14개월만. 실패해도 직전 값으로 빌드
+    ('EU 수입', ['collect_eu.py'], (0,), 'EU 수입(Eurostat) 일부 실패 — 다음 실행에서 다시 받음'),
+    # 미국 수입(UN Comtrade 공개 미리보기, 키 없음 — 한 달에 한 번 호출, 하루 한 번 최근 6개월)
+    ('미국 수입', ['collect_us.py'], (0,), '미국 수입(UN Comtrade) 일부 실패 — 다음 실행에서 다시 받음'),
+    # 외국인 의료 소비(한국관광 데이터랩 화면의 조회 주소, 하루 한 번 최근 13개월) → 새 달이 들어온 날 한 번 텔레그램
+    ('외국인 의료 소비', ['collect_medical.py'], (0,), '외국인 의료 소비(데이터랩) 일부 실패 — 직전 값 유지'),
+    ('의료관광 알림', ['medical_alert.py', '--notify'], (0, 4), '월간 의료관광 텔레그램 알림 실패 — 다음 실행에서 다시 보냄'),
+    # 방한 외래관광객(출입국관광통계, 공공데이터포털 키): 하루 한 번 최근 13개월. 키가 이 서비스에 등록 전이면 4
+    ('방한 관광객', ['collect_tourism.py'], (0, 4), '방한 관광객 통계 일부 실패 — 다음 실행에서 다시 받음'),
+    # 구글 트렌드(주 1회, 막히면 묶음별로 직전 값), 네이버 데이터랩(시술·톡신, 주 1회, 권한 전이면 4 — 실패를 알리지 않는다)
+    ('구글 트렌드', ['collect_trends.py'], (0,), '구글 트렌드 일부 실패 — 직전 값 유지'),
+    ('네이버 트렌드', ['collect_naver_trends.py'], None, ''),
+    # 관심 종목·키워드 기사 제목(네이버 뉴스 검색). 장중에는 범스보드 live.py 가 15분마다 따로 부른다
+    ('섹터 뉴스', ['collect_news.py'], (0, 4), '섹터 뉴스(네이버 검색) 일부 실패'),
+    # newsbot 의 Amazon·TikTok·Reddit 집계(하루 한 번, 공개 배포 안 함)
+    ('대체데이터', ['collect_altdata.py'], (0,), 'newsbot 대체데이터 받기 실패 — 직전 값 유지'),
+    # 다올 박종현 채널의 아마존·틱톡 글 → 봇 (보통은 범스보드 live.py 가 10분마다 — 여기는 그게 멈췄을 때의 보충)
+    ('채널 전달', ['channel_forward.py'], (0, 4), '채널 키워드 글 전달 실패 — 다음 실행에서 다시'),
+    # @DOC_POOL 소비재 리포트 → 봇 (보통은 범스보드 live.py 가 DOC_POOL 을 받은 직후 5분마다 — 여기는 보충. 범스보드 DB 를 읽기만)
+    ('리포트 속보', ['docpool_alert.py'], (0, 4), 'DOC_POOL 소비재 리포트 전달 실패 — 다음 실행에서 다시'),
+    # NH 아마존 Top 100 PDF: ~/Downloads·research/amazon/ 에 새 파일이 있으면 db/amazon.db 로 (없으면 바로 끝, 화면은 이 컴퓨터에서만)
+    # 산업부 '○월 수출입 동향'(매월 1일 09시) 품목 잠정치 — 전월 치가 있으면 바로 끝, 아직이면 4
+    ('수출 잠정치', ['collect_motie.py'], (0, 4), '산업부 수출입 동향 잠정치 받기 실패 — PDF 모양 확인(collect_motie.py)'),
+    ('아마존 Top 100', ['amazon_top100.py', '--scan'], (0,), '아마존 Top 100 PDF 읽기 실패 — 파일 모양 확인(amazon_top100.py)'),
+]
+BUILD = ('소비재 빌드', ['build_consumer.py'], (0,), 'consumer.json 빌드 실패')
+# 빌드 뒤: 텔레그램 봇 아침 글(평일 데일리 브리프·매일 뉴스 모음·토요일 주간 모멘텀 — 13시 전, 하루 한 번, 꺼져 있으면 4)
+BOT = ('텔레그램 봇', ['consumer_bot.py', 'daily'], (0, 4), '텔레그램 봇(@beomjun_consumer_bot) 아침 글 실패 — 다음 실행에서 다시 보냄')
+# 암호 배포 https://kimbob0604-cmyk.github.io/beoms-consumer/ (CONSUMER_PASS 가 없으면 0 으로 건너뜀, 바뀐 게 없으면 건너뜀)
+PUBLISH = ('배포', ['publish.py'], (0,), 'GitHub Pages 배포 실패 — 다음 실행에서 다시 올림')
+# 배포 뒤: 월간 수출 확정치 알림(차트 사진 + 표). 전월 확정치를 빠짐없이 받은 첫 실행에서 한 번 (꺼져 있으면 4).
+# 2026-11-30 빌드·배포 앞에서 뒤로 옮김 — 글의 사이트 링크를 열었을 때 같은 달 표가 이미 올라가 있게
+EXPORT_ALERT = ('수출 알림', ['export_watch.py', '--notify'], (0, 4), '월간 수출 확정치 텔레그램 알림 실패 — 다음 실행에서 다시 보냄')
+PRELIM_ALERT = ('잠정치 알림', ['collect_motie.py', '--notify'], (0, 4), '월간 수출 잠정치 텔레그램 알림 실패 — 다음 실행에서 다시 보냄')
+
+
+def run(step: str, args: list, log) -> int:
+    log.write(f'\n=== {datetime.now():%H:%M:%S} {step}: {" ".join(args)}\n')
+    log.flush()
+    code = subprocess.run([sys.executable, *args], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
+    log.write(f'=== {datetime.now():%H:%M:%S} {step} 종료 코드 {code}\n')
+    log.flush()
+    return code
+
+
+def main() -> int:
+    LOG_DIR.mkdir(exist_ok=True)
+    lock = open(LOG_DIR / 'daily.lock', 'w')
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print('이미 실행 중이라 건너뜀')
+        return 0
+    steps = [BUILD, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
+    problems = []
+    with open(LOG_DIR / f'daily_{datetime.now():%Y%m%d}.log', 'a', encoding='utf-8') as log:
+        for step, args, ok, why in steps:
+            code = run(step, args, log)
+            if ok is not None and code not in ok:
+                problems.append(why)
+        log.write(f'=== {datetime.now():%H:%M:%S} 끝: {"; ".join(problems) or "정상"}\n')
+    for f in LOG_DIR.glob('*_20*.log'):        # 60일 지난 로그 정리
+        if (datetime.now() - datetime.fromtimestamp(f.stat().st_mtime)).days > 60:
+            f.unlink()
+    print('; '.join(problems) or '정상')
+    return 1 if problems else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

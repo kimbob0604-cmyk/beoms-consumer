@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+db/*.db
+db/*.db-*
+logs/
+public/data/
+.env
+.publish/
+
+# 개인 리서치 노트(가정·대화 메모)는 공개 저장소에 올리지 않는다 (2026-12-07)
+research/
