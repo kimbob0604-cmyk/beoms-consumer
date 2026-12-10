@@ -9,7 +9,7 @@
 - 외국인 의료 소비(med): 한국관광 데이터랩 국적 × 진료과목 카드 결제 (collect_medical.py → medical.py)
 - 미국 수입(us): UN Comtrade 미국 보고 화장품·톡신 수입 (collect_us.py → us_trade.py, EU 카드에서 전환)
 - 주간 모멘텀 체크(mom): 관심 종목의 컨센서스 변화 × 주가 × 수급 × RSI (momentum.py)
-- 방한 외래관광객(tour): 출입국관광통계 국적별 월 입국자 (collect_tourism.py → tourism.py)
+- 방한 외래관광객(tour): KOSIS 한국관광공사 외래객 입국 국적별 월 입국자 (collect_tourism.py → tourism.py)
 - 월간 확정치(watch): 관심 품목 × 회사 지역의 월·분기 금액 (export_watch.py — 같은 표를 텔레그램으로도 보낸다)
 - 컨콜: DART 기업설명회(IR) 공시(consumer.json) + 텔레그램 컨콜 노트(consumer_calls.json — 방의 글 원문이라 공개 배포에서 뺀다)
 

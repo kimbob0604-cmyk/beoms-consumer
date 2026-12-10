@@ -227,7 +227,8 @@ python3 collect_eu.py [--force|--status] # Eurostat EU 화장품 수입 → db/t
   주간 5년, 끝나지 않은 주는 뺀다. 주 1회. 막히면(HTTP 429) 그 묶음만 직전 값을 둔다. 묶음 안에서만 비교하는 상대 지수다.
 - **Amazon · TikTok · Reddit** (`collect_altdata.py` → `data/altdata.json`, 소비재 탭): 유료·자체 수집 원자료라 직접 만들 수 없어, 사용자 요청으로 newsbot 이 공개한
   `kbeauty_altdata.json` 을 하루 한 번 그대로 받는다(Amazon 순위 가중 SKU 점유율 국가별, TikTok Shop GMV 지수·WoW, Reddit 언급·감성·글). **공개 배포에서 뺐다**(publish FILES 에 없음 + `publish_hold.txt`).
-- **방한 외래관광객** (`collect_tourism.py` → `tourism.py`, 소비재 탭): 한국문화관광연구원 출입국관광통계서비스(공공데이터포털, 2026-11-16 활용 승인).
+  2026-12-11부터 받을 때마다 계열을 `db/altdata.db`(series 표)에 쌓는다 — 원자료가 90일 창이라 이력이 안 남아서. 공개 배포 안 함.
+- **방한 외래관광객** (`collect_tourism.py` → `tourism.py`, 소비재 탭): 한국문화관광연구원 출입국관광통계서비스(공공데이터포털, 2026-11-16 활용 승인). 2026-12-11부터 KOSIS(314 DT_TGT_ENT_AGG_MONTH 2003~2021 + DT_TRD_TGT_ENT_AGG_MONTH 2022~, 목적 합계)가 먼저 — 공공데이터포털 서비스가 승인 뒤에도 키 미등록 오류라 표가 비어 있었다. 2015-01~ 8,662줄.
   `getEdrcntTourismStatsList` YM + ED_CD=E 로 달마다 국적별 줄 전부. 2015년부터, 하루 한 번 최근 13개월 재수집. 전체(합계 줄이 있으면 그 줄, 없으면 국적 합 — 대륙 소계 '…주' 제외)·국적 상위 12의
   전년비·2019년 대비·누계. 키 등록 전이면 4 로 건너뛴다.
 - **외국인 의료 소비** (`collect_medical.py` → `medical.py`, 소비재 탭): 한국관광 데이터랩 '의료관광 현황'. 공개 API 는 없지만 화면이 부르는 조회 주소

@@ -31,6 +31,19 @@ class TourismTest(unittest.TestCase):
     def test_months(self):
         self.assertEqual(CT.months('2025-11', '2026-02'), ['2025-11', '2025-12', '2026-01', '2026-02'])
 
+    def test_parse_kosis_keeps_countries_and_total_only(self):
+        rows = [{'C1': '13102314422A.1', 'C1_NM': '총계', 'PRD_DE': '202610', 'DT': '2155791'},
+                {'C1': '13102314422A.2', 'C1_NM': '아시아주', 'PRD_DE': '202610', 'DT': '1700000'},
+                {'C1': '13102314422A.6', 'C1_NM': '아프리카', 'PRD_DE': '202610', 'DT': '5000'},
+                {'C1': '13102314422A.2002', 'C1_NM': '중국', 'PRD_DE': '202610', 'DT': '592141'},
+                {'C1': '13102314422A.2003', 'C1_NM': '일본', 'PRD_DE': '202610', 'DT': '-'}]
+        got = CT.parse_kosis(rows)
+        self.assertEqual(got, [{'ym': '2026-10', 'nat_cd': '1', 'nat': '총계', 'num': 2155791.0},
+                               {'ym': '2026-10', 'nat_cd': '2002', 'nat': '중국', 'num': 592141.0}])
+        t = TO.build(self.db([(r['ym'], r['nat_cd'], r['nat'], r['num']) for r in got]))
+        self.assertEqual(t['total'][-1], 2155791)                 # 총계 줄을 쓴다
+        self.assertEqual(t['total_src'], 'row')
+
     def test_aggregate_names(self):
         self.assertTrue(TO.is_aggregate('아시아주'))
         self.assertTrue(TO.is_aggregate('합계'))
@@ -142,3 +155,24 @@ class MedicalTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AltdataArchiveTest(unittest.TestCase):
+    def test_rows_and_archive_overwrite(self):
+        import collect_altdata as CA
+        d = {'fetched_at': '2026-12-11T00:00:00', 'companies': {'278470': {
+            'amazon': {'labels': ['2026-12-01', '2026-12-02'], 'by_country': {'US': [11.0, None]}},
+            'tiktok': {'labels': ['2026-12-01'], 'index': [100.0], 'base_from': '2026-09-10', 'base_to': '2026-09-16'},
+            'reddit': {'labels': ['2026-12-01'], 'total': [3], 'stacks': [{'kr': '메디큐브', 'data': [3]}]}}}}
+        rows = CA.rows_of(d)
+        self.assertIn(('278470', 'amazon', 'US', '2026-12-01', '', 11.0), rows)
+        self.assertEqual(len([r for r in rows if r[1] == 'amazon']), 1)          # None 은 뺀다
+        self.assertIn(('278470', 'tiktok', 'index', '2026-12-01', '2026-09-10~2026-09-16', 100.0), rows)
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 'a.db'
+            self.assertEqual(CA.archive(d, p), 4)
+            d['companies']['278470']['amazon']['by_country']['US'][0] = 12.0
+            CA.archive(d, p)
+            import sqlite3
+            v = sqlite3.connect(p).execute("SELECT v FROM series WHERE src='amazon'").fetchall()
+            self.assertEqual(v, [(12.0,)])                                     # 같은 날은 나중 값으로

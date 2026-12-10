@@ -224,7 +224,7 @@
       <p class="muted small">원산지 기준이라 한국산 제품이지 한국 회사가 아닙니다(한국 회사의 해외 생산분은 안 잡히고, 제3국 경유 물량은 원산지로 집계). ${us ? '미국 값은 미국이 UN Comtrade 에 보고한 수입액(달러, 키 없는 공개 미리보기)입니다' : 'EU 는 CIF 성격(유로)이라 한국 관세청 수출(FOB, 달러)과 금액 수준을 바로 비교하지 않습니다'}. 보통 두 달 늦게 올라옵니다.</p></details>`;
   }
 
-  // ---------- 방한 외래관광객 (tourism.py, 출입국관광통계) ----------
+  // ---------- 방한 외래관광객 (tourism.py, KOSIS 한국관광공사 외래객 입국) ----------
   function renderTour() {
     const t = data.tour;
     if (!t || (st.sector !== 'all' && st.sector !== '화장품' && st.sector !== '미용 의료·의료기기')) { $('tour').innerHTML = ''; return; }
@@ -242,7 +242,7 @@
         + (m.endsWith('-01') ? `<text x="${(26 + i * bw).toFixed(1)}" y="${H - 4}">${m.slice(0, 4)}</text>` : ''); }).join('');
     const rows = t.nats.map(x => { const c = x.v[n - 1], p = at(x.v, `${y1}-${mm}`), b = at(x.v, `2019-${mm}`);
       return `<tr><td>${U.esc(x.n)}</td><td class="num">${man(c)}</td><td class="num">${pctB(r(c, p), 0)}</td><td class="num">${pctB(r(c, b), 0)}</td><td class="num">${cur ? `${(c / cur * 100).toFixed(1)}%` : '–'}</td><td class="num">${man(ytd(x.v, y0))}</td><td class="num">${pctB(r(ytd(x.v, y0), ytd(x.v, y1)), 0)}</td><td>${spark(x.v.slice(-24), 90, 20)}</td></tr>`; }).join('');
-    $('tour').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>방한 외래관광객 <small class="muted">한국문화관광연구원 출입국관광통계 · ${ymLabel(last)}월까지 · 화장품 면세·로드숍, 피부과·성형외과 의료관광의 수요</small></h3></summary>
+    $('tour').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>방한 외래관광객 <small class="muted">한국관광공사 외래객 입국(KOSIS) · ${ymLabel(last)}월까지 · 화장품 면세·로드숍, 피부과·성형외과 의료관광의 수요</small></h3></summary>
       <dl class="eu-kpi tour-kpi"><dt>${+mm}월</dt><dd><b>${man(cur)}</b>명 <span class="muted">전년비</span> ${pctB(r(cur, py), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(cur, p19), 1)}</dd>
         <dt>${y0}년 누계</dt><dd>${man(ytd(t.total, y0))}명 <span class="muted">(1~${+mm}월) 전년비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, y1)), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, '2019')), 1)}</dd></dl>
       <svg class="eu-chart cs-bars tour-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><text x="0" y="12">${man(hi)}</text>${bars}</svg>
