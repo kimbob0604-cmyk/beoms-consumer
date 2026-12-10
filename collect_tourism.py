@@ -20,18 +20,17 @@ getEdrcntTourismStatsList 에 YM(필수)·ED_CD=E(방한 외래)만 주면(NAT_C
 """
 
 import argparse
-import os
 import re
 import sys
 import time
 import xml.etree.ElementTree as ET
 from datetime import date, datetime
-from pathlib import Path
 
 import requests
 
 import dash  # noqa: F401  (범스보드 모듈 경로 — dash.py)
 import config
+import kosis
 from collect_trade import connect
 
 URL = 'http://openapi.tour.go.kr/openapi/service/EdrcntTourismStatsService/getEdrcntTourismStatsList'
@@ -83,7 +82,7 @@ KOSIS_TABLES = [('DT_TGT_ENT_AGG_MONTH', '2003-01', '2021-12', '13103314002T01')
 
 
 def kosis_key() -> str:
-    return os.environ.get('KOSIS_KEY') or config._other_key(Path.home() / 'kbj' / '.env', 'KBJ_KOSIS_KEY')
+    return kosis.key()
 
 
 def parse_kosis(rows: list) -> list:

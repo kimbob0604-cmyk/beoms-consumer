@@ -39,8 +39,33 @@ def endpoint() -> tuple:
 KEYWORDS = {'화장품': ['화장품 수출', 'K뷰티', '화장품 ODM', '올리브영'],
             '식음료': ['라면 수출', 'K푸드 수출', '음식료 원가'],
             '미용 의료·의료기기': ['미용의료기기', '톡신 수출', '스킨부스터', '임플란트 수출', '의료관광']}
+# 화장품 입점·행사 이벤트 후보(docs/cosmetics-plan.md 2.1·F 일정칸) — 7일 창과 따로 db/trade.db news_event 에 쌓는다.
+# 손으로 확정해 beauty_events.json 으로 옮기는 건 6단계. 제목에 낱말이 모두 있어야 걸린다('얼타뷰티 입점' → '얼타 입점')
+EVENT_KEYWORDS = ['얼타 입점', '세포라 입점', '코스트코 입점', '월마트 입점', '타깃 입점', '메가와리', '프라임데이 뷰티',
+                  '블랙프라이데이 뷰티', '광군제 화장품']
+KEYWORDS['화장품'] += EVENT_KEYWORDS
+TRADE_DB = ROOT / 'db' / 'trade.db'
 DAYS = 7
 PAUSE = 0.12
+
+
+def save_events(items: list, path: Path = TRADE_DB) -> int:
+    """이벤트 키워드에 걸린 기사 → news_event(link, d, t, src, kws). 이미 있으면 키워드만 합친다"""
+    import sqlite3
+    hits = [x for x in items if set(x.get('ks') or []) & set(EVENT_KEYWORDS)]
+    if not hits:
+        return 0
+    conn = sqlite3.connect(path)
+    conn.execute('CREATE TABLE IF NOT EXISTS news_event (link TEXT PRIMARY KEY, d TEXT, t TEXT, src TEXT, kws TEXT)')
+    for x in hits:
+        ks = sorted(set(x['ks']) & set(EVENT_KEYWORDS))
+        old = conn.execute('SELECT kws FROM news_event WHERE link = ?', (x['link'],)).fetchone()
+        if old:
+            ks = sorted(set(ks) | set(old[0].split('|')))
+        conn.execute('INSERT OR REPLACE INTO news_event VALUES (?,?,?,?,?)', (x['link'], x['d'], x['t'], x['src'], '|'.join(ks)))
+    conn.commit()
+    conn.close()
+    return len(hits)
 
 
 def clean(s: str) -> str:
@@ -127,7 +152,11 @@ def collect(log=print) -> int:
     names = {c: n for c, n in watch_codes().items()}
     OUT.write_text(json.dumps({'built_at': datetime.now().isoformat(timespec='seconds'), 'days': DAYS, 'names': names, 'items': out},
                               ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    log(f'뉴스: 검색 {len(jobs)}번(실패 {fail}), 최근 {DAYS}일 기사 {len(out)}건')
+    try:
+        ne = save_events(out)
+    except Exception as e:                       # noqa: BLE001 — 후보 쌓기 실패로 뉴스 화면을 막지 않는다
+        ne = f'실패 {e}'
+    log(f'뉴스: 검색 {len(jobs)}번(실패 {fail}), 최근 {DAYS}일 기사 {len(out)}건 · 이벤트 후보 {ne}')
     return 1 if fail > len(jobs) // 4 else 0
 
 

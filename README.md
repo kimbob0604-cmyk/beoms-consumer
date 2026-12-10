@@ -256,3 +256,16 @@ python3 collect_eu.py [--force|--status] # Eurostat EU 화장품 수입 → db/t
   가장 큰 것, 가장 빨리/느리게 는 것, 비중 변화, 최근 3개월 전년비)이 있고, 매달 잠정치 알림(`collect_motie.py --notify`)이 칸마다 사진+설명 네 통을 먼저 보낸 뒤 표 글을 보낸다.
   사이트는 수출 업황 탭 '월별 수출 분해' 칸이 같은 숫자(consumer.json `decomp`)로 직접 그린다(어두운 화면·마우스 올림 값, 분야 필터).
 
+
+### 화장품 구조 탭 0.5단계 — 원천 붙이기 (2026-12-11)
+
+계획은 `docs/cosmetics-plan.md`. 화면(beauty.html)은 아직 없고, 매일 수집(`run_daily.py`)에 원천만 붙였다. 전부 `db/trade.db` 에 쌓는다.
+- `kosis.py`: KOSIS 공용(키 KOSIS_KEY → KBJ_KOSIS_KEY, 오류 30 = 빈 목록). `collect_tourism.py` 도 이걸 쓴다.
+- `collect_kosis_beauty.py` → `kosis_beauty`: 온라인쇼핑 화장품 거래액(월, 2017~)·역직구(분기, 2014~, 중국 면세 = 따이공 대리)·
+  업태별 화장품 판매액지수(백화점·대형마트·면세점·전문소매점·무점포, 월, 2010~)·식약처 생산(유형별·업체 수·상위 10, 연). 최근 2년만 매일 다시.
+- `collect_imports.py` → `imp`: 일본·영국·캐나다·호주·중국의 화장품 바스켓 수입(원산지 세계·한국·중국·일본·프랑스·미국), Comtrade 미리보기,
+  2023-01부터. 중국은 월간이 2024-12에서 멈춰 있다(1년 넘게 늦음 — 중국은 한국 수출로 본다). `collect_us.fetch` 에 보고국 인자를 더해 같이 쓴다.
+- `collect_beauty_dart.py` → `dart_biz`(사업의 내용 표 원문 칸: capa·buyer·route·channel)·`dart_util`(가동률 %)·`dart_note`(주요 매출처 문장·비중 %):
+  화장품 종목의 2025년 이후 정기보고서, 새 접수번호만. 펀더(fund.db)는 주석·XBRL 숫자 중심이라 회사마다 모양이 다른 이 표는 여기서 따로 받는다.
+- `collect_news.py`: 입점·행사 키워드(얼타·세포라·코스트코·월마트·타깃 입점, 메가와리, 프라임데이·블프 뷰티, 광군제) → 7일 창과 따로 `news_event` 에 쌓음.
+- `collect_altdata.py`: newsbot 90일 창을 `db/altdata.db` 에 쌓기(위 Amazon·TikTok·Reddit 항목).

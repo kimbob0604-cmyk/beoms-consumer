@@ -36,7 +36,7 @@ class ComtradeError(RuntimeError):
     pass
 
 
-def parse(d: dict) -> list:
+def parse(d: dict, partners: dict = None) -> list:
     """응답 JSON → [(ym, partner, hs, usd, kg)]. 운송수단·세관 세부 줄은 빼고 합계 줄만"""
     if d.get('error'):
         raise ComtradeError(d['error'])
@@ -44,7 +44,7 @@ def parse(d: dict) -> list:
     for r in d.get('data') or []:
         if r.get('partner2Code', 0) != 0 or r.get('motCode', 0) != 0 or r.get('customsCode', 'C00') != 'C00':
             continue
-        p = PARTNERS.get(r.get('partnerCode'))
+        p = (partners or PARTNERS).get(r.get('partnerCode'))
         if p is None or r.get('flowCode') != 'M':
             continue
         per = str(r['period'])
@@ -52,8 +52,10 @@ def parse(d: dict) -> list:
     return out
 
 
-def fetch(session, ym: str) -> list:
-    params = {'reporterCode': '842', 'partnerCode': ','.join(map(str, PARTNERS)), 'flowCode': 'M',
+def fetch(session, ym: str, reporter: str = '842', partners: dict = None) -> list:
+    """보고국 reporter 의 그 달 수입. collect_imports.py 가 다른 보고국으로 같이 쓴다"""
+    partners = partners or PARTNERS
+    params = {'reporterCode': reporter, 'partnerCode': ','.join(map(str, partners)), 'flowCode': 'M',
               'cmdCode': ','.join(h for h, _ in BASKET + EXTRA), 'period': ym.replace('-', '')}
     for attempt in range(4):
         try:
@@ -68,7 +70,7 @@ def fetch(session, ym: str) -> list:
             continue
         if r.status_code != 200:
             raise ComtradeError(f'HTTP {r.status_code}: {r.text[:120]}')
-        return parse(r.json())
+        return parse(r.json(), partners)
     raise ComtradeError('HTTP 429 (요청이 많다고 막힘)')
 
 

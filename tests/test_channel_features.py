@@ -78,3 +78,19 @@ class NewsTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class NewsEventTest(unittest.TestCase):
+    def test_event_keywords_saved_and_merged(self):
+        import sqlite3
+        import tempfile
+        from pathlib import Path
+        import collect_news as N
+        self.assertTrue(N.kw_hit('K-뷰티 브랜드, 얼타뷰티 1,400곳 입점', '얼타 입점'))
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / 't.db'
+            a = {'link': 'u1', 'd': '2026-12-10T09:00', 't': '얼타 입점', 'src': 'x', 'ks': ['얼타 입점', 'K뷰티']}
+            b = {'link': 'u2', 'd': '2026-12-10T09:00', 't': '화장품 수출', 'src': 'x', 'ks': ['화장품 수출']}
+            self.assertEqual(N.save_events([a, b], p), 1)
+            N.save_events([{**a, 'ks': ['메가와리']}], p)
+            self.assertEqual(sqlite3.connect(p).execute('SELECT kws FROM news_event').fetchall(), [('메가와리|얼타 입점',)])
