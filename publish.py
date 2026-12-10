@@ -127,9 +127,16 @@ def git(*args, cwd=REPO, env=None) -> str:
     return subprocess.run(['git', *args], cwd=cwd, check=True, capture_output=True, text=True, env=env).stdout.strip()
 
 
+PUSH_TIMEOUT = 600   # 초. 2026-12-09 맥이 잠들며 연결이 끊긴 push 가 22시간 멈춰 범스보드 daily.py 까지 막혔다
+GH_TIMEOUT = 60
+# 1KB/s 아래로 60초 이어지면 git 이 스스로 끊는다 (timeout 보다 먼저 걸리는 안전장치)
+LOW_SPEED = {'GIT_HTTP_LOW_SPEED_LIMIT': '1000', 'GIT_HTTP_LOW_SPEED_TIME': '60'}
+
+
 def gh_env() -> dict:
     """범스보드 .env 의 GITHUB_TOKEN 은 범스보드 저장소 전용이라, 빼고 본인 gh 로그인(keyring)을 쓴다"""
-    return {k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}
+    env = {k: v for k, v in os.environ.items() if k not in ('GITHUB_TOKEN', 'GH_TOKEN')}
+    return {**env, **LOW_SPEED}
 
 
 def remote_url() -> str:
@@ -143,10 +150,15 @@ def ensure_pages(remote: str):
     if not m:
         return
     repo = m.group(1)
-    if subprocess.run(['gh', 'api', f'repos/{repo}/pages'], capture_output=True, env=gh_env()).returncode == 0:
+    try:
+        if subprocess.run(['gh', 'api', f'repos/{repo}/pages'], capture_output=True, env=gh_env(),
+                          timeout=GH_TIMEOUT).returncode == 0:
+            return
+        r = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/pages', '-f', f'source[branch]={BRANCH}', '-f', 'source[path]=/'],
+                           capture_output=True, text=True, env=gh_env(), timeout=GH_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        print(f'GitHub Pages 확인 시간 초과({GH_TIMEOUT}초), 다음 배포 때 다시 확인')
         return
-    r = subprocess.run(['gh', 'api', '-X', 'POST', f'repos/{repo}/pages', '-f', f'source[branch]={BRANCH}', '-f', 'source[path]=/'],
-                       capture_output=True, text=True, env=gh_env())
     print('GitHub Pages 켬' if r.returncode == 0 else f'GitHub Pages 켜기 실패: {r.stderr.strip()[:200]}')
 
 
@@ -161,7 +173,11 @@ def _publish(pw: str) -> int:
         git('config', 'core.logAllRefUpdates', 'false')
         git('remote', 'add', 'origin', remote)
     git('remote', 'set-url', 'origin', remote)
-    subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', BRANCH], cwd=REPO, capture_output=True, env=gh_env())
+    try:
+        subprocess.run(['git', 'fetch', '-q', '--depth', '1', 'origin', BRANCH], cwd=REPO, capture_output=True, env=gh_env(),
+                       timeout=PUSH_TIMEOUT)
+    except subprocess.TimeoutExpired:   # 받기 실패는 원래도 무시한다 (push 가 다 보낼 뿐)
+        print(f'fetch 시간 초과({PUSH_TIMEOUT}초), 받지 않고 계속')
     for p in REPO.iterdir():              # .git 만 남기고 비운 뒤 새로 채운다
         if p.name != '.git':
             shutil.rmtree(p) if p.is_dir() else p.unlink()
@@ -178,8 +194,12 @@ def _publish(pw: str) -> int:
     commit = git('commit-tree', tree, '-m', f'Beom\'s Consumer 갱신 {datetime.now():%Y-%m-%d %H:%M}', env={**os.environ, **ids})
     git('update-ref', f'refs/heads/{BRANCH}', commit)
     for attempt in (1, 2):
-        r = subprocess.run(['git', 'push', '-q', '--force', 'origin', f'{BRANCH}:{BRANCH}'], cwd=REPO,
-                           capture_output=True, text=True, env=gh_env())
+        try:
+            r = subprocess.run(['git', 'push', '-q', '--force', 'origin', f'{BRANCH}:{BRANCH}'], cwd=REPO,
+                               capture_output=True, text=True, env=gh_env(), timeout=PUSH_TIMEOUT)
+        except subprocess.TimeoutExpired:   # 연결이 끊긴 것이라 다시 해도 같다 → 실패로 끝내고 다음 실행이 다시 시도
+            print(f'푸시 시간 초과({PUSH_TIMEOUT}초), 다음 실행 때 다시 시도')
+            return 1
         if r.returncode == 0:
             break
         print(f'푸시 실패({attempt}): {r.stderr.strip()[:200]}')
