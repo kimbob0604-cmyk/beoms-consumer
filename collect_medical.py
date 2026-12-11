@@ -5,7 +5,8 @@
 - qid BY_TH_MEDIC_003_001_AMT / _CNT: 국적 × 진료과목 × 월 소비액(원)·건수. NAT_CD 000 = 글로벌(외국인 전체)
 - 국적 목록은 /datalab/portal/theme/selectComNatList.do (25개국 + 기타)
 - 진료과목: 피부과·성형외과·약국·대학/종합병원·치과·안과·한의학과·한약방
-2018-01 부터 있다. 처음엔 전부, 그 뒤로는 하루 한 번 최근 13개월만 다시 받는다(국적마다 두 번 부른다, 1초씩 쉰다).
+2018-01 부터 있다. 처음엔 전부, 그 뒤로는 하루 한 번 최근 12개월만 다시 받는다(국적마다 두 번 부른다, 1초씩 쉰다).
+오늘 이미 받았어도 지난달이 아직 없으면 글로벌만 한 번 물어보고, 올라왔으면 다시 받는다(새 달은 10일 전후 낮에 올라온다).
 화면이 바뀌면 qid 가 바뀔 수 있다 — 그때는 실패로 끝나고 직전 값이 남는다.
 
   python3 collect_medical.py [--force|--status]
@@ -74,16 +75,22 @@ def query(s, kind: str, nat: str, ym1: str, ym2: str) -> list:
 def collect(conn, force: bool = False, today: date = None, log=print) -> int:
     today = today or date.today()
     conn.executescript(SCHEMA)
-    row = conn.execute("SELECT v FROM meta WHERE k = 'med_refreshed_at'").fetchone()
-    if row and row[0][:10] == today.isoformat() and not force:
-        log('외국인 의료 소비: 오늘 이미 받음')
-        return 0
     y, m = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
     end = f'{y}-{m:02d}'
+    row = conn.execute("SELECT v FROM meta WHERE k = 'med_refreshed_at'").fetchone()
+    today_done = bool(row and row[0][:10] == today.isoformat()) and not force
+    if today_done and conn.execute("SELECT 1 FROM med WHERE nat_cd = '000' AND ym = ?", (end,)).fetchone():
+        log('외국인 의료 소비: 오늘 이미 받음')
+        return 0
     empty = not conn.execute('SELECT 1 FROM med LIMIT 1').fetchone()
-    start = START if empty else f'{y - 1}-{m:02d}'
+    # 최근 12개월 창. 13개월(작년 같은 달 ~ 지난달)로 부르면 데이터랩이 끝 달을 빼고 돌려준다(2026-12-11 확인: 2025-11~2026-11 → 10월까지)
+    start = START if empty else (f'{y}-01' if m == 12 else f'{y - 1}-{m + 1:02d}')
     try:
         s = session()
+        # 오늘 이미 받았는데 지난달이 없으면(데이터랩은 10일 전후 낮에 새 달을 올린다) 글로벌 한 번만 물어보고, 올라왔을 때만 다시 받는다
+        if today_done and not query(s, 'AMT', '000', end, end):
+            log(f'외국인 의료 소비: 오늘 이미 받음 · {end} 은 아직 안 올라옴')
+            return 0
         nats = nations(s)
     except (requests.RequestException, MedError) as e:
         log(f'외국인 의료 소비 실패: {str(e)[:120]} — 직전 값 유지')

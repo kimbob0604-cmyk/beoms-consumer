@@ -2,7 +2,7 @@
 
 - 설정은 CONSUMER_TG_TOKEN · CONSUMER_TG_CHAT · CONSUMER_TG_ENABLED 만 본다. 환경변수가 있으면 그것, 없으면 이 폴더 .env.
   옛 대시보드 봇(TELEGRAM_BOT_TOKEN·TELEGRAM_CHAT_ID·EXPORT_TG_ENABLED)으로는 일부러 넘어가지 않는다 — 비어 있으면 안 보낸다.
-- 쓰는 곳: export_watch.py(월간 수출 확정치 — 차트 사진 + 표 글), medical_alert.py(월간 의료관광), consumer_bot.py(데일리 브리프·뉴스 모음·주간 모멘텀),
+- 쓰는 곳: export_watch.py(월간 수출 확정치 — 차트 사진 + 표 글), medical_alert.py(월간 의료관광 — 차트 두 장 묶음 + 글), consumer_bot.py(데일리 브리프·뉴스 모음·주간 모멘텀),
   channel_forward.py(다올 박종현 채널의 아마존·틱톡 글 링크),
   범스보드 earn_alert.py(실적 공시 속보 — 범스보드 tg_notify.py 가 이 폴더 .env 의 같은 값을 읽는다).
 - 처음 설정: python3 consumer_bot.py setup (토큰 확인, 봇에게 /start 를 보낸 대화 번호를 찾아 .env 에 적는다)
@@ -73,6 +73,22 @@ def send_photo(path, caption: str, token: str, chat: str) -> None:
                           files={'photo': (Path(path).name, f, 'image/png')}, timeout=60)
     if r.status_code != 200 or not r.json().get('ok'):
         raise RuntimeError(f'텔레그램 사진 전송 실패 HTTP {r.status_code}: {r.text[:200]}')
+
+
+def send_album(paths: list, caption: str, token: str, chat: str) -> None:
+    """그림 여러 장을 한 묶음으로 + 첫 장 아래 설명(HTML, 1,024자까지). medical_alert.py — 다올식 차트 두 장 + 숫자 글"""
+    import json
+    media = [{'type': 'photo', 'media': f'attach://p{i}'} for i in range(len(paths))]
+    media[0].update(caption=caption[:1020], parse_mode='HTML')
+    files = {f'p{i}': (Path(p).name, open(p, 'rb'), 'image/png') for i, p in enumerate(paths)}
+    try:
+        r = requests.post(f'https://api.telegram.org/bot{token}/sendMediaGroup',
+                          data={'chat_id': chat, 'media': json.dumps(media, ensure_ascii=False)}, files=files, timeout=90)
+    finally:
+        for _, f, _ in files.values():
+            f.close()
+    if r.status_code != 200 or not r.json().get('ok'):
+        raise RuntimeError(f'텔레그램 묶음 사진 전송 실패 HTTP {r.status_code}: {r.text[:200]}')
 
 
 def api(token: str, method: str, **params) -> dict:

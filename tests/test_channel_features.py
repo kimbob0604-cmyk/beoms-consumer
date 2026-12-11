@@ -21,22 +21,38 @@ class MedicalAlertTest(unittest.TestCase):
         c.executemany('INSERT INTO med VALUES (?,?,?,?,?,?)', rows)
         return c
 
-    def test_message(self):
-        m = MA.message(MA.build(self.db()))
-        self.assertIn('2026.10월 외국인 의료관광 소비', m)
-        self.assertIn('전체 300억</b> (YoY +100%, MoM +33%)', m)
-        self.assertIn('피부과 200억 (YoY +100%, MoM +33%) · 비중 67%', m)
-        self.assertLess(m.index('미국'), m.index('일본'))
+    def test_message(self):          # 다올 양식: 제목 뒤 칸마다 '이름 금액' / '(YoY, MoM)' + 빈 줄
+        w = MA.build(self.db())
+        m = MA.message(w)
+        self.assertTrue(m.startswith('<b>2026.10월 의료관광 소비 금액 현황</b>\n\n전체 의료관광 <b>300억원</b>\n(YoY +100%, MoM +33.3%)\n\n'))
+        self.assertIn('피부과 <b>200억원</b>\n(YoY +100%, MoM +33.3%)', m)
+        self.assertIn('약국 <b>100억원</b>', m)
+        self.assertLess(m.index('미국인'), m.index('일본인'))
+        self.assertEqual(w['skin']['2026-10'], {'일본': 40e8, '기타': 160e8})    # 피부과 국적별: 기타 = 글로벌 − 일본 − 중국
+        self.assertEqual(MA.pct(2400.3, 1906.4), '+25.9%')
+        self.assertEqual(MA.pct(353.4, 174.0), '+103%')
 
     def test_baseline_then_new_month(self):
         c = self.db()
-        with mock.patch.object(MA, 'tg_target', return_value=('t', 'c', True)), mock.patch.object(MA, 'send') as send:
+        with mock.patch.object(MA, 'tg_target', return_value=('t', 'c', True)), mock.patch.object(MA, 'send') as send, \
+                mock.patch.object(MA, 'charts', return_value=[]):
             MA.notify(c, log=lambda *_: None)
             send.assert_not_called()                                        # 처음은 기준만
             c.execute("INSERT INTO med VALUES ('2026-11', '000', '글로벌', '피부과', 1e10, 1)")
             self.assertEqual(MA.notify(c, log=lambda *_: None), 0)
             MA.notify(c, log=lambda *_: None)
-        send.assert_called_once()
+        send.assert_called_once()                                           # 차트가 없으면 글만
+
+    def test_album_with_caption(self):
+        c = self.db()
+        MA.set_meta(c, 'med_notified', '2026-09')
+        with mock.patch.object(MA, 'tg_target', return_value=('t', 'c', True)), mock.patch.object(MA, 'send') as send, \
+                mock.patch.object(MA, 'send_album') as album, mock.patch.object(MA, 'charts', return_value=['a.png', 'b.png']):
+            self.assertEqual(MA.notify(c, log=lambda *_: None), 0)
+        album.assert_called_once()
+        self.assertEqual(album.call_args[0][0], ['a.png', 'b.png'])
+        self.assertIn('의료관광 소비 금액 현황', album.call_args[0][1])     # 글은 첫 장 아래 설명으로
+        send.assert_not_called()
 
 
 class MomentumTest(unittest.TestCase):

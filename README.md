@@ -65,7 +65,7 @@ python3 -m unittest discover -s tests -t .
 | 매시 소비재 시세 — 섹터·화장품 묶음(브랜드·ODM·용기·유통/원료) 전 종목·식음료/미용 의료 오른·내린 종목, 장중 시세·시총은 현재가 환산 | 평일 10~15시 매시 첫 10분(범스보드 live.py 가 장중 시세를 받은 직후) | `consumer_bot.py hourly` |
 | 월간 수출 확정치 — 회사별 13개월 막대 차트 사진 + 표 글 | 전월 확정치가 빠짐없이 들어온 첫 실행(사이트 배포 뒤) | `export_watch.py --notify` |
 | 월간 수출 잠정치 — 산업부 품목(화장품·농수산식품·바이오헬스·생활용품·전체) 금액·YoY + 25일까지 나라 3곳 | 매월 1일 보도자료가 들어온 첫 실행(배포 뒤) | `collect_motie.py --notify` |
-| 월간 의료관광 | 새 달이 들어온 날 | `medical_alert.py --notify` |
+| 월간 의료관광 (다올 양식: 차트 2장 묶음 + 전체·피부과·성형외과·약국·국적 위 3개 YoY·MoM) | 새 달이 들어온 날(데이터랩은 10일 전후 낮, 같은 날 다시 확인) | `medical_alert.py --notify` |
 | 실적 공시 속보(관심 종목 = consumer_assets + export_watch 종목) | 장중 5분마다(범스보드 live.py) | 범스보드 `earn_alert.py` |
 | 다올 박종현 채널(@alexppark) 새 글 중 아마존·틱톡 → 글 링크 카드 | 10분마다, 24시간(범스보드 live.py) | `channel_forward.py` |
 | @DOC_POOL 새 소비재 리포트 — 종목별로 묶어 의견·목표 시총·직전 목표가 대비, 산업 리포트 | 5분마다 06~24시(범스보드 live.py, DOC_POOL 수집 직후) | `docpool_alert.py` |

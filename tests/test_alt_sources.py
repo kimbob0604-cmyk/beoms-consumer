@@ -1,5 +1,6 @@
 import json
 import tempfile
+import datetime as dt
 import unittest
 from pathlib import Path
 
@@ -135,6 +136,34 @@ class MedicalTest(unittest.TestCase):
         self.assertEqual(s.post.call_args[1]['data']['qid'], 'BY_TH_MEDIC_003_001_AMT')
         s.post.return_value = R([{'BASE_YM': '202609', 'KTO_CATE_SCLS_NM': '약국', 'CARD_COMPT_CNT_SUM': 7.0}])
         self.assertEqual(CM.query(s, 'CNT', '392', '2026-09', '2026-09'), [('2026-09', '약국', 7.0)])
+
+    def _db(self, refreshed=None):
+        conn = T.connect(Path(':memory:'))
+        conn.executescript(CM.SCHEMA)
+        conn.execute("INSERT INTO med VALUES ('2026-10', '000', '글로벌', '피부과', 1e9, 1)")
+        if refreshed:
+            conn.execute("INSERT OR REPLACE INTO meta VALUES ('med_refreshed_at', ?)", (refreshed,))
+        return conn
+
+    def test_collect_12_month_window(self):          # 13개월로 부르면 데이터랩이 끝 달을 뺀다 → 2025-12~2026-11
+        conn = self._db()
+        with mock.patch.object(CM, 'session'), mock.patch.object(CM, 'nations', return_value=[('000', '글로벌')]), \
+                mock.patch.object(CM, 'query', return_value=[('2026-11', '피부과', 2e9)]) as q, mock.patch.object(CM.time, 'sleep'):
+            self.assertEqual(CM.collect(conn, today=dt.date(2026, 12, 11), log=lambda *_: None), 0)
+        self.assertEqual(q.call_args_list[0][0][3:], ('2025-12', '2026-11'))
+        self.assertTrue(conn.execute("SELECT 1 FROM med WHERE ym = '2026-11'").fetchone())
+
+    def test_collect_rechecks_missing_month_same_day(self):
+        conn = self._db('2026-12-11T08:26:16')
+        with mock.patch.object(CM, 'session'), mock.patch.object(CM, 'nations') as nats, \
+                mock.patch.object(CM, 'query', return_value=[]) as q:
+            self.assertEqual(CM.collect(conn, today=dt.date(2026, 12, 11), log=lambda *_: None), 0)
+        self.assertEqual(q.call_args[0][1:], ('AMT', '000', '2026-11', '2026-11'))   # 글로벌만 한 번 물어봄
+        nats.assert_not_called()                                                    # 아직 안 올라왔으면 끝
+        conn.execute("INSERT INTO med VALUES ('2026-11', '000', '글로벌', '피부과', 1e9, 1)")
+        with mock.patch.object(CM, 'session') as ses:
+            self.assertEqual(CM.collect(conn, today=dt.date(2026, 12, 11), log=lambda *_: None), 0)
+        ses.assert_not_called()                                                     # 지난달까지 있으면 오늘은 건너뜀
 
     def test_build_global_cats_and_nations(self):
         conn = T.connect(Path(':memory:'))
