@@ -49,7 +49,7 @@
         </div></article>`;
     };
     $('chain').innerHTML = `<div class="card bt-card"><h2>밸류체인 <span>${data.q.slice(2, 4)}년 ${data.q.slice(-1)}분기 매출 전년비 · 화장품 수출 ${data.export_yoy == null ? '–' : U.pct(data.export_yoy, 0)}</span></h2>
-      <p class="bt-note">위에서 아래는 만드는 순서입니다. 먼저 움직인다는 뜻이 아닙니다.</p>
+      <p class="bt-note">위에서 아래는 만드는 순서입니다. 먼저 움직인다는 뜻이 아닙니다. 영업이익률·재고일수는 회사 전체의 최근 4개 분기 값입니다.</p>
       ${data.nodes.map(node).join('')}
       ${data.lead ? `<p class="bt-note">${esc(data.lead)}</p>` : ''}</div>`;
   }
@@ -63,7 +63,7 @@
         <tbody>${data.firms.map(f => `<tr><td class="name-cell">${Stock.link({ c: f.c, n: f.n })}${f.basis ? ' <span class="cs-fit" title="' + esc(f.basis) + '">부문</span>' : ''}${f.q && f.q !== data.q ? ` <span class="cs-fit">${f.q}</span>` : ''}</td>
           <td>${esc(f.stage.split('·')[0])}</td>${num(f.mc, f.mc ? U.eok(f.mc) : '<span class="muted">–</span>')}${num(f.por, f.por ? `${f.por.toFixed(1)}배` : '<span class="muted">–</span>')}
           ${num(f.yoy, pct(f.yoy))}${num(f.opm, f.opm == null ? '<span class="muted">–</span>' : `${(f.opm * 100).toFixed(1)}%`)}${nc(f)}<td class="cs-flags">${flags(f)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="bt-note">'주의' 배지의 기준은 <a href="stocks.html?v=ratios">종목 › 재무비율</a> 아래에 적혀 있습니다. '부문' = 화장품 부문 매출만 씀.</p></div>`;
+      <p class="bt-note">'주의' 배지의 기준은 <a href="stocks.html?v=ratios">종목 › 재무비율</a> 아래에 적혀 있습니다. '부문' 회사는 매출 전년비만 화장품 부문이고, 영업이익률·4분기 추정·배지는 회사 전체입니다.</p></div>`;
   }
 
   function render() {

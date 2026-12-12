@@ -40,6 +40,15 @@ class Segment(unittest.TestCase):
         self.add('2025-09-30', 999, '3', basis='S')
         self.assertEqual(B.segment_quarters(self.con, 'x', 'Beauty'), {'2025Q3': 60})
 
+    def test_no_quarter_across_a_reorganisation(self):
+        self.add('2025-09-30', 178, '2'), self.add('2025-12-31', 235, '3'), self.add('2025-09-30', 232, '4')   # 3분기 누적만 나중에 재편
+        self.assertNotIn('2025Q4', B.segment_quarters(self.con, 'x', 'Beauty'))
+
+    def test_restated_year_ago_revenue_is_used_unless_far_off(self):
+        self.con.execute("insert into fund_fact values ('x','C','is','rev','r','2025-07-01','2025-09-30',562.8,'9')")
+        self.assertEqual(B.restated(self.con, 'x', {'2025Q3': 594.6, '2026Q3': 578})['2025Q3'], 562.8)
+        self.assertEqual(B.restated(self.con, 'x', {'2025Q3': 6000, '2026Q3': 578})['2025Q3'], 6000)
+
     def test_segment_used_only_when_both_years_exist(self):
         stock = {'c': '161890', 'rq': {'2026Q3': 10, '2025Q3': 8}}
         self.assertEqual(B.revenue(stock, {'2026Q3': 6})[0], stock['rq'])
@@ -50,11 +59,12 @@ class Segment(unittest.TestCase):
 
 class Answers(unittest.TestCase):
     def demand(self, last3, pre):
-        return {'final': {'yoy': last3}, 'prelim': pre and {'ym': '2026-11', 'yoy': pre}, 'last_ym': '2026-10',
+        return {'final': {'yoy': last3}, 'prelim': pre and {'ym': '2026-11', 'yoy': pre, 'prev': 0.54, 'base': 0.04}, 'last_ym': '2026-10',
                 'dest': [{'n': '미국', 'yoy': 0.4}, {'n': '홍콩', 'yoy': 0.02}], 'cats': [], 'share': []}
 
     def test_demand_wording_follows_the_numbers(self):
-        self.assertEqual(B.demand_answer(self.demand(0.41, 0.53))['a'], '늘고 있음 · 빨라지는 중')
+        self.assertEqual(B.demand_answer(self.demand(0.41, 0.70))['a'], '늘고 있음 · 빨라지는 중')
+        self.assertEqual(B.demand_answer(self.demand(0.41, 0.53))['a'], '늘고 있음 · 속도는 전달과 비슷')
         self.assertEqual(B.demand_answer(self.demand(0.41, 0.20))['a'], '늘고 있음 · 느려지는 중')
         self.assertEqual(B.demand_answer(self.demand(0.10, -0.05))['a'], '줄고 있음')
         self.assertEqual(B.demand_answer(self.demand(0.41, None))['a'], '늘고 있음')
@@ -62,7 +72,8 @@ class Answers(unittest.TestCase):
     def test_estimate_inside_error_band_is_not_a_signal(self):
         nb = {'q': '2026Q4', 'mix': {'mae': 0.08}, 'progress': [{'done': True}, {'done': False}, {'done': False}]}
         f = lambda gap: {'n': '가', 'nc': {'gap': gap}}
-        self.assertEqual(B.next_answer([f(0.05), f(-0.07)], nb)['a'], '2곳 모두 컨센서스와 차이 없음')
+        self.assertEqual(B.next_answer([f(0.05), f(-0.07)], nb)['a'], '추정 있는 2곳 모두 오차 안 — 다르다고 말할 근거 없음')
+        self.assertEqual(B.next_answer([{'n': '나', 'nc': {'gap': 0.12, 'mae': 0.16}}], nb)['a'], '추정 있는 1곳 모두 오차 안 — 다르다고 말할 근거 없음')
         self.assertEqual(B.next_answer([f(0.12), f(-0.01)], nb)['a'], '컨센서스 위: 가')
         self.assertIn('없음', B.next_answer([], nb)['a'])
 

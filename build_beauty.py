@@ -38,7 +38,7 @@ NODE_TEXT = {
               'missing': '원료 단가, 고객 비중, 회사별 화장품 원료 매출 비중'},
     '용기·부자재': {'role': '펌프·튜브·견본 용기를 만든다', 'driver': '신제품·리뉴얼 수, ODM 생산량',
                'react': '신제품이 나오면 용기 발주가 먼저 필요해진다', 'next': '가동률과 수출 경로 비중',
-               'missing': '용기 단가, 신제품 수, 연우(콜마 자회사) 매출'},
+               'missing': '용기 단가, 신제품 수, 연우만의 매출(콜마 패키징 부문으로만 공시)'},
     'ODM·OEM': {'role': '브랜드가 맡긴 제품을 개발해 만든다', 'driver': '고객 브랜드의 발주, 수출 물량',
                 'react': '고객 브랜드가 잘 팔리면 발주가 늘고 가동률이 오른다', 'next': '가동률·증설 계획, 상위 고객 비중',
                 'missing': '수주잔고, 증설 계획, 코스맥스·코스메카의 고객 비중, 코스맥스 가동률(공시에 비율이 없음)'},
@@ -74,19 +74,37 @@ def year_ago(q):
 
 # ---------- 회사별 분기 매출 (섞인 회사는 화장품 부문) ----------
 def segment_quarters(con, code, word):
-    """fund.db 의 사업부 누적 매출(1~3·6·9·12월) → 분기 매출 {q: 억원}. 같은 기간은 가장 나중 보고서 값(정정·재편 반영)."""
-    cum = {}
+    """fund.db 의 사업부 누적 매출(1~3·6·9·12월) → 분기 매출 {q: 억원}. 같은 기간은 가장 나중 보고서 값(정정·재편 반영).
+    앞 누적이 뒤 누적보다 나중에 다시 나뉘었으면(LG생활건강 2025: 연간은 재편 전, 3분기 누적은 재편 후) 그 분기는 만들지 않는다."""
+    hist = {}
     for start, end, value, rcept in con.execute(
             "select start, end, value, rcept_no from fund_fact where code=? and topic='seg:rev' and basis!='S' and label like ? "
             "and substr(start, 6) = '01-01' order by rcept_no", (code, f'%{word}%')):
-        cum[(int(end[:4]), int(end[5:7]) // 3)] = value
+        hist.setdefault((int(end[:4]), int(end[5:7]) // 3), []).append((rcept, value))
     out = {}
-    for (y, n), v in cum.items():
+    for (y, n), rows in hist.items():
+        rcept, value = rows[-1]
         if n == 1:
-            out[f'{y}Q1'] = v
-        elif (y, n - 1) in cum:
-            out[f'{y}Q{n}'] = v - cum[(y, n - 1)]
+            out[f'{y}Q1'] = value
+        elif (y, n - 1) in hist:
+            before = hist[(y, n - 1)]
+            known = [v for r, v in before if r <= rcept]          # 뒤 누적을 낼 때 알던 앞 누적
+            if not known or abs(known[-1] - before[-1][1]) <= abs(before[-1][1]) * 0.001:
+                out[f'{y}Q{n}'] = value - before[-1][1]
     return out
+
+
+def restated(con, code, rq):
+    """1년 전 분기 매출이 올해 보고서에서 정정됐으면 그 값을 쓴다 (에이블씨엔씨 2025Q3). 크게 어긋나는 값(단위·기준이 다름)은 무시."""
+    if not rq:
+        return rq
+    q = year_ago(max(rq))
+    y, n = int(q[:4]), int(q[-1])
+    if q not in rq or n == 4:
+        return rq
+    row = con.execute("select value from fund_fact where code=? and basis='C' and topic='is' and item='rev' and start=? and end=? order by rcept_no desc limit 1",
+                      (code, f'{y}-{n * 3 - 2:02d}-01', f'{y}-{n * 3:02d}-{31 if n == 1 else 30}')).fetchone()
+    return {**rq, q: row[0]} if row and rq[q] and 0.8 <= row[0] / rq[q] <= 1.25 else rq
 
 
 def revenue(stock, seg):
@@ -134,6 +152,16 @@ def export_quarters(groups, months):
     return {q: yoy(v, full.get(year_ago(q))) for q, v in sorted(full.items()) if full.get(year_ago(q))}
 
 
+def month_yoy(groups, months, ym):
+    """그 달 화장품 완제품 수출의 전년비 (확정치)."""
+    def total(m):
+        if m not in months:
+            return None
+        xs = [g['usd'][months.index(m)] for g in groups if g['id'] in CATS]
+        return sum(xs) if xs and all(x is not None for x in xs) else None
+    return yoy(total(ym), total(f'{int(ym[:4]) - 1}{ym[4:]}'))
+
+
 def import_share(con, reporter):
     last = con.execute('select max(ym) from imp where reporter=?', (reporter,)).fetchone()[0]
     if not last:
@@ -175,7 +203,11 @@ def demand(data, con):
             for i in CATS for g in data['groups'] if g['id'] == i]
     share = [{'cc': cc, 'n': name, **s} for cc, name in REPORTERS if (s := import_share(con, cc))]
     pre = next((g for g in (data.get('prelim') or {}).get('groups', []) if g.get('sector') == '화장품'), None)
-    prelim = {'ym': data['prelim']['ym'], 'usd': pre['usd'], 'yoy': pre['yoy']} if pre else None
+    prelim = None
+    if pre:
+        ym = data['prelim']['ym']
+        before = next((x['yoy'] for x in pre.get('prev') or [] if x['ym'] < ym), None)
+        prelim = {'ym': ym, 'usd': pre['usd'], 'yoy': pre['yoy'], 'prev': before, 'base': month_yoy(data['groups'], months, f'{int(ym[:4]) - 1}{ym[4:]}')}
     last3 = yoy(tot, tot0)
     if prelim and prelim['ym'] <= data['last_ym']:
         prelim = None                                       # 확정치가 이미 나온 달의 잠정치는 쓰지 않는다
@@ -189,14 +221,18 @@ def demand_answer(d):
     if last3 is None:
         return {'a': '자료 없음', 'why': []}
     now = pre['yoy'] if pre else last3
-    move = None if not pre else ('빨라지는 중' if pre['yoy'] - last3 >= FAST else '느려지는 중' if pre['yoy'] - last3 <= -FAST else '비슷한 속도')
+    before = pre.get('prev') if pre else None
+    move = None if before is None else ('빨라지는 중' if pre['yoy'] - before >= FAST else '느려지는 중' if pre['yoy'] - before <= -FAST else '속도는 전달과 비슷')
     head = ('줄고 있음' if now < 0 else '늘고 있음') + (f' · {move}' if move and now >= 0 else '')
-    why = [(f"{int(pre['ym'][5:])}월 잠정 {pct(pre['yoy'])}, " if pre else '') + f"{int(d['last_ym'][5:])}월까지 3개월 확정 {pct(last3)}"]
+    why = [(f"{int(pre['ym'][5:])}월 잠정 {pct(pre['yoy'])}" + (f" (전달 {pct(before)})" if before is not None else '') + ', ' if pre else '')
+           + f"{int(d['last_ym'][5:])}월까지 3개월 확정 {pct(last3)}"]
+    if pre and pre.get('base') is not None and pre['base'] < 0.1:
+        why.append(f"1년 전 {int(pre['ym'][5:])}월이 {pct(pre['base'])}로 낮아 올해 증가율이 커 보이는 면이 있다")
     regions = [x for x in d['dest'] if x['n'] != '그 밖' and x['yoy'] is not None]
-    fast = [x for x in regions if round(x['yoy'], 2) >= 0.15]
-    slow = [x for x in regions if round(x['yoy'], 2) < 0.15]
+    fast = [x for x in regions if x['yoy'] >= 0.15]
+    slow = [x for x in regions if x['yoy'] < 0.15]
     if regions:
-        why.append(f"지역 {len(regions)}곳 중 {len(fast)}곳이 +15% 이상" + (f" (낮은 곳: {', '.join(x['n'] + ' ' + pct(x['yoy']) for x in slow)})" if slow else ''))
+        why.append(f"지역 {len(regions)}곳 중 {len(fast)}곳이 +15% 이상" + (f" (낮은 곳: {', '.join(x['n'] + ' ' + pct(x['yoy'], 1) for x in slow)})" if slow else ''))
     vol = [c for c in d['cats'] if c['id'] == 'skin' and c['kg'] is not None and c['price'] is not None]
     if vol:
         c = vol[0]
@@ -248,8 +284,8 @@ def channel(con, code, label='온라인'):
     return None
 
 
-def ad_ratio(fund, code, q):
-    """(광고선전비 + 판매수수료) ÷ 매출, 그 해 누적. 올해와 1년 전."""
+def cum_ratios(fund, code, q):
+    """그 해 1분기부터 q 까지 누적의 (광고+판매수수료)·매출총이익·영업이익 ÷ 매출. 올해와 1년 전."""
     month = int(q[-1]) * 3
 
     def cum(year):
@@ -258,11 +294,13 @@ def ad_ratio(fund, code, q):
         for item, value in fund.execute("select item, value from fund_fact where code=? and basis='C' and topic='sga' and start=? and end=? "
                                         "and item in ('ad','promo') order by rcept_no", (code, f'{year}-01-01', end)):
             items[item] = value
-        rev = None
-        for (value,) in fund.execute("select value from fund_fact where code=? and basis='C' and topic='is' and item='rev' and start=? and end=? "
-                                     "order by rcept_no", (code, f'{year}-01-01', end)):
-            rev = value
-        return (items['ad'] + items['promo']) / rev if len(items) == 2 and rev else None
+        pl = {}
+        for item, value in fund.execute("select item, value from fund_fact where code=? and basis='C' and topic='is' and item in ('rev','gp','op') "
+                                        "and start=? and end=? order by rcept_no", (code, f'{year}-01-01', end)):
+            pl[item] = value
+        if len(items) < 2 or not pl.get('rev') or 'gp' not in pl or 'op' not in pl:
+            return None
+        return {'ad': (items['ad'] + items['promo']) / pl['rev'], 'gm': pl['gp'] / pl['rev'], 'opm': pl['op'] / pl['rev']}
     y = int(q[:4])
     return {'now': cum(y), 'prev': cum(y - 1)}
 
@@ -288,6 +326,8 @@ def node_lines(stage, st, ctx):
     if st and st['n'] >= 5 and st['sum'] - st['med'] >= GAP and st['top_share'] and st['top_share'] >= 0.6:
         out.append(line('warn', f"늘어난 매출의 {st['top_share'] * 100:.0f}%가 {st['top']} 몫 — 빼면 {pct(st['rest'])}. "
                                 f"{st['n']}곳 중 {st['down']}곳은 감소"))
+    if st and st['n'] < 5 and st['top_share'] and st['top_share'] >= 0.8 and abs(st['sum'] - st['rest']) >= GAP:
+        out.append(line('warn', f"{st['n']}곳 합계라 {st['top']} 한 곳에 좌우된다 — 늘어난 매출의 {st['top_share'] * 100:.0f}%, 빼면 {pct(st['rest'])}"))
     if stage == '원료·소재':
         all_rows = util_rows(con, '052260')
         rows = [(l, v) for p, l, v in all_rows if p == all_rows[-1][0]] if all_rows else []
@@ -315,19 +355,23 @@ def node_lines(stage, st, ctx):
                 d = b['v'] - b['prev']
                 word = ' — 몇몇 고객에 더 기대게 됐다' if d >= 0.05 else ' — 고객이 분산됐다' if d <= -0.05 else ''
                 out.append(line('warn' if d >= 0.05 else 'info', f"{name} 고객 매출 비중 {b['prev'] * 100:.0f}% → {b['v'] * 100:.0f}%{word}"))
-        thin = [f for f in firms if f['opm'] is not None and f['opm'] < 0.05]
-        if thin:
-            out.append(line('warn', ', '.join(f"{f['n']} 영업이익률(최근 4개 분기) {f['opm'] * 100:.1f}%" for f in thin) + ' — 매출이 늘어도 이익으로 안 남는 곳'))
+        for f in firms:
+            if f['opm'] is None or f['opm'] >= 0.05:
+                continue
+            g = yoy(f['rev'].get(q), f['rev'].get(year_ago(q)))
+            word = '매출이 줄고 이익도 거의 없다' if g is not None and g < 0 else '매출은 늘었지만 이익이 거의 안 남는다'
+            out.append(line('warn', f"{f['n']} 매출 {pct(g)}, 영업이익률(최근 4개 분기) {f['opm'] * 100:.1f}% — {word}"))
     if stage == '브랜드' and '278470' in by:
         apr = by['278470']
-        ad = ad_ratio(fund, '278470', q)
-        if ad['now'] is not None and ad['prev'] is not None and apr['gm'] is not None and apr['gm_prev'] is not None:
-            d_ad, d_gm = ad['now'] - ad['prev'], apr['gm'] - apr['gm_prev']
-            if d_ad > d_gm:
-                out.append(line('warn', f"에이피알은 광고비·판매수수료가 매출의 {ad['prev'] * 100:.0f}% → {ad['now'] * 100:.0f}%. "
-                                        f"매출총이익률은 {d_gm * 100:+.1f}%p — 성장에 드는 비용이 더 빨리 늘었다"))
+        c = cum_ratios(fund, '278470', q)
+        now, was = c['now'], c['prev']
+        if now and was and now['ad'] - was['ad'] >= 0.02:
+            held = now['opm'] - was['opm'] >= -0.01
+            out.append(line('info' if held else 'warn', f"에이피알 1~{int(q[-1]) * 3}월: 광고비·판매수수료가 매출의 {was['ad'] * 100:.0f}% → {now['ad'] * 100:.0f}%, "
+                                                       f"영업이익률 {was['opm'] * 100:.1f}% → {now['opm'] * 100:.1f}% — "
+                                                       + ('마케팅을 크게 늘리고도 이익률은 지켰다' if held else '늘린 비용이 이익률을 깎았다')))
         if apr['dio'] and apr['dio_prev'] and apr['dio'] - apr['dio_prev'] >= 10:
-            out.append(line('warn', f"에이피알 재고일수 {apr['dio_prev']:.0f}일 → {apr['dio']:.0f}일 — 재고가 먼저 늘었다. 다음 분기 판매를 확인"))
+            out.append(line('warn', f"에이피알 재고일수 {apr['dio_prev']:.0f}일 → {apr['dio']:.0f}일 — 재고가 매출보다 빨리 늘었다. 다음 분기 판매를 확인"))
         ch = channel(con, '278470')
         if ch and len(ch) == 3:
             out.append(line('info', f"에이피알 온라인 비중 {ch[2] * 100:.0f}% → {ch[0] * 100:.0f}% (2년 전 → 올해) — 오프라인 유통을 타는 쪽으로 옮겨감"))
@@ -339,7 +383,9 @@ def node_lines(stage, st, ctx):
             out.append(line('up' if y - export >= -GAP else 'warn', f"실리콘투 {pct(y)} — {word}. 매출의 대부분이 해외 바이어 도매라 바이어 재고에 달렸다"))
         d = ctx['demand']
         if d['online'] and d['xborder']:
-            out.append(line('info', f"국내 온라인 화장품 거래 {pct(d['online']['yoy'])}, 해외 직접판매(면세·따이공 포함) {pct(d['xborder']['yoy'])}"))
+            on, xb = d['online'], d['xborder']
+            out.append(line('info', f"국내 온라인 화장품 거래 {pct(on['yoy'])} ({int(on['prd'][5:])}월), "
+                                    f"온라인 해외직접판매(인터넷면세점 포함) {pct(xb['yoy'])} ({xb['prd'][-1]}분기)"))
     return out
 
 
@@ -390,17 +436,18 @@ def next_answer(firms, nowcast):
     have = [f for f in firms if f['nc'] and f['nc']['gap'] is not None]
     if not have:
         return {'a': '컨센서스와 견줄 추정 없음', 'why': [], 'band': band}
-    over = [f for f in have if f['nc']['gap'] > band]
-    under = [f for f in have if f['nc']['gap'] < -band]
+    own = lambda f: f['nc'].get('mae') or band
+    over = [f for f in have if f['nc']['gap'] > own(f)]
+    under = [f for f in have if f['nc']['gap'] < -own(f)]
     q = nowcast['q']
     months = sum(1 for p in nowcast['progress'] if p['done'])
     if not over and not under:
-        a = f'{len(have)}곳 모두 컨센서스와 차이 없음'
+        a = f'추정 있는 {len(have)}곳 모두 오차 안 — 다르다고 말할 근거 없음'
     else:
         a = ' · '.join(x for x in (f"컨센서스 위: {', '.join(f['n'] for f in over)}" if over else '',
                                    f"아래: {', '.join(f['n'] for f in under)}" if under else '') if x)
     big = sorted(have, key=lambda f: -abs(f['nc']['gap']))[:3]
-    why = [f"{q[2:4]}년 {q[-1]}분기 매출 추정 vs 컨센서스. 과거 평균 오차 ±{band * 100:.0f}% 안은 '차이 없음'",
+    why = [f"{q[2:4]}년 {q[-1]}분기 매출 추정 vs 컨센서스. 화장품 {len(firms)}곳 중 {len(have)}곳만 추정이 있고, 각 회사의 과거 추정 오차(±{min(map(own, have)) * 100:.0f}~{max(map(own, have)) * 100:.0f}%) 안은 차이로 보지 않는다",
            '차이가 큰 곳: ' + ', '.join(f"{f['n']} {pct(f['nc']['gap'], 1)}" for f in big),
            f'수출은 분기 석 달 중 {months}달만 반영됨' + (' — 아직 바뀔 수 있다' if months < 3 else '')]
     return {'a': a, 'why': why, 'band': band}
@@ -419,13 +466,14 @@ def build():
             continue
         r = rat.get(s['c']) or {}
         m, p = r.get('m') or {}, r.get('prev') or {}
+        s = {**s, 'rq': restated(fund, s['c'], s.get('rq') or {})}
         rev, basis = revenue(s, segment_quarters(fund, s['c'], SEGMENT[s['c']][0]) if s['c'] in SEGMENT else {})
         nc = s.get('nc') or {}
         cns = (s.get('cnsq') or {}).get(nc.get('q') or '', [None])[0]
         firms.append({'c': s['c'], 'n': s['n'], 'stage': s['stage'], 'mc': s.get('mc'), 'por': (s.get('gx') or {}).get('por'), 'rev': rev, 'full': s.get('rq') or {},
                       'basis': basis, 'excluded': EXCLUDE.get(s['c']), 'opm': m.get('op_margin'), 'gm': m.get('gross_margin'), 'gm_prev': p.get('gross_margin'),
                       'dio': m.get('dio'), 'dio_prev': p.get('dio'), 'flags': r.get('flags') or [],
-                      'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns)} if nc.get('est') is not None else None})
+                      'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns), 'mae': (nc.get('mix') or {}).get('mae')} if nc.get('est') is not None else None})
 
     q = max(max(f['rev']) for f in firms if f['rev'])
     export_q = export_quarters(data['groups'], data['months'])
@@ -440,8 +488,9 @@ def build():
         st = stats[stage]
         ctx = {'firms': mine, 'all': firms, 'con': con, 'fund': fund, 'q': q, 'export': export, 'odm': stats['ODM·OEM'],
                'trend': [trends[stage][k] for k in sorted(trends[stage])], 'demand': d}
-        opm = [f['opm'] for f in mine if not f['excluded'] and f['opm'] is not None]
-        dio = [f['dio'] for f in mine if not f['excluded'] and f['dio'] is not None]
+        same = [f for f in mine if not f['excluded'] and f['rev'].get(q) and f['rev'].get(year_ago(q))]
+        opm = [f['opm'] for f in same if f['opm'] is not None]
+        dio = [f['dio'] for f in same if f['dio'] is not None]
         nodes.append({'stage': stage, **NODE_TEXT[stage], 'stat': st,
                       'opm': median(opm) if opm else None, 'dio': median(dio) if dio else None,
                       'lines': node_lines(stage, st, ctx), 'firms': [f['n'] for f in mine],
@@ -456,6 +505,9 @@ def build():
                    + f" / 같은 분기 화장품 완제품 수출 {pct(export)}"]}
     if brand and brand['top_share'] and brand['sum'] - brand['med'] >= GAP:
         who['why'].append(f"브랜드는 {brand['top']} 쏠림: 합계 {pct(brand['sum'])}, 중앙값 {pct(brand['med'])}, {brand['top']} 빼면 {pct(brand['rest'])}")
+    for stage, st in stats.items():
+        if st and st['n'] < 5 and st['top_share'] and st['top_share'] >= 0.8 and st['sum'] - st['rest'] >= GAP:
+            who['why'].append(f"{stage.split('·')[0]}은 {st['n']}곳뿐 — {st['top']} 빼면 {pct(st['rest'])}")
     note = lead_note(export_q, [('ODM', trends['ODM·OEM']), ('브랜드', trends['브랜드'])])
 
     for f in firms:
