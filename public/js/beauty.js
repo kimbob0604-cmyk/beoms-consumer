@@ -9,11 +9,15 @@
   const TAG = { up: '호조', warn: '주의', info: '참고' };
   let data = null;
 
+  const opened = new Set();                        // 펼친 근거는 자료가 갱신돼도 열린 채로
+  const items = xs => xs.map(w => `<li>${esc(w)}</li>`).join('');
   function renderAnswers() {
-    $('answers').innerHTML = `<div class="card bt-answers">${data.answers.map(a => `<div class="bt-a">
+    $('answers').innerHTML = `<div class="card bt-answers">${data.answers.map((a, i) => `<div class="bt-a">
       <h2>${esc(a.q)}</h2>
-      <div><p class="bt-head">${esc(a.a)}</p><ul>${a.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
-      <a class="bt-go" href="#${a.to}">근거 보기</a></div></div>`).join('')}</div>`;
+      <div><p class="bt-head">${esc(a.a)}</p><ul>${items(a.why.slice(0, 2))}</ul>
+      ${a.why.length > 2 ? `<details data-a="${i}"${opened.has(String(i)) ? ' open' : ''}><summary>근거 ${a.why.length - 2}개 더</summary><ul>${items(a.why.slice(2))}</ul></details>` : ''}
+      <a class="bt-go" href="#${a.to}">${a.to === 'demand' ? '수요 표' : a.to === 'chain' ? '밸류체인' : '회사 표'} 보기</a></div></div>`).join('')}</div>`;
+    $('answers').querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => opened[d.open ? 'add' : 'delete'](d.dataset.a)));
   }
 
   function renderDemand() {

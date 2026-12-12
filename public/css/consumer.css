@@ -202,6 +202,7 @@ main.bt { max-width: 1040px; word-break: keep-all; overflow-wrap: anywhere; }
 .bt-head { margin: 0 0 6px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
 .bt-a ul { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.7; color: var(--sub); }
 .bt-go { display: inline-block; margin-top: 6px; font-size: 12px; color: var(--accent); }
+.bt-a details { margin-top: 2px; } .bt-a summary { cursor: pointer; font-size: 12px; color: var(--sub); }
 .bt-two { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 16px; }
 .bt .tbl-wrap { margin: 0 -20px; } .bt-two .tbl-wrap { margin: 0; }
 .bt-two .tbl th:first-child, .bt-two .tbl td:first-child { padding-left: 8px; } .bt-two .tbl th:last-child, .bt-two .tbl td:last-child { padding-right: 8px; }
@@ -224,6 +225,7 @@ main.bt { max-width: 1040px; word-break: keep-all; overflow-wrap: anywhere; }
 .bt-firms small.cs-sub { display: block; font-size: 11px; color: var(--sub); }
 @media (max-width: 760px) {
   .bt-a, .bt-node, .bt-two { grid-template-columns: minmax(0, 1fr); }
+  .bt-a { padding: 14px 0; } .bt-a ul { line-height: 1.6; }
   .bt-card { padding: 16px 14px 10px; } .bt-answers { padding: 0 14px; } .bt .tbl-wrap { margin: 0 -14px; } .bt-two .tbl-wrap { margin: 0; }
   .bt .tbl th:first-child, .bt .tbl td:first-child { padding-left: 14px; }
   .bt-firms th:nth-child(2), .bt-firms td:nth-child(2) { display: none; }      /* 노드는 정렬 순서로 알 수 있다 — YoY 가 먼저 보이게 */

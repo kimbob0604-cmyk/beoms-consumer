@@ -224,20 +224,21 @@ def demand_answer(d):
     before = pre.get('prev') if pre else None
     move = None if before is None else ('빨라지는 중' if pre['yoy'] - before >= FAST else '느려지는 중' if pre['yoy'] - before <= -FAST else '속도는 전달과 비슷')
     head = ('줄고 있음' if now < 0 else '늘고 있음') + (f' · {move}' if move and now >= 0 else '')
-    why = [(f"{int(pre['ym'][5:])}월 잠정 {pct(pre['yoy'])}" + (f" (전달 {pct(before)})" if before is not None else '') + ', ' if pre else '')
+    base = pre.get('base') if pre else None
+    note = ', '.join(x for x in (f'전달 {pct(before)}' if pre and before is not None else '',
+                                 f"1년 전 같은 달이 {pct(base)}로 낮았음" if base is not None and base < 0.1 else '') if x)
+    why = [(f"{int(pre['ym'][5:])}월 잠정 {pct(pre['yoy'])}" + (f' ({note})' if note else '') + ', ' if pre else '')
            + f"{int(d['last_ym'][5:])}월까지 3개월 확정 {pct(last3)}"]
-    if pre and pre.get('base') is not None and pre['base'] < 0.1:
-        why.append(f"1년 전 {int(pre['ym'][5:])}월이 {pct(pre['base'])}로 낮아 올해 증가율이 커 보이는 면이 있다")
-    regions = [x for x in d['dest'] if x['n'] != '그 밖' and x['yoy'] is not None]
-    fast = [x for x in regions if x['yoy'] >= 0.15]
-    slow = [x for x in regions if x['yoy'] < 0.15]
-    if regions:
-        why.append(f"지역 {len(regions)}곳 중 {len(fast)}곳이 +15% 이상" + (f" (낮은 곳: {', '.join(x['n'] + ' ' + pct(x['yoy'], 1) for x in slow)})" if slow else ''))
     vol = [c for c in d['cats'] if c['id'] == 'skin' and c['kg'] is not None and c['price'] is not None]
     if vol:
         c = vol[0]
         lead = '물량' if c['kg'] > c['price'] else '단가'
         why.append(f"가장 큰 품목(기초·메이크업)은 물량 {pct(c['kg'])} · 단가 {pct(c['price'])} — {lead}이 끄는 증가")
+    regions = [x for x in d['dest'] if x['n'] != '그 밖' and x['yoy'] is not None]
+    fast = [x for x in regions if x['yoy'] >= 0.15]
+    slow = [x for x in regions if x['yoy'] < 0.15]
+    if regions:
+        why.append(f"지역 {len(regions)}곳 중 {len(fast)}곳이 +15% 이상" + (f" (낮은 곳: {', '.join(x['n'] + ' ' + pct(x['yoy'], 1) for x in slow)})" if slow else ''))
     if d['share']:
         up = [s for s in d['share'] if s['share'] > s['prev']]
         why.append(f"수입국 통계: {len(d['share'])}개국 중 {len(up)}개국에서 한국산 점유 상승")
@@ -447,9 +448,9 @@ def next_answer(firms, nowcast):
         a = ' · '.join(x for x in (f"컨센서스 위: {', '.join(f['n'] for f in over)}" if over else '',
                                    f"아래: {', '.join(f['n'] for f in under)}" if under else '') if x)
     big = sorted(have, key=lambda f: -abs(f['nc']['gap']))[:3]
-    why = [f"{q[2:4]}년 {q[-1]}분기 매출 추정 vs 컨센서스. 화장품 {len(firms)}곳 중 {len(have)}곳만 추정이 있고, 각 회사의 과거 추정 오차(±{min(map(own, have)) * 100:.0f}~{max(map(own, have)) * 100:.0f}%) 안은 차이로 보지 않는다",
-           '차이가 큰 곳: ' + ', '.join(f"{f['n']} {pct(f['nc']['gap'], 1)}" for f in big),
-           f'수출은 분기 석 달 중 {months}달만 반영됨' + (' — 아직 바뀔 수 있다' if months < 3 else '')]
+    why = [f"{q[2:4]}년 {q[-1]}분기 매출 추정이 있는 곳은 화장품 {len(firms)}곳 중 {len(have)}곳. 회사별 과거 오차(±{min(map(own, have)) * 100:.0f}~{max(map(own, have)) * 100:.0f}%) 안은 차이로 보지 않음",
+           f'수출은 분기 석 달 중 {months}달만 반영됨' + (' — 아직 바뀔 수 있다' if months < 3 else ''),
+           '차이가 큰 곳: ' + ', '.join(f"{f['n']} {pct(f['nc']['gap'], 1)}" for f in big)]
     return {'a': a, 'why': why, 'band': band}
 
 
