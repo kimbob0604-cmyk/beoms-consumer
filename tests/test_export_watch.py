@@ -77,10 +77,15 @@ class SeriesTest(unittest.TestCase):
         self.assertEqual(len(it['m']), W.N_MONTHS)
         with mock.patch.object(W, 'nowcast_lines', return_value=[]):   # 실제 consumer.json 에 기대지 않게
             text = W.message(w)
-        self.assertIn('2026.10월 수출 확정치', text)
-        self.assertIn('휴젤 춘천시 2.0백만달러 (YoY +100.0%, MoM +100.0%)', text)
-        self.assertIn('실리콘투 성남시+인천 중구 3.0백만달러 (YoY +0.0%, MoM +0.0%)', text)
-        self.assertTrue(text.endswith('https://example/consumer.html#watch'))
+        self.assertEqual(text, '<b>2026.10월 수출 확정치 현황</b> (관세청)\n\n'
+                               '<b>[톡신]</b>\n휴젤 <b>2.0백만$</b>\n(YoY +100%, MoM +100%)\n\n'
+                               '<b>[화장품]</b>\n실리콘투 <b>3.0백만$</b>\n(YoY 0%, MoM 0%)\n\n'
+                               '※ 회사 공장·신고 지역 수출 기준')
+
+    def test_block_drops_missing_comparison(self):
+        it = {'n': 'A&B', 'usd': 1.25e6, 'yoy': None, 'mom': -0.035}
+        self.assertEqual(W.block(it), 'A&amp;B <b>1.2백만$</b>\n(MoM -3.5%)')
+        self.assertEqual(W.block({**it, 'usd': None, 'mom': None}), 'A&amp;B <b>–</b>')
 
 
 class NotifyTest(unittest.TestCase):
@@ -289,15 +294,12 @@ class NowcastLinesTest(unittest.TestCase):
     def test_revisions(self):
         p = self.write('2026-11', [('A', 0.05), ('B', -0.03), ('C', 0.01), ('D', None)])
         out = W.nowcast_lines('2026-11', p)
-        self.assertIn('26년 4분기', out[0])
-        self.assertIn('2/3개월', out[0])
-        self.assertIn('4곳 중 2곳 증가', out[1])
-        self.assertEqual(out[2], ' &gt; 상향: A +5.0%')               # C(+1%)는 2% 문턱 아래
-        self.assertEqual(out[3], ' &gt; 하향: B -3.0%')
+        self.assertEqual(out, ['<b>[수출로 본 26년 4분기 매출]</b>', '4곳 중 <b>2곳 증가</b>', '(합계 YoY +2.5%, 11월까지 2/3개월)',
+                               '상향 A +5%', '하향 B -3%'])                # C(+1%)는 2% 문턱 아래
 
     def test_first_month_and_stale(self):
         p = self.write('2026-10', [('A', None)])
-        self.assertIn('다음 달부터', W.nowcast_lines('2026-10', p)[-1])
+        self.assertEqual(len(W.nowcast_lines('2026-10', p)), 3)         # 지난 기록이 없으면 상향·하향 줄을 뺀다
         self.assertEqual(W.nowcast_lines('2026-11', p), [])             # 지난달 빌드면 붙이지 않는다
         self.assertEqual(W.nowcast_lines('2026-11', Path('/nonexistent.json')), [])
 

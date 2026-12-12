@@ -20,6 +20,7 @@ from pathlib import Path
 import requests
 
 from bot import send, send_album, tg_target          # @beomjun_consumer_bot
+from export_watch import _font, _pct
 
 ROOT = Path(__file__).resolve().parent
 TRADE_DB = ROOT / 'db' / 'trade.db'
@@ -45,12 +46,8 @@ def won(x) -> str:
 
 
 def pct(a, b) -> str:
-    """+26% · -3.5% · +103% (100% 넘으면 소수점 없이, .0 은 뗌) — 범스 PQC export_bot 과 같은 규칙"""
-    if not a or not b:
-        return None
-    x = a / b - 1
-    v = round(x * 100, 0 if abs(x) >= 1 else 1)
-    return '0%' if v == 0 else f'{v:+.0f}%' if v == int(v) else f'{v:+.1f}%'
+    """두 값의 증감률 글자. 비교할 값이 없으면 None"""
+    return _pct(a / b - 1) if a and b else None
 
 
 def block(name: str, a, py, prev) -> str:
@@ -98,7 +95,6 @@ def _stack(series: list, months: list, colors: tuple, path: Path, title: str, ti
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
-    from export_watch import _font
     _font()
     fig, ax = plt.subplots(figsize=(9.6, 3.9), dpi=160)
     fig.patch.set_facecolor('white')

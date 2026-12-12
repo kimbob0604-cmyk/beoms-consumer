@@ -11,8 +11,8 @@ complete_ym 이 그 달이 되고, 여기서는 그 달까지만 쓴다(중간�
 
 알림은 새 달(complete_ym)이 처음 생긴 날 한 번만 보낸다(meta watch_notified). 봇은 @beomjun_consumer_bot(bot.py —
 이 폴더 .env 의 CONSUMER_TG_TOKEN·CONSUMER_TG_CHAT). CONSUMER_TG_ENABLED=1 이어야 실제로 보낸다 — 아니면 미리보기만 남긴다.
-보내는 것: 회사마다 13개월 막대 차트 사진 한 장(chart — 2026-11-30 사용자 '그래프로 그려서 텔레그램으로') + 표 글.
-run_daily.py 가 사이트 빌드·배포 뒤에 부르므로 글의 링크를 열면 같은 달 표가 이미 올라가 있다.
+보내는 것: 회사마다 13개월 막대 차트 사진 한 장(chart — 2026-11-30 사용자 '그래프로 그려서 텔레그램으로') +
+품목별로 묶은 '이름 금액' / '(YoY, MoM)' 글(2026-12-12, 의료관광 알림과 같은 양식). run_daily.py 가 사이트 빌드·배포 뒤에 부른다.
 
   python3 export_watch.py                  # 최신 달 메시지 미리보기 (보내지 않음)
   python3 export_watch.py --notify         # 새 달이면 보낸다 (daily.py 가 수출 통계 수집 뒤에 부른다)
@@ -133,30 +133,33 @@ def build(tconn, cfg: dict = None) -> dict:
 # ------------------------------------------------------------
 
 def _musd(v) -> str:
-    return '–' if v is None else f'{v / 1e6:,.1f}백만달러'
+    return '–' if v is None else f'{v / 1e6:,.1f}백만$'
 
 
 def _pct(r) -> str:
-    return '–' if r is None else f'{r * 100:+.1f}%'
+    """+26% · -3.5% · +103% (100% 넘으면 소수점 없이, .0 은 뗌) — 숫자 알림 공통 규칙(medical_alert 도 이걸 쓴다)"""
+    if r is None:
+        return '–'
+    v = round(r * 100, 0 if abs(r) >= 1 else 1)
+    return '0%' if v == 0 else f'{v:+.0f}%' if v == int(v) else f'{v:+.1f}%'
+
+
+def block(it: dict) -> str:
+    """회사 한 칸: 이름 <b>금액</b> / (YoY …, MoM …). 비교할 값이 없는 쪽은 뺀다"""
+    notes = [f'{k} {_pct(it[f])}' for k, f in (('YoY', 'yoy'), ('MoM', 'mom')) if it[f] is not None]
+    return f'{html.escape(it["n"])} <b>{_musd(it["usd"])}</b>' + (f'\n({", ".join(notes)})' if notes else '')
 
 
 def message(w: dict) -> str:
-    """텔레그램 HTML 본문. 품목마다 회사(지역) 금액 (YoY, MoM)"""
+    """텔레그램 HTML 본문 (2026-12-12 의료관광·수출 알림과 같은 양식). 회사가 많아 품목 이름 아래로 묶는다.
+    지역 이름·비상장 표시는 같이 가는 차트 사진에 있어 글에서는 뺀다"""
     y, m = w['last_ym'][:4], int(w['last_ym'][5:7])
-    lines = [f'<b>📦 {y}.{m}월 수출 확정치</b> <i>(관세청 시군구 × HS6)</i>', '']
-    for i, c in enumerate(w['cats'], 1):
-        lines.append(f'<b>{i}. {html.escape(c["name"])}</b>')
-        for it in c['items']:
-            tag = '' if it['c'] else ' <i>(비상장)</i>'
-            lines.append(f' &gt; {html.escape(it["n"])} {html.escape(it["label"])}{tag} '
-                         f'{_musd(it["usd"])} (YoY {_pct(it["yoy"])}, MoM {_pct(it["mom"])})')
-        lines.append('')
+    out = [f'<b>{y}.{m}월 수출 확정치 현황</b> (관세청)']
+    out += [f'<b>[{html.escape(c["name"])}]</b>\n' + '\n\n'.join(block(it) for it in c['items']) for c in w['cats']]
     nc = nowcast_lines(w['last_ym'])
     if nc:
-        lines += nc + ['']
-    if w.get('link'):
-        lines.append(f'▶ {w["link"]}')
-    return '\n'.join(lines).strip()
+        out.append('\n'.join(nc))
+    return '\n\n'.join(out + ['※ 회사 공장·신고 지역 수출 기준'])
 
 
 def nowcast_lines(last_ym: str, path: Path = None, top: int = 5) -> list:
@@ -177,17 +180,14 @@ def nowcast_lines(last_ym: str, path: Path = None, top: int = 5) -> list:
     base, est = sum(s['nc']['base'] for s in shown), sum(s['nc']['est'] for s in shown)
     q = f"{b['q'][2:4]}년 {b['q'][5]}분기"
     done = sum(1 for x in b['progress'] if x['done'])
-    out = [f'<b>📈 수출로 본 {q} 매출</b> <i>({int(last_ym[5:7])}월 수출까지 · {done}/3개월)</i>',
-           f" &gt; {len(shown)}곳 중 {sum(1 for s in shown if s['nc']['yoy'] >= 0)}곳 증가 · 합계 전년비 {_pct(est / base - 1 if base else None)}"]
+    out = [f'<b>[수출로 본 {q} 매출]</b>',
+           f"{len(shown)}곳 중 <b>{sum(1 for s in shown if s['nc']['yoy'] >= 0)}곳 증가</b>",
+           f"(합계 YoY {_pct(est / base - 1 if base else None)}, {int(last_ym[5:7])}월까지 {done}/3개월)"]
     revs = [s for s in rows if s['nc'].get('rev') and abs(s['nc']['rev']['chg']) >= b.get('rev_min', 0.02)]
     ups = sorted((s for s in revs if s['nc']['rev']['chg'] > 0), key=lambda s: -s['nc']['rev']['chg'])[:top]
     dns = sorted((s for s in revs if s['nc']['rev']['chg'] < 0), key=lambda s: s['nc']['rev']['chg'])[:top]
     item = lambda s: f"{html.escape(s['n'])} {_pct(s['nc']['rev']['chg'])}"
-    if not any(s['nc'].get('rev') for s in rows):
-        out.append(' &gt; 상향·하향: 지난 기록이 없어 다음 달부터')
-    else:
-        out.append(f" &gt; 상향: {', '.join(item(s) for s in ups) or '없음'}")
-        out.append(f" &gt; 하향: {', '.join(item(s) for s in dns) or '없음'}")
+    out += [f"{k} {', '.join(item(s) for s in v)}" for k, v in (('상향', ups), ('하향', dns)) if v]     # 없으면 줄을 뺀다
     return out
 
 
@@ -306,7 +306,7 @@ def notify(tconn, force: bool = False, log=print) -> int:
     y, m = w['last_ym'][:4], int(w['last_ym'][5:7])
     try:
         if png:
-            send_photo(png, f'<b>📦 {y}.{m}월 수출 확정치</b> — 회사별 13개월', token, chat)
+            send_photo(png, f'<b>{y}.{m}월 수출 확정치</b> (회사별 13개월)', token, chat)
         send(text, token, chat)
     except (requests.RequestException, RuntimeError, OSError) as e:
         log(f'수출 알림 실패: {e}')
