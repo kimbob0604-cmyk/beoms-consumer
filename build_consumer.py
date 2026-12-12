@@ -49,6 +49,7 @@ OUT_AMZ = DATA / 'amazon_top100.json'   # 증권사 PDF 에서 옮긴 표라 이
 ASSETS = ROOT / 'consumer_assets.json'
 FACTORIES = ROOT / 'consumer_factories.json'      # consumer_factories.py — DART 사업보고서의 생산·물류 사업장
 HISTORY_DB = dash.DASH_DB / 'history.db'           # 범스보드 분기 실적(읽기만)
+FS_DB = Path(__file__).resolve().parent / 'db' / 'dart_fs.db'   # 재무제표 통화 확인용 (collect_dart_fs.py)
 CONCALL_DB = dash.DASH_DB / 'concall.db'           # 범스보드가 텔레그램에서 모은 컨콜 노트(읽기만)
 COUNTRY = {'US': '미국', 'CN': '중국', 'JP': '일본', 'HK': '홍콩', 'VN': '베트남', 'TW': '대만', 'TH': '태국', 'SG': '싱가포르',
            'MY': '말레이시아', 'ID': '인도네시아', 'PH': '필리핀', 'RU': '러시아', 'AE': 'UAE', 'SA': '사우디', 'GB': '영국',
@@ -287,18 +288,71 @@ def returns(conn) -> dict:
     return out
 
 
-def fin_quarters(hconn, code: str, acc: str = 'sales') -> dict:
-    """{분기: 매출 또는 영업이익(억)} — 연결(CFS) 우선"""
+def _fin_rows(hconn, code: str, acc: str) -> dict:
     rows = defaultdict(list)
     for year, reprt, fs, cur, cur_add in hconn.execute(
             'SELECT year, reprt, fs, cur, cur_add FROM fin WHERE code = ? AND acc = ?', (code, acc)):
         rows[fs].append({'year': year, 'reprt': reprt, 'cur': cur, 'cur_add': cur_add})
-    pick = rows.get('CFS') or rows.get('OFS') or []
-    return {q: v / 1e8 for q, v in K.single_quarters(pick).items() if v is not None}
+    return {fs: {q: v for q, v in K.single_quarters(r).items() if v is not None} for fs, r in rows.items()}
+
+
+def fin_basis(hconn, code: str) -> str:
+    """연결(CFS)이 기본. 매출의 별도(OFS) 최신 분기가 연결보다 뒤면 — 자회사를 정리해 연결 공시가 끊긴 회사
+    (네오팜·노바렉스·엔에프씨) — 별도로 바꾼다. 기간을 섞지 않고 시리즈 전체를 바꾸며, 영업이익도 같은 기준을 쓴다"""
+    s = _fin_rows(hconn, code, 'sales')
+    cfs, ofs = s.get('CFS') or {}, s.get('OFS') or {}
+    return 'OFS' if ofs and (not cfs or max(ofs) > max(cfs)) else 'CFS'
+
+
+def fin_quarters(hconn, code: str, acc: str = 'sales', basis: str | None = None) -> dict:
+    """{분기: 매출 또는 영업이익(억)} — 기준은 fin_basis. 공시 통화 그대로(원화가 아니면 to_krw 로 환산)"""
+    basis = basis or fin_basis(hconn, code)
+    return {q: v / 1e8 for q, v in (_fin_rows(hconn, code, acc).get(basis) or {}).items()}
 
 
 def revenue_quarters(hconn, code: str) -> dict:
     return fin_quarters(hconn, code, 'sales')
+
+
+def report_currency(fsconn, code: str, basis: str):
+    """그 회사 재무제표의 통화 (db/dart_fs.db). 모르면 None — 외국기업(9로 시작하는 코드)은 원화라고 가정하지 않는다"""
+    got = []
+    if fsconn is not None:
+        try:
+            got = [c for c, in fsconn.execute('SELECT DISTINCT currency FROM fs_line WHERE code = ? AND fs = ?', (code, basis))]
+        except sqlite3.Error:
+            got = []
+    if len(got) == 1:
+        return got[0]
+    return None if got or code.startswith('9') else 'KRW'
+
+
+def quarter_fx(rates: dict, q: str):
+    """그 분기 석 달의 월평균 원/달러. 한 달이라도 없으면 None (다른 달 값으로 채우지 않는다)"""
+    y, n = int(q[:4]), int(q[5])
+    v = [rates.get(f'{y}-{m:02d}') for m in range(n * 3 - 2, n * 3 + 1)]
+    return sum(v) / 3 if all(v) else None
+
+
+def to_krw(series: dict, currency, rates: dict) -> dict:
+    """{분기: 억(공시 통화)} → {분기: 억원}. 달러만 환산하고, 환율이 없는 분기·모르는 통화는 비운다"""
+    if currency == 'KRW':
+        return series
+    if currency != 'USD':
+        return {}
+    return {q: v * r for q, v in series.items() if (r := quarter_fx(rates, q))}
+
+
+def fin_note(basis: str, currency) -> str | None:
+    """화면에 붙일 설명. 연결·원화면 없음"""
+    out = []
+    if basis == 'OFS':
+        out.append('연결 공시가 없어 별도 재무제표 기준')
+    if currency == 'USD':
+        out.append('달러 공시를 분기 평균 환율로 원화 환산')
+    elif currency != 'KRW':
+        out.append('공시 통화를 확인하지 못해 매출·영업이익을 비움')
+    return ' · '.join(out) or None
 
 
 def margin_4q(rev_q: dict, op_q: dict):
@@ -408,17 +462,25 @@ def consensus_sales(conn, code: str, q: str):
     return consensus_quarter(conn, code, q)[0]
 
 
-def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str) -> list:
+def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str, fsconn=None) -> list:
     info, _ = market_info(conn, d)
     pv, gx = por_base(d), growth_extract(d)
     ret = returns(conn)
     fac = json.loads(FACTORIES.read_text(encoding='utf-8')) if FACTORIES.exists() else {}
     labels = {g['id']: g['label'] for g in t.hs['groups']}
+    rates = dict(t.c.execute('SELECT ym, krw FROM fx'))         # 채우지 않은 원본 환율 (달러 공시 환산용)
     out = []
     for s in assets['stocks']:
         code = s['code']
-        rev_q = revenue_quarters(hconn, code) if hconn is not None else {}
-        op_q = fin_quarters(hconn, code, 'op') if hconn is not None else {}
+        rev_q, op_q, note = {}, {}, None
+        if hconn is not None:
+            basis = fin_basis(hconn, code)
+            raw = fin_quarters(hconn, code, 'sales', basis)
+            if raw:
+                ccy = report_currency(fsconn, code, basis)
+                rev_q = to_krw(raw, ccy, rates)
+                op_q = to_krw(fin_quarters(hconn, code, 'op', basis), ccy, rates)
+                note = fin_note(basis, ccy)
         flows = []
         cand = with_factories(s, fac)
         for f in cand:
@@ -479,6 +541,7 @@ def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str) -> list:
             'preview': prev, 'next': nxt, 'past': past, 'fit': fit, 'nc': nc,
             'rq': {q: round(v, 1) for q, v in sorted(rev_q.items())[-28:]}, 'opm': round(opm, 4) if opm is not None else None,
             'cnsq': {q: v for q, v in cnsq.items() if v[0] is not None},
+            **({'fin_note': note} if note else {}),
         })
     return out
 
@@ -652,7 +715,7 @@ def amazon_part(stocks) -> dict:
         aconn.close()
 
 
-def build(conn, tconn, hconn=None, nc_conn=None) -> tuple:
+def build(conn, tconn, hconn=None, nc_conn=None, fsconn=None) -> tuple:
     hs = json.loads(HS_FILE.read_text(encoding='utf-8'))
     assets = json.loads(ASSETS.read_text(encoding='utf-8'))
     t = Trade(tconn, hs)
@@ -660,7 +723,7 @@ def build(conn, tconn, hconn=None, nc_conn=None) -> tuple:
         return None, None
     d = conn.execute('SELECT MAX(date) FROM price_daily').fetchone()[0]
     fx = fx_rates(tconn, t.months)
-    stocks = build_stocks(conn, hconn, t, assets, fx, d)
+    stocks = build_stocks(conn, hconn, t, assets, fx, d, fsconn)
     codes = {s['c']: s['n'] for s in stocks}
     from build_visits import load_names
     calls = call_notes(codes, load_names(conn))
@@ -694,7 +757,8 @@ def main() -> int:
         return 0
     conn, tconn = db.connect(), trade_connect()
     hconn = sqlite3.connect(f'file:{HISTORY_DB}?mode=ro', uri=True) if HISTORY_DB.exists() else None
-    data, calls = build(conn, tconn, hconn, NC.connect())
+    fsconn = sqlite3.connect(f'file:{FS_DB}?mode=ro', uri=True) if FS_DB.exists() else None
+    data, calls = build(conn, tconn, hconn, NC.connect(), fsconn)
     if data is None:
         print('수출 통계가 비어 있습니다. 건너뜁니다.')
         return 0

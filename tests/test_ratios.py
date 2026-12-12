@@ -238,3 +238,43 @@ class CollectTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main(verbosity=1)
+
+
+class RevenueSeriesBasisTest(unittest.TestCase):
+    """분기 매출 시계열(history.db): 연결이 끊긴 회사는 별도, 달러 공시는 원화로 (2026-12-12)"""
+
+    def _db(self, rows):
+        import sqlite3
+        c = sqlite3.connect(':memory:')
+        c.execute('CREATE TABLE fin (code TEXT, year INT, reprt TEXT, fs TEXT, acc TEXT, cur REAL, cur_add REAL)')
+        c.executemany('INSERT INTO fin VALUES (?,?,?,?,?,?,?)', [(code, y, r, fs, 'sales', v, None) for code, y, r, fs, v in rows])
+        return c
+
+    def test_stale_consolidated_switches_whole_series_to_separate(self):
+        import build_consumer as B
+        c = self._db([('000001', 2025, '11013', 'CFS', 100e8), ('000001', 2025, '11013', 'OFS', 99e8),
+                      ('000001', 2026, '11013', 'OFS', 120e8)])
+        self.assertEqual(B.fin_basis(c, '000001'), 'OFS')
+        self.assertEqual(B.fin_quarters(c, '000001'), {'2025Q1': 99.0, '2026Q1': 120.0})   # 연결 값과 섞지 않는다
+
+    def test_consolidated_is_default_when_current(self):
+        import build_consumer as B
+        c = self._db([('000001', 2026, '11013', 'CFS', 100e8), ('000001', 2026, '11013', 'OFS', 80e8)])
+        self.assertEqual(B.fin_basis(c, '000001'), 'CFS')
+        self.assertEqual(B.fin_quarters(c, '000001'), {'2026Q1': 100.0})
+
+    def test_usd_uses_quarter_average_rate_and_blanks_missing_months(self):
+        import build_consumer as B
+        rates = {'2026-01': 1400.0, '2026-02': 1500.0, '2026-03': 1450.0, '2026-04': 1400.0}
+        self.assertEqual(B.quarter_fx(rates, '2026Q1'), 1450.0)
+        self.assertIsNone(B.quarter_fx(rates, '2026Q2'))                       # 석 달이 다 없으면 채우지 않는다
+        self.assertEqual(B.to_krw({'2026Q1': 0.4, '2026Q2': 0.3}, 'USD', rates), {'2026Q1': 580.0})
+        self.assertEqual(B.to_krw({'2026Q1': 0.4}, 'KRW', rates), {'2026Q1': 0.4})
+
+    def test_unknown_currency_is_blank_not_assumed_won(self):
+        import build_consumer as B
+        self.assertIsNone(B.report_currency(None, '950140', 'CFS'))             # 외국기업 코드는 확인 전엔 비운다
+        self.assertEqual(B.report_currency(None, '005930', 'CFS'), 'KRW')
+        self.assertEqual(B.to_krw({'2026Q1': 1.0}, None, {}), {})
+        self.assertIn('비움', B.fin_note('CFS', None))
+        self.assertIsNone(B.fin_note('CFS', 'KRW'))
