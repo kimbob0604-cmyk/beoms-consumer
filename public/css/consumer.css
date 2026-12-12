@@ -149,3 +149,31 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 .cs-nc-prog span.on { background: color-mix(in srgb, var(--up) 14%, transparent); color: var(--text); font-weight: 700; }
 .cs-nc-tbl td .pill { white-space: nowrap; } .cs-nc-tbl td .up { color: var(--up); } .cs-nc-tbl td .down { color: var(--down); }
 .cs-nc-how { margin-top: 10px; font-size: 12.5px; line-height: 1.65; } .cs-nc-how summary { cursor: pointer; color: var(--sub); } .cs-nc-how p { margin: 6px 0; }
+
+/* 재무비율 · 노드 비교 (2026-12-12) */
+.cs-ratio td.num, .cs-ratio th.num { white-space: nowrap; }
+.cs-ratio .down { color: var(--down); }
+.cs-ratio sup { color: var(--muted); }
+.cs-sub { display: block; font-size: 11px; color: var(--muted); }
+.cs-flags { min-width: 120px; }
+.cs-flag { display: inline-block; margin: 1px 3px 1px 0; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--b-g50) 60%, transparent); border-radius: 5px; background: color-mix(in srgb, var(--b-g50) 16%, transparent); font-size: 11px; font-weight: 700; line-height: 18px; white-space: nowrap; }
+.cs-flag.loss { border-color: color-mix(in srgb, var(--down) 50%, transparent); background: color-mix(in srgb, var(--down) 12%, transparent); }
+.cs-flag.error { border-color: var(--up); background: var(--up); color: #fff; }
+.cs-node tbody tr { cursor: default; }
+.cs-med td { border-top: 2px solid var(--line); font-weight: 800; background: var(--hover); }
+.cs-note { margin: 8px 2px 0; line-height: 1.6; }
+/* 고른 조건 · 풀이 정지점 · 낭독기 전용 글 (2026-12-12) */
+.cs-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .cs-chips[hidden] { display: none; }
+.cs-sel { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 8px 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
+.cs-sel b { color: var(--text); } .cs-sel i { font-style: normal; font-size: 14px; line-height: 1; color: var(--muted); }
+.cs-sel:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+.cs-ratio td { position: relative; }
+.cs-sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cs-tbl th[tabindex]:focus-visible, .tbl th[tabindex]:focus-visible, .cs-flag:focus-visible, .cs-fit:focus-visible, .pill:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* 좁은 화면: 긴 보기 버튼 묶음은 화면을 밀지 않고 그 안에서 옆으로 민다 (2026-12-12) */
+@media (max-width: 900px) {
+  main .col-head, main .col-head > * { min-width: 0; max-width: 100%; }
+  main .tbl-wrap > .col-head { position: sticky; left: 0; }   /* 표를 옆으로 밀어도 제목·보기 버튼은 남는다 */
+  main .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  main .seg button { flex: none; white-space: nowrap; }
+}

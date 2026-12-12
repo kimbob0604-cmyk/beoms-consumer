@@ -11,6 +11,9 @@ consumer.py 의 프리뷰(회사 수출로 확인된 흐름만, 7곳 남짓)를 
      w = 1                         회사 수출로 확인된 흐름 (상관 ≥ 0.6 · 8분기 이상 · 수출 ÷ 매출 10~120%)
      w = (상관 − 0.3) ÷ 0.3         상관 0.3~0.6 이고 나머지 조건은 같은 흐름 — 수출과 덜 같이 움직일수록 계절 쪽을 더 믿는다
      그 밖(상관 0.3 미만·수출이 너무 작거나 큼·분기 부족)은 판에 넣지 않는다
+  ③-2 화장품만  추정 = 위 추정과 '직전 분기 전년비 그대로'를 과거 오차 제곱의 역수로 가중해 섞는다 (with_prev, 2026-12-12)
+     과거 분기를 그 전 자료로 다시 계산한 평균 오차 — 화장품 9곳(113분기): 수출 추정 9.8% · 직전 8.7% · 섞기 8.2%
+     그 밖 11곳(132분기, 식음료·의료기기): 수출 추정 10.2% · 직전 14.4% · 섞기 10.7% → 섞으면 나빠져서 그대로 둔다
   ④ 범위      전년 같은 분기 대비 −70% 미만이거나 +100% 넘으면 숫자를 숨기고 '범위 밖'으로만 적는다(순위·합계에서 뺌)
   ⑤ 공시 우선 q 의 실적이 공시되면 추정 대신 실제 — 다음 분기로 넘어간다
 
@@ -20,6 +23,7 @@ consumer.py 의 프리뷰(회사 수출로 확인된 흐름만, 7곳 남짓)를 
   저장 기록이 아직 없는 분기는 '되맞춤'(그 분기 전 자료로 다시 계산, 수출은 확정치)으로 참고만 보여 준다.
 """
 
+import math
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +35,7 @@ ROOT = Path(__file__).resolve().parent
 DB = ROOT / 'db' / 'nowcast.db'
 R_LOW = 0.3                 # 이 상관 미만이면 수출을 섞지 않는다 (판에서 뺀다)
 LO, HI = -0.70, 1.00        # 전년 같은 분기 대비 이 범위 밖이면 숫자를 숨긴다
+MIX_SECTORS = ('화장품',)   # '직전 분기 전년비'와 섞는 업종 — 과거 시험에서 오차가 줄어든 곳만
 REV_MIN = 0.02              # 지난 기록 대비 이만큼(2%) 넘게 바뀌어야 상향·하향으로 친다
 
 
@@ -85,6 +90,60 @@ def blend(exp_q: Dict[str, float], rev_q: Dict[str, float], q: str, w: float) ->
     if yoy < LO or yoy > HI:
         return {**out, 'est': None, 'yoy': None, 'range': True}
     return {**out, 'est': est, 'yoy': yoy, 'range': False}
+
+
+def combine(parts: list) -> tuple:
+    """parts = [(이름, 로그 성장률, {q: 과거 오차})] → (로그 성장률, 가중치, 과거 오차). 공통 시험 분기의 오차 제곱 역수로 가중.
+    과거 오차도 그 분기 전 오차만으로 가중을 다시 정해 계산한다"""
+    qs = sorted(set.intersection(*(set(p[2]) for p in parts)))
+
+    def weights(use):
+        if len(use) < 4:
+            return [1 / len(parts)] * len(parts)
+        v = [1 / max(sum(p[2][q] ** 2 for q in use) / len(use), 1e-6) for p in parts]
+        return [x / sum(v) for x in v]
+
+    w = weights(qs)
+    past = {}
+    for i, q in enumerate(qs):
+        wq = weights(qs[:i])
+        past[q] = math.exp(sum(a * math.log(1 + p[2][q]) for a, p in zip(wq, parts))) - 1
+    return sum(a * p[1] for a, p in zip(w, parts)), w, past
+
+
+def prev_q(q: str) -> str:
+    return f'{int(q[:4]) - 1}Q4' if q[5] == '1' else f'{q[:5]}{int(q[5]) - 1}'
+
+
+def rev_growth(rev_q: Dict[str, float], q: str) -> Optional[float]:
+    a, b = rev_q.get(q), rev_q.get(K.prev_year(q))
+    return a / b - 1 if a and b and a > 0 and b > 0 else None
+
+
+def with_prev(b: dict, exp_q: Dict[str, float], rev_q: Dict[str, float], k: int = 4) -> dict:
+    """③-2 blend 결과에 '직전 분기 전년비 그대로'를 섞는다 → est·yoy 를 바꾸고 섞기 전 값은 est_flow·yoy_flow 로 남긴다.
+    과거 분기의 두 오차(그 분기 전 자료로만 계산)로 무게를 정한다. 견줄 분기가 4개보다 적으면 반반. 못 섞으면 그대로(mix_w None)"""
+    q, g1 = b['q'], rev_growth(rev_q, prev_q(b['q']))
+    none = {**b, 'est_flow': b['est'], 'yoy_flow': b['yoy'], 'g_prev': g1, 'mix_w': None, 'mix': None}
+    if b['est'] is None or g1 is None:
+        return none
+    prior = {x: v for x, v in rev_q.items() if x < q}
+    flow = {h['q']: h['est'] / h['act'] - 1 for h in backcast(exp_q, prior, b['w'], k=40) if h['act'] > 0}
+    prev = {}
+    for x in flow:
+        g, act = rev_growth(prior, prev_q(x)), rev_growth(prior, x)
+        if g is not None and act is not None:
+            prev[x] = (1 + g) / (1 + act) - 1
+    g, w, past = combine([('수출 추정', math.log(b['est'] / b['base']), flow), ('직전', math.log(1 + g1), prev)])
+    yoy = math.exp(g) - 1
+    mean = lambda e: sum(abs(e[x]) for x in past) / len(past) if past else None
+    mix = {'n': len(past), 'mae': mean(past), 'mae_flow': mean(flow), 'mae_prev': mean(prev)}
+    hist = [{'q': x, 'est': rev_q[x] * (1 + past[x]), 'act': rev_q[x], 'yoy': rev_q[x] * (1 + past[x]) / rev_q[K.prev_year(x)] - 1,
+             'act_yoy': rev_growth(rev_q, x)} for x in sorted(past)[-k:]]
+    out = {**none, 'mix_w': round(w[0], 3), 'mix': mix, 'past': hist}
+    if yoy < LO or yoy > HI:
+        return {**out, 'est': None, 'yoy': None, 'range': True}
+    return {**out, 'est': b['base'] * (1 + yoy), 'yoy': yoy}
 
 
 def target(ms: List[str], krw: List[Optional[float]], exp_q: Dict[str, float], rev_q: Dict[str, float]):

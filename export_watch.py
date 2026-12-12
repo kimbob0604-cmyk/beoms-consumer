@@ -188,6 +188,8 @@ def nowcast_lines(last_ym: str, path: Path = None, top: int = 5) -> list:
     dns = sorted((s for s in revs if s['nc']['rev']['chg'] < 0), key=lambda s: s['nc']['rev']['chg'])[:top]
     item = lambda s: f"{html.escape(s['n'])} {_pct(s['nc']['rev']['chg'])}"
     out += [f"{k} {', '.join(item(s) for s in v)}" for k, v in (('상향', ups), ('하향', dns)) if v]     # 없으면 줄을 뺀다
+    if b.get('mix'):
+        out.append('화장품은 직전 분기 흐름과 섞은 값')
     return out
 
 

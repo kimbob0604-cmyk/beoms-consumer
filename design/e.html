@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화장품 노트 · Beom's Consumer</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@400,500,600,700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Doto:wght@700;900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
+<style>
+:root{
+  --board:#F1F2EE; --paper:#FAFAF7; --ink:#14161A; --ink2:#2C3036; --mute:#585D65;
+  --hair:#CBCEC7; --rule:#14161A; --spot:#1F3FB0; --spot-d:#172F86; --up:#B42318;
+  --sans:'Pretendard Variable',Pretendard,system-ui,sans-serif;
+  --num:'Switzer','Pretendard Variable',sans-serif;
+  --dot:'Doto',ui-monospace,monospace;
+  --wrap:1240px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--board);color:var(--ink);font:400 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+::selection{background:var(--spot);color:#fff}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--spot);outline-offset:2px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.dot{font-family:var(--dot);font-weight:700;letter-spacing:.06em}
+iconify-icon{display:inline-block;width:1em;height:1em;vertical-align:-.125em}
+
+/* ── 마스트헤드: 별색 띠 ── */
+.mast{position:sticky;top:0;z-index:20;background:var(--spot);color:#fff}
+.mast .in{max-width:var(--wrap);margin:0 auto;height:64px;display:flex;align-items:center;gap:36px;padding:0 32px}
+.mast h1{font:800 21px/1 var(--sans);letter-spacing:-.02em;white-space:nowrap}
+.mast h1 small{font:500 13px var(--sans);opacity:.75;margin-left:8px;letter-spacing:0}
+.mast nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.mast nav a{font:600 14px var(--sans);text-decoration:none;padding:8px 12px;border-radius:4px;white-space:nowrap;opacity:.82}
+.mast nav a:hover{opacity:1;background:rgba(255,255,255,.12)}
+.mast nav a.on{opacity:1;box-shadow:inset 0 -2px 0 #fff;border-radius:0}
+.mast .lot{margin-left:auto;font-size:13px;line-height:1.25;text-align:right;white-space:nowrap}
+
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 32px}
+section.wrap{padding-top:112px}
+section.wrap:last-of-type{padding-bottom:40px}
+
+/* ── 구역 머리: 표시란 한 줄 ── */
+.sh{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;border-top:1.5px solid var(--rule);border-bottom:1px solid var(--rule);padding:12px 0;margin-bottom:28px}
+.sh .no{display:grid;place-items:center;width:30px;height:30px;background:var(--spot);color:#fff;font:700 16px var(--num)}
+.sh h2{font:800 24px/1.2 var(--sans);letter-spacing:-.02em}
+.sh h2 span{font:500 15px var(--sans);color:var(--mute);margin-left:10px;letter-spacing:0}
+.sh .src{font-size:12px;color:var(--mute);text-align:right}
+.lede{max-width:44em;color:var(--ink2);margin:-8px 0 28px}
+
+/* ── 첫 화면 ── */
+.hero{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:56px;padding-top:48px;align-items:start}
+.panel{border:1.5px solid var(--rule);background:var(--paper)}
+.panel .row{display:grid;grid-template-columns:112px 1fr;border-top:1px solid var(--rule)}
+.panel .row:first-child{border-top:0}
+.panel .k{padding:12px 14px;font:800 14px/1.4 var(--sans);border-right:1px solid var(--rule)}
+.panel .k small{display:block;font:500 12px var(--sans);color:var(--mute);margin-top:2px}
+.panel .v{padding:12px 16px;font-size:15px;line-height:1.7}
+.panel .ing a{text-decoration:none;border-bottom:1px solid var(--hair)}
+.panel .ing a:hover{border-color:var(--spot);color:var(--spot)}
+.panel .ing b{font:700 17px var(--num);font-variant-numeric:tabular-nums}
+.panel .co{color:var(--ink2)}
+.panel .co a{text-decoration:none}
+.panel .co a:hover{color:var(--spot)}
+.panel .foot{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:10px 14px;border-top:1px solid var(--rule)}
+.panel .foot .dot{font-size:13px;line-height:1.35;color:var(--ink2)}
+.barcode{display:flex;align-items:stretch;height:40px;gap:0;flex:none}
+.barcode i{display:block;background:var(--ink)}
+.flag{display:inline-flex;align-items:center;background:var(--spot);color:#fff;font:700 12px/1 var(--sans);padding:4px 10px 4px 7px;margin-right:6px;clip-path:polygon(0 0,100% 0,90% 50%,100% 100%,0 100%);vertical-align:2px}
+.hero h1{font:800 clamp(30px,3.3vw,42px)/1.22 var(--sans);letter-spacing:-.03em;text-wrap:balance}
+.hero .sub{color:var(--ink2);margin:16px 0 28px;max-width:36em}
+.since{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.5px solid var(--rule);padding-bottom:8px;font:800 14px var(--sans)}
+.since span{font:500 13px var(--sans);color:var(--mute)}
+.nlist{list-style:none}
+.nlist li{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--hair)}
+.nlist time{font:500 13px var(--num);color:var(--mute);font-variant-numeric:tabular-nums}
+.nlist a{text-decoration:none;font-size:15px;line-height:1.5}
+.nlist a:hover{color:var(--spot);text-decoration:underline}
+.nlist .tag{font:600 12px var(--sans);color:var(--ink2);border:1px solid var(--hair);padding:2px 7px;white-space:nowrap}
+.nlist li.new a::before{content:'';display:inline-block;width:7px;height:7px;background:var(--spot);margin-right:8px;vertical-align:2px}
+.idx{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.idx a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font:600 14px var(--sans);padding:7px 12px;border:1px solid var(--rule);background:var(--paper)}
+.idx a b{display:grid;place-items:center;width:20px;height:20px;background:var(--spot);color:#fff;font:700 12px var(--num)}
+.idx a:hover{background:var(--ink);color:#fff}
+
+/* ── 구조: 도면 + 표 ── */
+.chain{display:grid;grid-template-columns:360px minmax(0,1fr);gap:48px;align-items:start}
+.plate{position:sticky;top:96px;border:1.5px solid var(--rule);background:var(--paper);padding:18px 18px 12px}
+.plate svg{display:block;width:100%;height:auto}
+.plate .cap{display:flex;justify-content:space-between;border-top:1px solid var(--rule);margin-top:8px;padding-top:8px;font-size:12px;color:var(--mute)}
+.part{transition:opacity .25s}
+.plate.hl .part{opacity:.22}
+.plate.hl .part.on{opacity:1}
+.plate .lbl{font:700 15px var(--num);fill:var(--ink)}
+.plate .lbl-b{fill:var(--spot)}
+table.t{width:100%;border-collapse:collapse}
+.t th{font:700 13px var(--sans);text-align:left;color:var(--ink2);padding:0 10px 10px 0;border-bottom:1.5px solid var(--rule);white-space:nowrap}
+.t th.r,.t td.r{text-align:right}
+.t td{padding:10px 10px 10px 0;border-bottom:1px solid var(--hair);font-size:15px;vertical-align:baseline}
+.t td.r{font:500 15px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.t tr.grp td{padding:22px 0 8px;border-bottom:1px solid var(--rule);font:800 15px var(--sans)}
+.t tr.grp td b{display:inline-grid;place-items:center;width:22px;height:22px;background:var(--spot);color:#fff;font:700 13px var(--num);margin-right:10px}
+.t tr.grp td span{font:500 13px var(--sans);color:var(--mute);margin-left:8px}
+.t tbody tr:not(.grp):hover{background:var(--paper)}
+.t .cd{font:500 12px var(--num);color:var(--mute);margin-left:6px}
+.t .por{font-weight:700}
+.t .up{color:var(--up)} .t .dn{color:var(--spot)}
+.note{font-size:13px;color:var(--mute);margin-top:12px}
+.note code{font:500 13px var(--num);color:var(--ink2)}
+
+/* ── 해외 매대: 리뷰 카드 ── */
+.tabs{display:flex;gap:0;border:1px solid var(--rule);width:max-content;margin-bottom:24px;background:var(--paper)}
+.tabs button{font:600 14px var(--sans);background:none;border:0;border-left:1px solid var(--rule);padding:8px 16px;cursor:pointer;color:var(--ink)}
+.tabs button:first-child{border-left:0}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px}
+.pc{border:1px solid var(--rule);background:var(--paper);display:flex;flex-direction:column}
+.pc .ph{position:relative;aspect-ratio:1/1;background:#fff;border-bottom:1px solid var(--rule);overflow:hidden;cursor:zoom-in}
+.pc .ph img{width:100%;height:100%;object-fit:contain;padding:14px;display:block}
+.pc .ph .rk{position:absolute;left:0;top:0;background:var(--spot);color:#fff;font:700 15px var(--num);padding:6px 10px;z-index:2}
+.pc .ph .lens{position:absolute;width:150px;height:150px;border-radius:50%;border:1.5px solid var(--ink);box-shadow:0 8px 24px rgba(20,22,26,.22);pointer-events:none;opacity:0;transform:scale(.85);transition:opacity .18s,transform .18s cubic-bezier(.16,1,.3,1);background-repeat:no-repeat;background-color:#fff;z-index:3}
+.pc .ph:hover .lens{opacity:1;transform:scale(1)}
+.pc .bd{padding:12px 14px 14px;display:flex;flex-direction:column;gap:2px;flex:1}
+.pc .br{font:700 13px var(--sans);color:var(--mute)}
+.pc .pn{font:700 16px/1.35 var(--sans);letter-spacing:-.01em}
+.pc .cm{font-size:13px;color:var(--ink2);margin-bottom:8px}
+.pc .cm a{text-decoration:none;border-bottom:1px solid var(--hair)}
+.pc .rks{display:grid;grid-template-columns:repeat(6,1fr);border-top:1px solid var(--hair);margin-top:auto;padding-top:8px}
+.pc .rks div{text-align:center;font:500 11px var(--num);color:var(--mute);line-height:1.3}
+.pc .rks div b{display:block;font:700 15px var(--num);color:var(--ink)}
+.pc .rks div.sel b{color:var(--spot)}
+.pc .rks div.na b{color:var(--hair)}
+.summary{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;margin-top:40px;align-items:start}
+
+/* ── 공장·수출 표의 막대 ── */
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
+.bar{position:relative;height:14px;background:rgba(20,22,26,.06);min-width:160px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--ink)}
+.bar i.hot{background:var(--spot)}
+.bar .ago{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--up)}
+.bar .cap100{position:absolute;top:-4px;bottom:-4px;width:0;border-left:1px dashed var(--ink)}
+.key{display:flex;gap:18px;font-size:13px;color:var(--mute);margin-top:10px}
+.key i{display:inline-block;width:12px;height:10px;margin-right:6px;vertical-align:0}
+
+/* ── 계산기 ── */
+.calc{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:48px;align-items:start}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.presets button{font:600 14px var(--sans);border:1px solid var(--rule);background:var(--paper);padding:7px 12px;cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--ink)}
+.presets button[aria-pressed=true]{background:var(--ink);color:#fff}
+.sl{display:grid;grid-template-columns:120px 1fr 52px;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--hair)}
+.sl label{font:600 14px var(--sans)}
+.sl output{font:600 15px var(--num);text-align:right}
+input[type=range]{accent-color:var(--spot);width:100%}
+.out{border:1.5px solid var(--rule);background:var(--paper)}
+.out .big{padding:20px;border-bottom:1px solid var(--rule)}
+.out .big b{display:block;font:700 56px/1 var(--num);letter-spacing:-.02em}
+.out .big b.neg{color:var(--up)}
+.out .big span{font-size:14px;color:var(--ink2)}
+.stack{display:flex;height:28px;margin:16px 20px 8px;border:1px solid var(--rule)}
+.stack div{font:600 11px/28px var(--num);color:#fff;text-align:center;overflow:hidden}
+.out .lg{display:flex;flex-wrap:wrap;gap:6px 14px;padding:0 20px 14px;font-size:12px;color:var(--ink2)}
+.out .lg i{display:inline-block;width:10px;height:10px;margin-right:5px}
+.out .fx{border-top:1px solid var(--rule);padding:12px 20px;font:500 13px var(--num);color:var(--ink2)}
+
+/* ── 끝 ── */
+footer{border-top:1.5px solid var(--rule);margin-top:96px;padding:28px 0 56px}
+footer .wrap{display:grid;grid-template-columns:1fr auto;gap:32px}
+footer ol{list-style:none;font-size:13px;color:var(--ink2);columns:2;column-gap:40px}
+footer li{padding:3px 0;break-inside:avoid}
+footer .dot{font-size:14px;text-align:right;line-height:1.5}
+
+@media (max-width:1080px){
+  .hero,.chain,.calc,.summary,.split{grid-template-columns:1fr}
+  .plate{position:static;max-width:420px}
+  .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mast .lot{display:none}
+  footer .wrap{grid-template-columns:1fr}
+  footer .dot{text-align:left}
+}
+@media (max-width:640px){
+  .wrap,.mast .in{padding:0 18px}
+  .mast h1 small{display:none}
+  .panel .row{grid-template-columns:92px 1fr}
+  .shelf{grid-template-columns:1fr 1fr;gap:14px}
+  .t .hide-s{display:none}
+  .bar{min-width:56px}
+  .tabs{width:auto;max-width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs button{white-space:nowrap;padding:8px 12px}
+  .t td,.t th{padding-right:8px}
+  .sh{grid-template-columns:auto 1fr}
+  .sh .src{grid-column:1/-1;text-align:left}
+  footer ol{columns:1}
+  section.wrap{padding-top:80px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="in">
+    <h1>화장품 노트<small>Beom's Consumer</small></h1>
+    <nav aria-label="구역">
+      <a href="#today" class="on">오늘</a><a href="#chain">구조</a><a href="#shelf">해외 매대</a><a href="#plant">공장</a><a href="#export">수출</a><a href="#news">기사</a><a href="#calc">계산기</a>
+    </nav>
+    <div class="lot dot" id="lot">LOT —</div>
+  </div>
+</header>
+
+<main>
+<!-- 0. 오늘 -->
+<div class="wrap hero" id="today">
+  <section class="panel" aria-label="오늘의 표시사항" style="padding:0">
+    <div class="row"><div class="k">제품명</div><div class="v"><b>K-뷰티 공급망</b> · <span id="edition">—</span> 판</div></div>
+    <div class="row"><div class="k">전성분<small>오늘 볼 숫자</small></div><div class="v ing" id="ing">불러오는 중…</div></div>
+    <div class="row"><div class="k">원료업자</div><div class="v co" data-stage="원료·소재"></div></div>
+    <div class="row"><div class="k">제조업자</div><div class="v co" data-stage="ODM·OEM"></div></div>
+    <div class="row"><div class="k">용기·부자재</div><div class="v co" data-stage="용기·부자재"></div></div>
+    <div class="row"><div class="k">책임판매업자</div><div class="v co" data-stage="브랜드"></div></div>
+    <div class="row"><div class="k">유통·수출</div><div class="v co" data-stage="유통·플랫폼"></div></div>
+    <div class="foot"><span class="dot" id="mfd">MFD —</span><div class="barcode" id="barcode" aria-hidden="true"></div></div>
+  </section>
+  <div>
+    <h1 id="headline">화장품 산업, 오늘 바뀐 것</h1>
+    <p class="sub" id="sub">숫자마다 출처와 기준일을 붙였고, 회사 이름은 시총·POR이 있는 구조 표로 이어집니다.</p>
+    <div class="since"><span style="font:800 14px var(--sans);color:var(--ink)">지난번 읽은 뒤 들어온 기사</span><span id="sinceTxt">—</span></div>
+    <ul class="nlist" id="topNews"></ul>
+    <nav class="idx" aria-label="구역 바로가기">
+      <a href="#chain"><b>1</b>구조·시총</a><a href="#shelf"><b>2</b>해외 매대</a><a href="#plant"><b>3</b>공장 가동률</a><a href="#export"><b>4</b>수출</a><a href="#news"><b>5</b>기사 전체</a><a href="#calc"><b>6</b>100원 계산기</a>
+    </nav>
+  </div>
+</div>
+
+<!-- 1. 구조 -->
+<section class="wrap" id="chain">
+  <div class="sh"><span class="no">1</span><h2>구조<span>상자 뒷면 표시란 = 밸류체인</span></h2><span class="src dot" id="chainSrc">SRC FNGUIDE·DART</span></div>
+  <p class="lede">펌프 용기 한 통을 단계별로 나눴습니다. 표의 줄에 마우스를 올리면 도면의 해당 부위가 남고, 도면 번호를 누르면 그 단계로 갑니다.</p>
+  <div class="chain">
+    <figure class="plate" id="plate">
+      <svg viewBox="0 0 320 460" role="img" aria-label="펌프 용기 입면도: 1 원료, 2 내용물 제조, 3 용기·펌프, 4 라벨·브랜드, 5 단상자·유통">
+        <defs>
+          <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#14161A" stroke-width=".8"/></pattern>
+          <pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r=".9" fill="#14161A"/></pattern>
+          <clipPath id="liq"><path d="M112 214 L112 392 Q112 404 124 404 L196 404 Q208 404 208 392 L208 214 Z"/></clipPath>
+        </defs>
+        <g fill="none" stroke="#14161A" stroke-width="1.3" stroke-linejoin="round" class="draw">
+          <!-- 5 단상자 -->
+          <g class="part" data-part="유통·플랫폼"><path d="M70 92 L250 92 L250 432 L70 432 Z" stroke-dasharray="5 4"/><path d="M70 92 L92 72 L272 72 L250 92 M250 432 L272 412 L272 72"/></g>
+          <!-- 3 용기·펌프 -->
+          <g class="part" data-part="용기·부자재">
+            <path d="M104 190 Q104 176 118 172 L202 172 Q216 176 216 190 L216 396 Q216 412 200 412 L120 412 Q104 412 104 396 Z"/>
+            <path d="M132 172 L132 150 L188 150 L188 172"/><path d="M128 150 L192 150 L192 140 L128 140 Z"/>
+            <path d="M150 140 L150 118 L170 118 L170 140"/><path d="M146 118 L146 104 L212 104 Q220 104 220 112 L220 118 L146 118"/>
+            <path d="M160 150 L160 398" stroke-dasharray="2 3"/>
+          </g>
+          <!-- 2 내용물 -->
+          <g class="part" data-part="ODM·OEM"><path d="M108 214 L212 214" stroke-width="1.6"/><rect x="104" y="214" width="112" height="196" fill="url(#hatch)" stroke="none" clip-path="url(#liq)" opacity=".55"/></g>
+          <!-- 1 원료 -->
+          <g class="part" data-part="원료·소재"><rect x="104" y="300" width="112" height="110" fill="url(#dots)" stroke="none" clip-path="url(#liq)"/></g>
+          <!-- 4 라벨 -->
+          <g class="part" data-part="브랜드"><rect x="118" y="236" width="84" height="52" fill="#FAFAF7"/><line x1="128" y1="252" x2="192" y2="252"/><line x1="128" y1="264" x2="178" y2="264"/><line x1="128" y1="276" x2="186" y2="276"/></g>
+          <!-- 지시선 -->
+          <g stroke-width=".9">
+            <path d="M216 108 L286 108"/><path d="M212 214 L286 190"/><path d="M196 342 L286 342"/><path d="M118 262 L34 262"/><path d="M70 420 L34 420"/>
+          </g>
+        </g>
+        <g class="lbls">
+          <a href="#g-용기·부자재"><circle cx="296" cy="108" r="11" fill="#1F3FB0"/><text x="296" y="113" text-anchor="middle" class="lbl" fill="#fff" style="fill:#fff">3</text></a>
+          <a href="#g-ODM·OEM"><circle cx="296" cy="190" r="11" fill="#1F3FB0"/><text x="296" y="195" text-anchor="middle" class="lbl" style="fill:#fff">2</text></a>
+          <a href="#g-원료·소재"><circle cx="296" cy="342" r="11" fill="#1F3FB0"/><text x="296" y="347" text-anchor="middle" class="lbl" style="fill:#fff">1</text></a>
+          <a href="#g-브랜드"><circle cx="24" cy="262" r="11" fill="#1F3FB0"/><text x="24" y="267" text-anchor="middle" class="lbl" style="fill:#fff">4</text></a>
+          <a href="#g-유통·플랫폼"><circle cx="24" cy="420" r="11" fill="#1F3FB0"/><text x="24" y="425" text-anchor="middle" class="lbl" style="fill:#fff">5</text></a>
+        </g>
+      </svg>
+      <figcaption class="cap"><span>펌프 용기 입면도 · 축척 없음</span><span>그림: 직접 그림</span></figcaption>
+    </figure>
+    <div>
+      <table class="t" id="chainT">
+        <thead><tr><th>회사</th><th class="r">시총</th><th class="r hide-s">27E 영업이익</th><th class="r">POR</th><th class="r hide-s">1개월</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="note">POR = <code>시총 ÷ 2027E 영업이익(컨센서스)</code>. 숫자에 마우스를 올리면 계산식이 보입니다. 시총 단위 억원, 1개월은 주가 수익률.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 해외 매대 -->
+<section class="wrap" id="shelf">
+  <div class="sh"><span class="no">2</span><h2>해외 매대<span>아마존 스킨케어 Top100 속 한국 제품</span></h2><span class="src dot" id="shelfSrc">SRC NH RESEARCH</span></div>
+  <p class="lede">나라를 고르면 그 나라 순위로 다시 줄을 세웁니다. 사진 위에서는 확대경이 따라옵니다. 사진은 각 브랜드 공식몰 제품 사진입니다.</p>
+  <div class="tabs" role="group" aria-label="나라" id="ctabs"></div>
+  <div class="shelf" id="shelfGrid"></div>
+  <div class="summary">
+    <div>
+      <table class="t" id="usCo"><thead><tr><th>미국 Top100 회사별</th><th class="r">제품 수</th><th class="r">최고 순위</th></tr></thead><tbody></tbody></table>
+    </div>
+    <p class="note" id="usNote" style="margin-top:0"></p>
+  </div>
+</section>
+
+<!-- 3. 공장 -->
+<section class="wrap" id="plant">
+  <div class="sh"><span class="no">3</span><h2>공장<span>사업보고서 가동률</span></h2><span class="src dot">SRC DART 3Q26</span></div>
+  <p class="lede">막대는 3Q26 가동률, 붉은 눈금은 2025년, 점선은 100%. 100%를 넘는 라인은 증설·외주 확대 신호로 봅니다.</p>
+  <table class="t" id="utilT"><thead><tr><th>회사 · 라인</th><th style="width:46%">가동률</th><th class="r">3Q26</th><th class="r hide-s">2025</th></tr></thead><tbody></tbody></table>
+  <div class="key"><span><i style="background:var(--spot)"></i>100% 이상</span><span><i style="background:var(--ink)"></i>100% 미만</span><span><i style="background:var(--up);width:3px"></i>2025년</span></div>
+</section>
+
+<!-- 4. 수출 -->
+<section class="wrap" id="export">
+  <div class="sh"><span class="no">4</span><h2>수출<span>잠정치와 수입국 점유</span></h2><span class="src dot" id="expSrc">SRC MOTIE·COMTRADE</span></div>
+  <div class="split">
+    <div>
+      <table class="t" id="prelimT"><thead><tr><th id="prelimH">잠정치</th><th class="r">금액</th><th class="r">전년 대비</th></tr></thead><tbody></tbody></table>
+      <p class="note" id="prelimNote"></p>
+    </div>
+    <div>
+      <table class="t" id="shareT"><thead><tr><th>수입국 중 한국산 비중</th><th style="width:42%"></th><th class="r">지금</th><th class="r">1년 전</th></tr></thead><tbody></tbody></table>
+      <p class="note">Comtrade 화장품(HS 3304) 수입액 기준. 붉은 눈금은 1년 전.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 기사 -->
+<section class="wrap" id="news">
+  <div class="sh"><span class="no">5</span><h2>기사<span>최근 7일 · 화장품</span></h2><span class="src dot" id="newsSrc">SRC NAVER NEWS</span></div>
+  <div class="tabs" role="group" aria-label="기사 거르기" id="ntabs">
+    <button aria-pressed="true" data-f="co">상장사 이름 있는 것</button><button aria-pressed="false" data-f="all">전체</button><button aria-pressed="false" data-f="new">새로 들어온 것</button>
+  </div>
+  <ul class="nlist" id="newsList"></ul>
+  <p class="note" id="newsNote"></p>
+</section>
+
+<!-- 6. 계산기 -->
+<section class="wrap" id="calc">
+  <div class="sh"><span class="no">6</span><h2>100원 계산기<span>채널별 남는 돈</span></h2><span class="src dot">ASSUMPTION · 바꿔 보기</span></div>
+  <p class="lede">브랜드사가 제품을 100원에 팔 때 비용이 어디로 가는지입니다. 채널을 고르면 대표값이 들어가고, 막대를 직접 움직여 가정을 바꿀 수 있습니다. 대표값은 업계 통상 범위로 잡은 가정입니다.</p>
+  <div class="calc">
+    <div><div class="presets" id="presets" role="group" aria-label="채널"></div><div id="sliders"></div></div>
+    <div class="out" aria-live="polite">
+      <div class="big"><b id="opOut" class="num">0원</b><span id="opCap">100원 팔면 남는 영업이익</span></div>
+      <div class="stack" id="stack"></div><div class="lg" id="stackL"></div>
+      <div class="fx" id="formula"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <ol>
+      <li>수출 잠정치: 산업통상부 수출입 동향(관세청 통관 잠정치)</li>
+      <li>수입국 점유: UN Comtrade, HS 3304</li>
+      <li>가동률: DART 분기보고서 '사업의 내용'</li>
+      <li>시총·영업이익 추정: 범스 컨슈머 수집본(consumer.json)</li>
+      <li>아마존 순위: NH투자증권 리서치 Amazon Top100 Skin Care</li>
+      <li>제품 사진: 각 브랜드 공식몰</li>
+      <li>기사: 네이버 뉴스 검색 수집(news.json)</li>
+      <li>도면: 직접 그림, 축척 없음</li>
+    </ol>
+    <div class="dot" id="footLot">LOT —</div>
+  </div>
+</footer>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmtMc = v => v >= 10000 ? (v / 10000).toFixed(v >= 100000 ? 1 : 2) + '조' : Math.round(v).toLocaleString() + '억';
+const pct = (v, d = 1) => (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
+const yymmdd = s => s.slice(2, 10).replace(/-/g, '');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* 지난번 읽은 때 */
+const localIso = t => new Date(t - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16); /* 기사 시각과 같은 한국 시각 */
+const SEEN_KEY = 'beauty.seen', seen = localStorage.getItem(SEEN_KEY);
+addEventListener('pagehide', () => localStorage.setItem(SEEN_KEY, localIso(Date.now())));
+
+/* 손으로 넣는 표 (DART·Comtrade, 분기마다 갱신) */
+const UTIL = [['아모레퍼시픽', '오산 스킨케어', 106.7, null], ['아모레퍼시픽', '오산 메이크업', 104.7, null], ['펌텍코리아', '화장품 용기', 85.4, 81.6],
+  ['한국콜마', '국내', 82.0, null], ['LG생활건강', '청주 화장품', 81.1, null], ['메가코스', '기초', 80.0, 66.0], ['한국콜마', '중국 우시', 49.1, null], ['한국콜마', '미국', 8.1, null]];
+const SHARE = [['일본', 37.1, 32.7, '26.10'], ['호주', 21.6, 9.6, '26.10'], ['영국', 18.9, 7.7, '26.09'], ['캐나다', 8.8, 7.8, '26.09']];
+const STAGES = [['원료·소재', '원료', '내용물에 들어가는 성분·소재'], ['ODM·OEM', '제조', '처방·생산·충전'], ['용기·부자재', '용기', '펌프·캡·튜브'], ['브랜드', '브랜드', '책임판매업자'], ['유통·플랫폼', '유통', '수출 대행·플랫폼']];
+
+function barcode(seed) {
+  const el = $('#barcode'); let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  let s = ''; for (let i = 0; i < 46; i++) { h = (h * 1103515245 + 12345) >>> 0; const w = 1 + (h >>> 16) % 3, g = 1 + (h >>> 20) % 3; s += `<i style="width:${w}px;margin-right:${g}px"></i>`; }
+  el.innerHTML = s;
+}
+
+Promise.all([
+  fetch('data/consumer.json', { cache: 'no-cache' }).then(r => r.json()),
+  fetch('data/news.json', { cache: 'no-cache' }).then(r => r.json()),
+  fetch('local/shelf.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null),
+]).then(([C, N, S]) => { render(C, N, S); motion(); if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView(); }).catch(e => { $('#ing').textContent = '데이터를 못 불러왔습니다: ' + e.message; });
+
+function render(C, N, S) {
+  const built = C.built_at, lot = `LOT ${yymmdd(built)}·${built.slice(11, 16).replace(':', '')}`;
+  $('#lot').innerHTML = `${lot}<br>MFD ${yymmdd(C.date)}`;
+  $('#footLot').innerHTML = `${lot}<br>CONSUMER.JSON ${built.replace('T', ' ')}<br>NEWS.JSON ${N.built_at.replace('T', ' ')}`;
+  $('#mfd').innerHTML = `MFD ${yymmdd(C.date)} · ${lot}<br>SRC MOTIE·COMTRADE·DART`;
+  $('#edition').textContent = C.date.replace(/-/g, '.');
+  barcode(built);
+
+  /* 회사 */
+  const cos = C.stocks.filter(s => s.sector === '화장품').map(s => {
+    const op = (s.ops || []).find(o => o[0] === 2027), por = op && op[1] > 0 ? s.mc / op[1] : null;
+    return { ...s, op27: op ? op[1] : null, por };
+  });
+  const byStage = st => cos.filter(c => c.stage === st).sort((a, b) => b.mc - a.mc);
+  $$('.panel .co').forEach(el => { el.innerHTML = byStage(el.dataset.stage).slice(0, 4).map(c => `<a href="#r-${c.c}">${esc(c.n)}</a>`).join(' · '); });
+
+  /* 수출 잠정치 */
+  const P = C.prelim, g = P.groups.find(x => x.id === '화장품');
+  const usd = v => (v / 1e8).toFixed(2) + '억$';
+  const ym = P.ym.slice(5).replace(/^0/, '') + '월';
+  $('#ing').innerHTML = [
+    `<span class="flag">새로</span><a href="#export">${ym} 화장품 수출 <b>${usd(g.usd)}</b>(${pct(g.yoy)})</a>`,
+    ...g.countries.map(c => `<a href="#export">${esc(c.n)} <b>${usd(c.usd)}</b>(${pct(c.yoy)})</a>`),
+    `<a href="#export">일본 수입 중 한국산 <b>${SHARE[0][1]}%</b></a>`,
+    `<a href="#plant">펌텍코리아 용기 가동률 <b>85.4%</b></a>`,
+    S ? `<a href="#shelf">아마존 미국 Top100 중 한국 <b>${S.meta.us_n}</b>개</a>` : '',
+  ].filter(Boolean).join(', ');
+  $('#headline').textContent = `${ym} 화장품 수출 ${(g.usd / 1e8).toFixed(2)}억 달러, 1년 전보다 ${(g.yoy * 100).toFixed(1)}% 늘었다`;
+  $('#sub').innerHTML = `미국 ${pct(g.countries[0].yoy, 0)}, EU ${pct(g.countries[1].yoy, 0)}. ${esc(P.source)}, ${P.released} 발표. 숫자마다 출처와 기준일을 붙였고, 회사 이름은 시총·POR이 있는 구조 표로 이어집니다.`;
+  $('#prelimH').textContent = `${P.label} (${P.released} 발표)`;
+  $('#prelimT tbody').innerHTML = `<tr><td><b>화장품 합계</b></td><td class="r"><b>${usd(g.usd)}</b></td><td class="r up">${pct(g.yoy)}</td></tr>` +
+    g.countries.map(c => `<tr><td>${esc(c.n)}</td><td class="r">${usd(c.usd)}</td><td class="r ${c.yoy >= 0 ? 'up' : 'dn'}">${pct(c.yoy)}</td></tr>`).join('') +
+    (g.prev || []).map(p => `<tr><td style="color:var(--mute)">${p.ym.slice(5).replace(/^0/, '')}월</td><td class="r" style="color:var(--mute)">${usd(p.usd)}</td><td class="r" style="color:var(--mute)">${pct(p.yoy)}</td></tr>`).join('');
+  $('#prelimNote').innerHTML = `원문: <a href="${esc(P.url)}" target="_blank" rel="noopener">산업부 보도자료</a>. 확정치는 ${P.final_ym}까지.`;
+  $('#shareT tbody').innerHTML = SHARE.map(([n, v, p, m]) => `<tr><td>${n} <span class="cd">${m}</span></td><td><div class="bar"><i data-w="${v / 40 * 100}" style="width:${v / 40 * 100}%"></i><span class="ago" style="left:${p / 40 * 100}%"></span></div></td><td class="r"><b>${v}%</b></td><td class="r">${p}%</td></tr>`).join('');
+
+  /* 구조 표 */
+  const rows = STAGES.map(([st, short, desc], i) => {
+    const list = byStage(st);
+    return `<tr class="grp" id="g-${st}" data-part="${st}"><td colspan="5"><b>${i + 1}</b>${st}<span>${desc} · ${list.length}곳</span></td></tr>` +
+      list.map(c => `<tr id="r-${c.c}" data-part="${st}"><td>${esc(c.n)}<span class="cd">${c.c}</span></td>
+        <td class="r">${fmtMc(c.mc)}</td>
+        <td class="r hide-s">${c.op27 != null ? Math.round(c.op27).toLocaleString() + '억' : '—'}</td>
+        <td class="r por" title="${c.por != null ? `${Math.round(c.mc).toLocaleString()}억 ÷ ${Math.round(c.op27).toLocaleString()}억 = ${c.por.toFixed(1)}배` : '추정치 없음'}">${c.por != null ? c.por.toFixed(1) + '배' : '—'}</td>
+        <td class="r hide-s ${c.ret1 >= 0 ? 'up' : 'dn'}">${c.ret1 != null ? pct(c.ret1) : '—'}</td></tr>`).join('');
+  }).join('');
+  $('#chainT tbody').innerHTML = rows;
+  $('#chainSrc').textContent = `ASOF ${yymmdd(C.date)} · ${cos.length} CO`;
+  const plate = $('#plate');
+  $('#chainT').addEventListener('pointerover', e => { const tr = e.target.closest('tr[data-part]'); if (!tr) return; plate.classList.add('hl'); $$('.part', plate).forEach(p => p.classList.toggle('on', p.dataset.part === tr.dataset.part)); });
+  $('#chainT').addEventListener('pointerleave', () => plate.classList.remove('hl'));
+
+  /* 공장 */
+  $('#utilT tbody').innerHTML = UTIL.map(([c, s, v, p]) => `<tr><td>${c} <span class="cd" style="font-family:var(--sans)">${s}</span></td>
+    <td><div class="bar"><i class="${v >= 100 ? 'hot' : ''}" data-w="${v / 110 * 100}" style="width:${v / 110 * 100}%"></i><span class="cap100" style="left:${100 / 110 * 100}%"></span>${p ? `<span class="ago" style="left:${p / 110 * 100}%"></span>` : ''}</div></td>
+    <td class="r"><b>${v.toFixed(1)}%</b></td><td class="r hide-s">${p ? p.toFixed(1) + '%' : '—'}</td></tr>`).join('');
+
+  /* 해외 매대 */
+  if (S) renderShelf(S, cos); else $('#shelf .lede').textContent = '제품 사진 목록(local/shelf.json)이 없어 이 칸을 비웠습니다.';
+
+  /* 기사 */
+  const cut = localIso(Date.now() - 7 * 864e5);
+  const seenT = new Set();
+  const items = N.items.filter(i => i.sec.includes('화장품') && i.d >= cut).filter(i => { const k = i.t.slice(0, 18); if (seenT.has(k)) return false; seenT.add(k); return true; });
+  const isNew = i => seen && i.d > seen;
+  const li = i => `<li class="${isNew(i) ? 'new' : ''}"><time datetime="${i.d}">${i.d.slice(5, 10).replace('-', '.')} ${i.d.slice(11, 16)}</time><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.t)}</a>${i.cs.length ? `<span class="tag">${esc(N.names[i.cs[0]] || i.cs[0])}</span>` : `<span class="tag" style="color:var(--mute)">${esc(i.src)}</span>`}</li>`;
+  const newCnt = items.filter(isNew).length;
+  $('#sinceTxt').textContent = seen ? `${seen.replace('T', ' ')} 이후 ${newCnt}건` : '처음 방문 · 최근 기사';
+  const top = (seen ? items.filter(isNew) : items).filter(i => i.cs.length).slice(0, 6);
+  $('#topNews').innerHTML = (top.length ? top : items.slice(0, 6)).map(li).join('');
+  const drawNews = f => {
+    const L = f === 'all' ? items : f === 'new' ? items.filter(isNew) : items.filter(i => i.cs.length);
+    $('#newsList').innerHTML = L.length ? L.slice(0, 40).map(li).join('') : '<li style="display:block;color:var(--mute)">해당하는 기사가 없습니다.</li>';
+    $('#newsNote').textContent = `${L.length}건 중 ${Math.min(40, L.length)}건 표시 · 같은 제목 앞부분은 하나만 남김`;
+  };
+  $('#ntabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#ntabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawNews(b.dataset.f); });
+  drawNews('co');
+  $('#newsSrc').textContent = `UPD ${yymmdd(N.built_at)}·${N.built_at.slice(11, 16).replace(':', '')}`;
+
+  calcInit();
+}
+
+function renderShelf(S, cos) {
+  const M = S.meta, CC = { US: '미국', UK: '영국', DE: '독일', ES: '스페인', FR: '프랑스', IT: '이탈리아' };
+  $('#shelfSrc').textContent = `ASOF ${M.asof.slice(2, 10).replace(/-/g, '')} · NH`;
+  $('#ctabs').innerHTML = M.countries.map((c, i) => `<button aria-pressed="${i === 0}" data-c="${c}">${CC[c] || c}</button>`).join('');
+  const draw = cc => {
+    const L = [...S.items].sort((a, b) => (a.ranks[cc] ?? 999) - (b.ranks[cc] ?? 999));
+    $('#shelfGrid').innerHTML = L.map(x => {
+      const co = cos.find(c => c.c === x.code), r = x.ranks[cc];
+      return `<article class="pc"><div class="ph" data-src="${esc(x.img)}?width=1200"><span class="rk">${r ? r + '위' : '순위 밖'}</span>
+        <img src="${esc(x.img)}?width=600" alt="${esc(x.brand)} ${esc(x.product)}" decoding="async"><span class="lens" aria-hidden="true"></span></div>
+        <div class="bd"><span class="br">${esc(x.brand)}</span><span class="pn">${esc(x.product)}</span>
+        <span class="cm">${co ? `<a href="#r-${co.c}">${esc(x.company)}</a> · 시총 ${fmtMc(co.mc)} · POR ${co.por ? co.por.toFixed(1) + '배' : '—'}` : esc(x.company || '')}</span>
+        <div class="rks">${M.countries.map(c => `<div class="${c === cc ? 'sel' : ''} ${x.ranks[c] ? '' : 'na'}"><b>${x.ranks[c] ?? '—'}</b>${c}</div>`).join('')}</div></div></article>`;
+    }).join('');
+    lens(); if (window.gsap && !RM) printIn($$('#shelfGrid .ph'));
+  };
+  $('#ctabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('#ctabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.c); });
+  draw(M.countries[0]);
+  $('#usCo tbody').innerHTML = M.us_by_company.map(u => `<tr><td>${u.code ? `<a href="#r-${u.code}">${esc(u.company)}</a>` : esc(u.company)}${u.code ? `<span class="cd">${u.code}</span>` : '<span class="cd">비상장</span>'}</td><td class="r">${u.n}</td><td class="r">${u.best}위</td></tr>`).join('');
+  $('#usNote').innerHTML = `미국 스킨케어 Top100 가운데 한국 브랜드 제품은 <b class="num">${M.us_n}</b>개입니다. ${esc(M.source)}, ${M.asof} 기준. 표는 제품 수가 많은 회사 순.`;
+}
+
+/* 확대경 (Magic UI Lens 방식): 마우스 위치를 2.4배로 보여 줌 */
+function lens() {
+  $$('#shelfGrid .ph').forEach(ph => {
+    const L = $('.lens', ph), img = $('img', ph), Z = 2.4;
+    ph.addEventListener('pointerenter', () => { L.style.backgroundImage = `url("${ph.dataset.src}")`; });
+    ph.addEventListener('pointermove', e => {
+      const b = ph.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+      L.style.left = x - 75 + 'px'; L.style.top = y - 75 + 'px';
+      /* object-fit: contain 으로 실제 그려진 사진 영역에 맞춤 */
+      const cw = b.width - 28, ch = b.height - 28, r = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+      const dw = r > cw / ch ? cw : ch * r, dh = dw / r, ox = 14 + (cw - dw) / 2, oy = 14 + (ch - dh) / 2;
+      L.style.backgroundSize = `${dw * Z}px ${dh * Z}px`;
+      L.style.backgroundPosition = `${-((x - ox) * Z - 75)}px ${-((y - oy) * Z - 75)}px`;
+    });
+  });
+}
+
+/* 인쇄되듯 드러나는 사진: 회색 → 색, 아래에서 위로 */
+function printIn(all) {
+  const els = all.filter(e => e.getBoundingClientRect().top > innerHeight); /* 이미 보이는 사진은 그대로 둠 */
+  if (!els.length) return;
+  /* 늘 보이는 상태에서 시작: 흑백 인쇄 교정쇄 → 들어오면 색이 올라옴 */
+  const imgs = els.map(e => $('img', e));
+  gsap.set(imgs, { filter: 'grayscale(1) contrast(1.15)', scale: 1.04 });
+  ScrollTrigger.batch(imgs, { start: 'top 88%', once: true,
+    onEnter: b => gsap.to(b, { filter: 'grayscale(0) contrast(1)', scale: 1, duration: 1.1, ease: 'expo.out', stagger: .07 }) });
+}
+
+/* 계산기 */
+function calcInit() {
+  const PRESETS = { '자사몰': ['tabler:building-store', { fee: 3, ad: 38, log: 6 }], '올리브영 매장': ['tabler:shopping-bag', { fee: 40, ad: 10, log: 3 }], '아마존 미국': ['tabler:package', { fee: 15, ad: 20, log: 14 }], '틱톡샵': ['tabler:video', { fee: 8, ad: 32, log: 8 }] };
+  const F = [['cogs', '제조원가(ODM)', 5, 40, '#14161A'], ['pkg', '용기·부자재', 2, 20, '#3A3F47'], ['fee', '채널 수수료', 0, 60, '#1F3FB0'], ['ad', '광고·마케팅', 0, 50, '#5A72C8'], ['log', '물류', 0, 25, '#97A6DC'], ['opx', '기타 판관비', 0, 25, '#8A8F96']];
+  const st = { cogs: 15, pkg: 7, fee: 40, ad: 10, log: 3, opx: 9 };
+  $('#presets').innerHTML = Object.entries(PRESETS).map(([k, [ic]], i) => `<button aria-pressed="${i === 1}" data-p="${k}"><iconify-icon icon="${ic}" aria-hidden="true"></iconify-icon>${k}</button>`).join('');
+  $('#sliders').innerHTML = F.map(([k, l, a, b]) => `<div class="sl"><label for="s-${k}">${l}</label><input id="s-${k}" type="range" min="${a}" max="${b}" data-k="${k}"><output class="num" data-v="${k}"></output></div>`).join('');
+  let shown = 16;
+  const calc = () => {
+    F.forEach(([k]) => { $(`#s-${k}`).value = st[k]; $(`[data-v="${k}"]`).textContent = st[k] + '원'; });
+    const cost = Object.values(st).reduce((a, b) => a + b, 0), op = 100 - cost, o = $('#opOut');
+    if (window.gsap && !RM) { const t = { v: shown }; gsap.to(t, { v: op, duration: .5, ease: 'expo.out', onUpdate: () => { const r = Math.round(t.v); o.textContent = (r > 0 ? '+' : '') + r + '원'; } }); }
+    else o.textContent = (op > 0 ? '+' : '') + op + '원';
+    shown = op; o.classList.toggle('neg', op < 0);
+    $('#opCap').textContent = `100원 팔면 남는 영업이익 · OPM ${op}%`;
+    const segs = F.map(([k, l, , , c]) => [st[k], c, l]).concat(op > 0 ? [[op, '#B42318', '영업이익']] : []), tot = Math.max(100, cost);
+    $('#stack').innerHTML = segs.map(([v, c, l]) => `<div style="flex:0 0 ${v / tot * 100}%;background:${c}" title="${l} ${v}원">${v >= 6 ? v : ''}</div>`).join('');
+    $('#stackL').innerHTML = segs.map(([v, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+    $('#formula').textContent = `100 − 원가 ${st.cogs} − 용기 ${st.pkg} − 수수료 ${st.fee} − 광고 ${st.ad} − 물류 ${st.log} − 기타 ${st.opx} = ${op}`;
+  };
+  $('#presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Object.assign(st, PRESETS[b.dataset.p][1]); $$('#presets button').forEach(x => x.setAttribute('aria-pressed', x === b)); calc(); });
+  $('#sliders').addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = +e.target.value; $$('#presets button').forEach(x => x.setAttribute('aria-pressed', 'false')); calc(); });
+  calc();
+}
+
+/* 움직임: 한 번, 절제해서 */
+function motion() {
+  const nav = $$('.mast nav a'), ids = nav.map(a => a.getAttribute('href').slice(1));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) nav.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+  ids.forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+  if (!window.gsap || RM) return;
+  gsap.registerPlugin(ScrollTrigger);
+  /* 표시란이 위에서부터 찍혀 나옴 */
+  gsap.from('.panel .row, .panel .foot', { opacity: .35, x: -6, duration: .45, ease: 'expo.out', stagger: .035 });
+  gsap.from('.panel .flag', { xPercent: -30, duration: .5, delay: .25, ease: 'expo.out' });
+  /* 도면 선 긋기 */
+  const paths = $$('#plate .draw path, #plate .draw rect:not([fill])');
+  if ($('#plate').getBoundingClientRect().top > innerHeight) {
+  paths.forEach(p => { const L = p.getTotalLength ? p.getTotalLength() : 400; p.style.strokeDasharray = p.getAttribute('stroke-dasharray') || L; if (!p.getAttribute('stroke-dasharray')) { p.style.strokeDashoffset = L; } });
+  ScrollTrigger.create({ trigger: '#plate', start: 'top 80%', once: true, onEnter: () => gsap.to(paths.filter(p => !p.getAttribute('stroke-dasharray')), { strokeDashoffset: 0, duration: 1.4, ease: 'power2.out', stagger: .04 }) });
+  }
+  /* 막대 (화면 아래 것만) */
+  ScrollTrigger.batch($$('.bar i').filter(e => e.getBoundingClientRect().top > innerHeight), { start: 'top 90%', once: true, onEnter: b => gsap.from(b, { width: 0, duration: 1, ease: 'expo.out', stagger: .05 }) });
+}
+</script>
+</body>
+</html>

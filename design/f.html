@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화장품 나우캐스트 · Beom's Consumer</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
+<link rel="stylesheet" href="ui.css">
+<style>
+:root{
+  --milk:#FCF5F6;--cream:#F6EBEE;--card:#FFFFFF;--ink:#2A2321;--ink2:#4A403C;--mute:#6F6460;--line:#EAE1DA;
+  --rose:#B23F64;--rose-soft:#F7E3E9;--blush:#F4DDD9;--peach:#F7E7DB;--sage:#E3EADF;--lilac:#E9E4F3;--sky:#DFEAF3;
+  --up:#C9372E;--dn:#2B5FC4;--live:#2E9B6A;--r:24px;
+  --serif:'MaruBuri',serif;--disp:'Instrument Serif','MaruBuri',serif;--sans:'Pretendard Variable',Pretendard,system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{background:var(--milk);color:var(--ink);font:400 16px/1.65 var(--sans);-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+::selection{background:var(--rose-soft);color:var(--ink)}
+a{color:inherit;text-decoration-color:color-mix(in srgb,var(--rose) 45%,transparent);text-underline-offset:3px}
+a:hover{color:var(--rose)}
+:focus-visible{outline:2px solid var(--rose);outline-offset:3px;border-radius:6px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.num{font-variant-numeric:tabular-nums}
+h2{font:700 clamp(28px,3.2vw,40px)/1.25 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.lede{color:var(--ink2);max-width:68ch;margin-top:12px}
+section{padding:120px 0 0}
+.shead{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap;margin-bottom:36px}
+.src{font-size:13px;color:var(--mute)}
+
+/* 머리 */
+.mast{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--milk) 82%,transparent);backdrop-filter:blur(14px) saturate(1.2);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.mast .wrap{display:flex;align-items:center;gap:28px;height:68px}
+.logo{font:700 20px/1 var(--serif);letter-spacing:-.02em;white-space:nowrap}
+.logo i{font:italic 400 17px var(--disp);color:var(--rose);margin-left:6px}
+.mast nav{display:flex;gap:4px;flex:1;overflow-x:auto;scrollbar-width:none}
+.mast nav a{font-size:14px;text-decoration:none;padding:7px 13px;border-radius:99px;color:var(--ink2);white-space:nowrap}
+.mast nav a.on{background:var(--ink);color:var(--milk)}
+.livepill{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--live)}
+.dot.stale{background:#B9AEA9}
+main>.ui-banner{width:calc(100% - 64px);max-width:1176px;margin:14px auto 0}
+#brows>.sk{padding:14px 0}#rail>.sk{width:100%}#tape>.sk{flex-direction:row;gap:36px;width:max-content}#tape>.sk .sk-b{width:170px!important}
+@media (max-width:640px){main>.ui-banner{width:calc(100% - 36px)}#liveTxt{display:none}}
+
+/* 첫 화면 */
+.hero{position:relative;padding:72px 0 40px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto 30%;height:120%;background:radial-gradient(40% 45% at 62% 38%,#F6D3DA 0,transparent 70%),radial-gradient(30% 35% at 85% 70%,#F9E4CF 0,transparent 70%),radial-gradient(28% 30% at 40% 80%,#E8E2F4 0,transparent 70%);filter:blur(20px);z-index:-1;animation:drift 18s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(-3%,2%) scale(1.04)}}
+.hero .hgrid{display:grid;grid-template-columns:1.12fr .88fr;gap:48px;align-items:center}
+h1{font:700 clamp(38px,5vw,64px)/1.16 var(--serif);letter-spacing:-.03em;text-wrap:balance}
+h1 em{font:italic 400 1.06em var(--disp);color:var(--rose);letter-spacing:0}
+.hero .say{font-size:18px;color:var(--ink2);margin-top:22px;max-width:56ch}
+.hero .say b{color:var(--ink)}
+.stage{position:relative;aspect-ratio:1/1;max-width:520px;justify-self:center;width:100%}
+.stage .disc{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,var(--blush) 62%,#EFC9C6 100%);box-shadow:0 40px 80px -30px rgba(178,63,100,.35)}
+.stage .disc{overflow:hidden}
+.stage img{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;object-fit:cover;transform:scale(1.02)}
+.stage .cap{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);font-size:13px;color:var(--ink2);white-space:nowrap;text-align:center}
+.chip{position:absolute;background:rgba(255,255,255,.78);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:10px 14px;box-shadow:0 12px 30px -12px rgba(42,35,33,.25);font-size:13px;line-height:1.35;max-width:210px}
+.chip b{display:block;font:400 26px/1.1 var(--disp);letter-spacing:-.01em}
+.chip span{color:var(--mute)}
+
+/* 계산 경로 */
+.path{margin-top:56px;display:grid;grid-template-columns:1fr 56px 1fr 56px 1fr;align-items:stretch}
+.node{background:var(--card);border-radius:var(--r);padding:20px 22px;box-shadow:0 1px 0 var(--line),0 18px 40px -28px rgba(42,35,33,.3);text-decoration:none;display:block;transition:transform .35s cubic-bezier(.16,1,.3,1),box-shadow .35s}
+.node:hover{transform:translateY(-3px);box-shadow:0 1px 0 var(--line),0 26px 50px -26px rgba(178,63,100,.35);color:inherit}
+.node .k{font-size:13px;color:var(--rose);font-weight:600}
+.node .t{font:700 19px/1.35 var(--serif);margin:4px 0 8px}
+.node .v{font-size:14px;color:var(--ink2)}
+.node .v b{color:var(--ink)}
+.node .when{font-size:12px;color:var(--mute);margin-top:10px;display:flex;align-items:center;gap:6px}
+.link{position:relative;display:flex;align-items:center}
+.link svg{width:100%;height:24px;overflow:visible}
+.link path{stroke:var(--rose);stroke-width:2;fill:none;stroke-dasharray:3 7;stroke-linecap:round;animation:flow 1.2s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-20}}
+
+/* 흐르는 띠 */
+.tape{margin-top:72px;border-block:1px solid var(--line);background:var(--card);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.tape .run{display:inline-flex;gap:36px;padding:14px 32px}
+.tape .lab{font-weight:600;color:var(--rose)}
+.tape span{font-size:14px;color:var(--ink2)}
+.tape b{color:var(--ink);font-weight:600;margin-left:6px}
+
+/* 추정판 */
+.board{background:var(--card);border-radius:var(--r);box-shadow:0 1px 0 var(--line),0 30px 60px -40px rgba(42,35,33,.3);overflow:hidden}
+.brow{display:grid;grid-template-columns:minmax(150px,1.3fr) 1fr 1fr minmax(170px,1.5fr) minmax(150px,1.3fr) 120px;gap:16px;align-items:center;padding:16px 24px;border-top:1px solid var(--line);cursor:pointer;transition:background .2s}
+.brow:hover,.brow.sel{background:color-mix(in srgb,var(--rose-soft) 55%,#fff)}
+.brow.head{cursor:default;border-top:0;font-size:12.5px;color:var(--mute);padding-block:14px;background:var(--cream)}
+.brow.head:hover{background:var(--cream)}
+.brow .co{font-weight:600}
+.brow .co small{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.r{text-align:right}
+.big{font:400 24px/1 var(--disp)}
+.gap{position:relative;height:30px}
+.gap .axis{position:absolute;left:50%;top:4px;bottom:4px;width:1px;background:var(--line)}
+.gap .b{position:absolute;top:9px;height:12px;border-radius:6px}
+.gap .rg{position:absolute;left:0;bottom:2px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 32%,transparent)}
+.gap .t{position:absolute;top:5px;font-size:13px;font-weight:600}
+.why{font-size:12.5px;color:var(--ink2);line-height:1.45}
+.hits{display:flex;gap:5px;justify-content:flex-end}
+.hits i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.hits i.ok{background:var(--live)}
+.hits i.no{background:#E7B9B4}
+.bnote{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 24px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);background:var(--cream)}
+
+/* 지표 */
+.tabs{display:inline-flex;background:var(--cream);border-radius:99px;padding:4px;gap:2px;margin-bottom:24px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.tabs button{padding:8px 16px;border-radius:99px;font-size:14px;color:var(--ink2);white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 2px 8px -2px rgba(42,35,33,.18)}
+.sig{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.card{grid-column:span 4;background:var(--card);border-radius:20px;padding:20px 22px 18px;box-shadow:0 1px 0 var(--line),0 18px 40px -32px rgba(42,35,33,.35);display:flex;flex-direction:column;gap:6px;min-height:200px}
+.card.wide{grid-column:span 6}
+.card.todo{background:transparent;box-shadow:none;border:1.5px dashed #DCCFC6}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:start}
+.card h3{font:700 16px/1.35 var(--sans)}
+.card .meta{font-size:12px;color:var(--mute)}
+.card .val{font:400 34px/1 var(--disp);margin-top:6px}
+.card .val small{font:500 14px var(--sans);margin-left:8px}
+.card svg.sp{width:100%;height:56px;margin-top:auto}
+.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.badge.ok{background:#DDF1E6;color:#1E6B48}
+.badge.watch{background:var(--peach);color:#8A4B1F}
+.badge.weak{background:var(--cream);color:var(--mute)}
+.badge.todo{background:var(--lilac);color:#4E3F86}
+.card .stat{font-size:12.5px;color:var(--ink2)}
+.rule{margin-top:20px;font-size:13.5px;color:var(--ink2);background:var(--card);border-radius:16px;padding:14px 18px;display:flex;gap:10px;align-items:start}
+.rule iconify-icon{color:var(--rose);font-size:18px;margin-top:2px;flex:none}
+
+/* 회사 */
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.pick button{padding:8px 15px;border-radius:99px;background:var(--card);font-size:14px;box-shadow:0 0 0 1px var(--line) inset}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--milk);box-shadow:none}
+.cobox{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.steps{background:var(--card);border-radius:var(--r);padding:8px 26px;box-shadow:0 1px 0 var(--line),0 24px 50px -36px rgba(42,35,33,.35)}
+.step{display:grid;grid-template-columns:30px 1fr auto;gap:14px;padding:16px 0;border-top:1px solid var(--line);align-items:start}
+.step:first-child{border-top:0}
+.step .n{width:26px;height:26px;border-radius:50%;background:var(--rose-soft);color:var(--rose);font-size:13px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.step .l b{display:block;font-weight:600}
+.step .l span{font-size:13px;color:var(--mute)}
+.step .o{font:400 24px/1.1 var(--disp);text-align:right;white-space:nowrap}
+.step .o small{display:block;font:500 12.5px var(--sans);color:var(--mute)}
+.step.res{background:linear-gradient(90deg,var(--rose-soft),transparent);margin:0 -26px;padding-inline:26px}
+.wctl{margin-top:8px}
+.wctl input{width:100%;accent-color:var(--rose)}
+.wctl .wl{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.chart{background:var(--card);border-radius:var(--r);padding:22px 24px;box-shadow:0 1px 0 var(--line),0 24px 50px -36px rgba(42,35,33,.35)}
+.chart h3{font-size:15px;font-weight:600}
+.chart svg{width:100%;height:auto;display:block;margin-top:12px}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2);margin-top:10px}
+.key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.trend{margin-top:16px;font-size:13.5px;color:var(--ink2);border-top:1px solid var(--line);padding-top:14px}
+
+/* 매대 */
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.pc{scroll-snap-align:start;background:var(--card);border-radius:22px;overflow:hidden;box-shadow:0 1px 0 var(--line);transition:transform .45s cubic-bezier(.16,1,.3,1),box-shadow .45s}
+.pc:hover{transform:translateY(-4px);box-shadow:0 1px 0 var(--line),0 28px 50px -30px rgba(178,63,100,.45)}
+.pc .ph{position:relative;aspect-ratio:1/1;display:grid;place-items:center;overflow:hidden}
+.pc .ph img{width:78%;height:78%;object-fit:contain;mix-blend-mode:multiply;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+.pc:hover .ph img{transform:scale(1.06) rotate(-1deg)}
+.pc .rk{position:absolute;left:16px;top:12px;font:400 40px/1 var(--disp)}
+.pc .rk small{font:500 12px var(--sans);margin-left:2px;color:var(--ink2)}
+.pc .bd{padding:14px 18px 18px}
+.pc .br{font-size:12.5px;color:var(--mute)}
+.pc .pn{font-weight:600;line-height:1.4;margin:2px 0 6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.8em}
+.pc .cm{font-size:12.5px;color:var(--ink2)}
+
+/* 기사 */
+.news{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.news li{list-style:none;display:grid;grid-template-columns:76px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line);align-items:baseline}
+.news time{font-size:12.5px;color:var(--mute)}
+.news a{text-decoration:none;font-weight:500;line-height:1.5}
+.news .tag{display:inline-block;margin-left:6px;font-size:11.5px;padding:1px 8px;border-radius:99px;background:var(--rose-soft);color:var(--rose);font-weight:600;vertical-align:1px}
+.news li.new a::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--rose);margin-right:8px;vertical-align:2px}
+
+footer{margin-top:140px;background:var(--ink);color:#E9E1DC;padding:64px 0 72px}
+footer .wrap{display:grid;grid-template-columns:1.2fr 1fr;gap:48px}
+footer h4{font:700 18px var(--serif);color:#fff;margin-bottom:12px}
+footer p,footer li{font-size:13.5px;line-height:1.75;color:#CFC4BE}
+footer ol{padding-left:18px}
+footer a{color:#fff}
+
+@media (max-width:980px){
+  .hero .hgrid,.cobox{grid-template-columns:1fr}
+  .stage{max-width:380px}
+  .path{grid-template-columns:1fr;gap:10px}
+  .link{height:28px;justify-content:center}.link svg{width:24px;height:28px;transform:rotate(90deg)}
+  .card,.card.wide{grid-column:span 6}
+  .brow{grid-template-columns:1.2fr .9fr .9fr 1.4fr}
+  .brow .hide-m{display:none}
+  .news{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .wrap{padding:0 18px}
+  section{padding-top:88px}
+  .mast .wrap{gap:14px}.livepill .lt{display:none}
+  .hero{padding-top:40px}
+  .card,.card.wide{grid-column:span 12}
+  .brow{grid-template-columns:1fr 1fr;grid-template-areas:'co co' 'cns est' 'gap gap';row-gap:4px;padding:14px 16px}
+  .brow.head{display:none}
+  .brow .co{grid-area:co}.brow .cnsc{grid-area:cns;text-align:left}.brow .cnsc::before{content:'컨센서스 ';color:var(--mute);font-size:12px}.brow .estc{grid-area:est}.brow .gap{grid-area:gap}
+  .brow .hide-s{display:none}
+  .chip{display:none}
+  .stage{max-width:280px}
+  .logo i{display:none}
+  .mast nav a{padding:7px 10px}
+  footer .wrap{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.card.full{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+  <div class="logo">화장품 나우캐스트<i>beauty</i></div>
+  <nav aria-label="구역">
+    <a href="#top">오늘</a><a href="#board">추정판</a><a href="#signals">지표</a><a href="#company">회사</a><a href="#shelf">매대</a><a href="#news">기사</a>
+  </nav>
+  <div class="livepill"><span id="liveTxt"></span></div>
+</div></header>
+
+<main>
+<div class="hero" id="top"><div class="wrap hgrid">
+  <div>
+    <h1>이번 분기 화장품 매출을 <em>컨센서스보다</em> 먼저 읽는다</h1>
+    <p class="say" id="say"></p>
+  </div>
+  <figure class="stage" id="stage" aria-label="아마존 미국 스킨케어 1위 제품">
+    <div class="disc"></div>
+    <figcaption class="cap" id="stageCap"></figcaption>
+  </figure>
+</div>
+<div class="wrap">
+  <div class="path" aria-label="계산 경로">
+    <a class="node" href="#signals"><div class="k">지표 · 매일</div><div class="t">무엇이 팔리고 검색되나</div><div class="v" id="n1"></div><div class="when" id="w1"></div></a>
+    <div class="link" aria-hidden="true"><svg viewBox="0 0 56 24"><path d="M2 12 H54"/></svg></div>
+    <a class="node" href="#company"><div class="k">중간 고리 · 매달</div><div class="t">회사 공장에서 얼마나 나갔나</div><div class="v" id="n2"></div><div class="when" id="w2"></div></a>
+    <div class="link" aria-hidden="true"><svg viewBox="0 0 56 24"><path d="M2 12 H54"/></svg></div>
+    <a class="node" href="#board"><div class="k">목표 · 분기</div><div class="t">매출은 컨센서스와 얼마나 다른가</div><div class="v" id="n3"></div><div class="when" id="w3"></div></a>
+  </div>
+</div>
+<div class="tape" aria-label="움직인 숫자"><div class="run" id="tape"></div></div>
+</div>
+
+<section id="board"><div class="wrap">
+  <div class="shead">
+    <div><h2 id="boardH">4분기 매출: 추정과 컨센서스</h2>
+    <p class="lede">회사 공장이 있는 시군구의 수출로 낸 추정과 직전 분기 성장률을, 과거에 더 잘 맞힌 쪽에 무게를 두고 섞었습니다. 가는 선은 추정의 80% 범위라서 0을 걸치면 컨센서스와 다르다고 말하기 어렵습니다. 줄을 누르면 아래 '회사'에서 계산을 한 줄씩 펼쳐 봅니다.</p></div>
+    <div class="src" id="boardSrc"></div>
+  </div>
+  <div class="board" role="table">
+    <div class="brow head" role="row"><span role="columnheader">회사</span><span class="r" role="columnheader">컨센서스</span><span class="r" role="columnheader">추정</span><span class="r" role="columnheader">추정 − 컨센서스</span><span class="hide-m hide-s" role="columnheader">근거</span><span class="r hide-m hide-s" role="columnheader">지난 4분기 적중</span></div>
+    <div id="brows"></div>
+    <div class="bnote"><span id="bnoteL"></span><span>적중 = 추정이 실제와 ±5% 안 · 컨센서스는 증권사 평균(FnGuide)</span></div>
+  </div>
+</div></section>
+
+<section id="signals"><div class="wrap">
+  <div class="shead">
+    <div><h2>실시간 지표, 판매 지역별로</h2>
+    <p class="lede">회사마다 파는 곳이 다르니 지표도 지역별로 봅니다. 과거 매출을 실제로 먼저 맞혔는지 시험해서 '채택'과 '관찰'을 나눕니다.</p></div>
+    <div class="src" id="sigSrc"></div>
+  </div>
+  <div class="tabs" id="stabs" role="group" aria-label="지역"></div>
+  <div class="sig" id="sig"></div>
+  <p class="rule"><iconify-icon icon="tabler:scale" aria-hidden="true"></iconify-icon><span><span id="ruleTxt"></span></span></p>
+</div></section>
+
+<section id="company"><div class="wrap">
+  <div class="shead"><div><h2 id="coH">회사: 지표에서 매출까지</h2><p class="lede" id="coLede"></p></div></div>
+  <div class="pick" id="pick" role="group" aria-label="회사 고르기"></div>
+  <div class="cobox">
+    <div class="steps" id="steps"></div>
+    <div class="chart"><h3 id="chH">분기 매출과 추정</h3><svg id="chart" viewBox="0 0 560 300" role="img"></svg>
+      <div class="key"><span><i style="background:#D9CFC8"></i>실제 매출</span><span><i style="background:var(--rose)"></i>이번 분기 추정</span><span><i style="background:var(--ink)"></i>컨센서스</span><span><i style="background:#fff;border:2px solid var(--rose)"></i>그때의 추정</span></div>
+      <div class="trend" id="trend"></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="shelf"><div class="wrap">
+  <div class="shead"><div><h2 id="shelfH">해외 매대에서 팔리는 것</h2><p class="lede" id="shelfLede"></p></div><div class="src" id="shelfSrc"></div></div>
+  <div class="tabs" id="ctabs" role="group" aria-label="나라"></div>
+  <div class="rail" id="rail"></div>
+</div></section>
+
+<section id="news"><div class="wrap">
+  <div class="shead"><div><h2>오늘 읽을 것</h2><p class="lede" id="newsLede"></p></div><div class="src" id="newsSrc"></div></div>
+  <div class="tabs" id="ntabs" role="group" aria-label="기사 거르기"><button aria-pressed="true" data-f="co">상장사 이름 있는 것</button><button aria-pressed="false" data-f="new">새로 들어온 것</button><button aria-pressed="false" data-f="all">전체</button></div>
+  <ul class="news" id="newsList"></ul>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <div><h4>계산 방법</h4>
+    <p>추정 = 전년 같은 분기 매출 × (1 + 성장률). 성장률은 두 가지를 섞습니다. ① 수출 쪽: 회사 공장 시군구 수출의 전년비를 지난 12분기 직선(a + b × 수출 전년비)으로 매출 성장으로 옮긴 값. ② 계절 쪽: 최근 4분기 매출 성장률. 섞는 비율은 수출과 매출의 상관이 높을수록 수출 쪽을 더 믿습니다(상관 0.6 이상이면 전부 수출 쪽). 이렇게 낸 수출 추정을 직전 분기 성장률과 다시 섞는데, 무게는 과거 오차 제곱의 역수입니다. 트렌드 지표는 같은 시험을 통과한 것만 더합니다. 범위는 과거 오차의 80%가 들어가는 폭입니다. 계획: docs/trend-nowcast-plan.md</p></div>
+  <div><h4>원천</h4><ol id="srcList"></ol></div>
+</div></footer>
+
+<script src="ui.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (v, d = 1) => v == null || isNaN(v) ? '—' : (v > 0 ? '+' : '') + (v * 100).toFixed(d) + '%';
+const eok = v => v >= 10000 ? (v / 10000).toFixed(2) + '조' : Math.round(v).toLocaleString() + '억';
+const qKo = q => q.slice(2, 4) + '년 ' + q.slice(-1) + '분기';
+const localIso = t => new Date(t - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+const ago = iso => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 6e4); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
+const SEEN_KEY = 'beauty.seen', seen = localStorage.getItem(SEEN_KEY);
+addEventListener('pagehide', () => localStorage.setItem(SEEN_KEY, localIso(Date.now())));
+const TINT = { '278470': 'var(--blush)', '090430': 'var(--sky)', '051900': 'var(--lilac)', '483650': 'var(--peach)', '018290': 'var(--sage)', '237880': 'var(--rose-soft)' };
+const BTINT = { '메디큐브': '#F6DEDC', '바이오던스': '#E9E4F3', '라네즈': '#DFEAF3', '아누아': '#E3EADF', 'COSRX': '#F7E7DB' };
+const SHARE = [['일본', 37.1, 32.7, '26.10'], ['호주', 21.6, 9.6, '26.10'], ['영국', 18.9, 7.7, '26.09'], ['캐나다', 8.8, 7.8, '26.09']];
+const CC = { US: '미국', UK: '영국', DE: '독일', ES: '스페인', FR: '프랑스', IT: '이탈리아' };
+
+function spark(vals, w = 300, h = 56, color = 'var(--rose)') {
+  const v = vals.map(x => x == null ? null : +x), ok = v.filter(x => x != null);
+  if (ok.length < 2) return '';
+  const lo = Math.min(...ok), hi = Math.max(...ok), sx = w / (v.length - 1), sy = hi === lo ? 0 : (h - 8) / (hi - lo);
+  let d = '', pen = false, last;
+  v.forEach((x, i) => { if (x == null) { pen = false; return; } const X = i * sx, Y = h - 4 - (x - lo) * sy; d += (pen ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1); pen = true; last = [X, Y]; });
+  return `<svg class="sp" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d} L${last[0]} ${h} L0 ${h} Z" fill="color-mix(in srgb, ${color} 12%, transparent)" stroke="none"/><path d="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="${color}"/></svg>`;
+}
+
+let D = {};
+/* 자료 상태(ui.js): 정상·갱신 중·오류·오래됨, 오류·오래됨이면 위에 띠와 '다시 받기' */
+const health = UI.health({ place: el => $('.livepill').prepend(el), bannerIn: $('main'), onRetry: () => load(true) });
+const SKEL = { '#say': ['lines', 3, 15], '#n1': ['lines', 2], '#n2': ['lines', 2], '#n3': ['lines', 2], '#tape': ['chips', 5], '#brows': ['grid', 7, 5],
+  '#sig': ['cards', 3, 190], '#pick': ['chips', 6], '#steps': ['lines', 8, 26], '#rail': ['cards', 4, 260], '#newsList': ['lines', 8, 18] };
+let loading = false, again = false;
+async function load(manual) {
+  if (loading) { again = again || !!manual; return; }               // 도는 중에 누른 '다시 받기'는 끝나고 이어서
+  loading = true;
+  const first = !D.C, was = health.state;
+  health.busy();
+  if (first) for (const [sel, a] of Object.entries(SKEL)) UI.skeleton($(sel), ...a);
+  try {
+    const j = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [C, N, S, A, W, E] = await Promise.all([j('data/consumer.json'), j('data/news.json'), j('local/shelf.json'), j('data/altdata.json'), j('data/beauty_trend.json'), j('data/trend_nowcast.json')]);
+    if (!C) {
+      UI.settle(); health.fail();
+      if (first) $('#say').textContent = '데이터(consumer.json)를 못 불러왔습니다.';
+      if (manual || was !== 'error') UI.toast(first ? '자료를 불러오지 못했습니다' : '갱신에 실패했습니다', { kind: 'error', key: 'refresh' });
+      return;
+    }
+    const stamps = x => [x.N?.built_at, x.A?.updated_at, x.W?.built_at, x.C?.built_at].join('|');
+    const next = { C, N, S, A, W, E, tab: D.tab, sel: D.sel }, changed = first || stamps(next) !== stamps(D);
+    D = next;
+    try { render(); } finally { UI.settle(); }
+    health.ok(C.built_at);
+    if (!first && changed) UI.toast('새 자료로 갱신했습니다', { key: 'refresh' });
+    else if (manual) UI.toast(first ? '자료를 불러왔습니다' : '새 자료는 아직 없습니다', { key: 'refresh' });
+  } catch (e) {
+    UI.settle(); health.fail();
+    UI.toast('화면을 그리지 못했습니다', { kind: 'error', key: 'refresh' });
+    throw e;
+  } finally {
+    loading = false;
+    if (again) { again = false; load(true); }
+  }
+}
+
+function render() {
+  const { C, N, S, A, W, E } = D;
+  const cos = C.stocks.filter(s => s.sector === '화장품');
+  const P = C.prelim, g = P.groups.find(x => x.id === '화장품'), ym = +P.ym.slice(5) + '월';
+  /* 추정판 행 */
+  const B = cos.filter(s => s.nc && !s.nc.range).map(s => {
+    const nc = s.nc, cn = (s.cnsq || {})[nc.q], e = E?.rows.find(r => r.c === s.c && r.q === nc.q && r.est) || null, est = e ? e.est : nc.est;
+    return { s, nc, e, est, past: e?.past || nc.past || [], cns: cn ? cn[0] : null, gap: cn ? est / cn[0] - 1 : null };
+  }).sort((a, b) => (b.gap ?? -9) - (a.gap ?? -9));
+  D.B = B;
+  const q = B[0]?.nc.q || C.nowcast?.q, hi = B.filter(b => b.gap > .02), lo = B.filter(b => b.gap < -.02);
+
+  /* 첫 화면 */
+  const top = [...(S?.items || [])].sort((a, b) => (a.ranks.US ?? 999) - (b.ranks.US ?? 999))[0];
+  if (top) {
+    if (!$('#stage img')) $('#stage').insertAdjacentHTML('beforeend', `<img src="${esc(top.img)}?width=900" alt="${esc(top.brand)} ${esc(top.product)}" fetchpriority="high">`);
+    $('#stageCap').innerHTML = `아마존 미국 스킨케어 <b>${top.ranks.US}위</b> · ${esc(top.brand)} ${esc(top.product)}`;
+    const amz = A?.companies?.['278470']?.amazon, tt = A?.companies?.['278470']?.tiktok;
+    $$('#stage .chip').forEach(e => e.remove());
+    const chips = [
+      [`${ym} 화장품 수출`, `${(g.usd / 1e8).toFixed(2)}억$`, pct(g.yoy), 'left:-6%;top:8%'],
+      amz ? ['아마존 미국 점유율 · 에이피알', amz.last.US.toFixed(1) + '%', '순위 가중', 'right:-4%;top:30%'] : null,
+      tt ? ['틱톡샵 판매 지수 · 에이피알', tt.index.at(-1).toFixed(0), '1주 ' + (tt.wow > 0 ? '+' : '') + tt.wow + '%', 'left:0;bottom:16%'] : null,
+    ].filter(Boolean);
+    $('#stage').insertAdjacentHTML('beforeend', chips.map(([t, v, s, pos]) => `<div class="chip" style="${pos}"><span>${t}</span><b>${v}</b><span>${s}</span></div>`).join(''));
+  }
+  $('#say').innerHTML = `${ym} 화장품 수출은 <b>${(g.usd / 1e8).toFixed(2)}억 달러(${pct(g.yoy)})</b>, 미국은 <b>${pct(g.countries[0].yoy)}</b>입니다. 이 흐름을 회사별 공장 수출로 나눠 ${B.length}개사의 ${qKo(q)} 매출을 추정했고, 컨센서스보다 높게 나온 곳은 <b>${hi.length}곳</b>(${hi.slice(0, 3).map(b => esc(b.s.n) + ' ' + pct(b.gap)).join(', ')}), 낮게 나온 곳은 <b>${lo.length}곳</b>입니다. ${E ? (n => n ? `컨센서스가 추정의 80% 범위를 벗어난 곳은 <b>${n}곳</b>입니다.` : '아직은 모두 과거 오차 범위 안의 차이입니다.')(B.filter(b => b.e?.outside).length) : ''}`;
+
+  /* 계산 경로 */
+  const naverN = W ? W.items.filter(i => i.src === 'naver').length : 0, altN = A ? Object.keys(A.companies).filter(c => cos.some(s => s.c === c)).length : 0;
+  $('#n1').innerHTML = `아마존 점유율·틱톡샵 지수 <b>${altN}개사</b>, 네이버 쇼핑 클릭·검색 <b>${naverN}개 브랜드</b>, 기사 하루 <b>${D.N ? D.N.items.filter(i => i.sec.includes('화장품') && i.d >= localIso(Date.now() - 864e5)).length : 0}건</b>`;
+  $('#w1').innerHTML = `<span class="dot" aria-hidden="true"></span>${D.N ? '기사 ' + ago(D.N.built_at) : ''}${W ? ' · 클릭·검색 ' + ago(W.built_at) : ''}${A ? ' · 대체데이터 ' + ago(A.updated_at) : ''}`;
+  $('#n2').innerHTML = `${ym} 수출 잠정 <b>${pct(g.yoy)}</b> · 회사별 수출 확정 <b>${C.nowcast.last_ym.slice(5).replace(/^0/, '')}월</b>까지 · 다음 확정 ${C.nowcast.progress.find(p => !p.done)?.eta || ''}`;
+  $('#w2').textContent = `산업부 잠정 ${P.released} · 관세청 확정 ${C.last_ym}`;
+  $('#n3').innerHTML = `${qKo(q)} 추정 <b>${B.length}개사</b> · 컨센서스보다 높게 <b>${hi.length}</b> · 낮게 <b>${lo.length}</b>`;
+  const bk = C.nowcast.back; $('#w3').textContent = bk ? `지난 ${qKo(bk.q)} 되맞춤 ${bk.n}곳 중 ${bk.hit}곳 적중 · 평균 오차 ${(bk.mae * 100).toFixed(1)}%` : '';
+
+  /* 흐르는 띠 */
+  const tape = [
+    ...g.countries.map(c => [`${ym} 수출 ${c.n}`, pct(c.yoy)]),
+    ...B.slice(0, 4).map(b => [`${b.s.n} 추정 vs 컨센`, pct(b.gap)]),
+    ...cos.filter(s => s.ret1 != null).sort((a, b) => b.ret1 - a.ret1).slice(0, 6).map(s => [`${s.n} 1개월`, pct(s.ret1)]),
+    ...SHARE.map(([n, v, p]) => [`${n} 수입 중 한국산`, v + '%']),
+  ];
+  const t = tape.map(([a, b]) => `<span>${esc(a)}<b class="${/^\+/.test(b) ? 'up' : /^-/.test(b) ? 'dn' : ''}">${b}</b></span>`).join('');
+  $('#tape').innerHTML = `<span class="lab">오늘 움직인 숫자</span>` + t;
+
+  renderBoard(B, q); renderSignals(); renderPick(B);
+  if (S) renderShelf(S, cos); else $('#shelfLede').textContent = '제품 목록(local/shelf.json)이 없습니다.';
+  renderNews(); renderSources();
+  live();
+}
+
+function renderBoard(B, q) {
+  $('#boardH').textContent = `${qKo(q)} 매출: 추정과 컨센서스`;
+  $('#boardSrc').textContent = `회사별 수출 ${D.C.nowcast.last_ym}까지 · 분기 ${B[0]?.nc.months || 0}/3달 반영`;
+  const span = .3, at = v => 50 + Math.max(-span, Math.min(span, v)) / span * 50;
+  $('#brows').innerHTML = !B.length ? '<p class="bnote">추정할 회사가 아직 없습니다.</p>' : B.map(({ s, nc, e, est, past, cns, gap }) => {
+    const gx = Math.max(-span, Math.min(span, gap ?? 0)), w = Math.abs(gx) / span * 50, left = gap >= 0 ? 50 : 50 - w;
+    const rl = cns && e?.lo && e.hi ? [at(e.lo / cns - 1), at(e.hi / cns - 1)] : null;
+    const hits = past.map(p => { const e = p.est / p.act - 1; return `<i class="${Math.abs(e) <= .05 ? 'ok' : 'no'}" title="${p.q} 추정 ${eok(p.est)} · 실제 ${eok(p.act)} (${pct(e)})"></i>`; }).join('');
+    return `<div class="brow" role="row" tabindex="0" data-c="${s.c}">
+      <span class="co" role="cell">${esc(s.n)}<small>${esc(s.stage)} · 시총 ${eok(s.mc)}</small></span>
+      <span class="r num cnsc" role="cell">${cns ? eok(cns) : '—'}</span>
+      <span class="r estc" role="cell"><span class="big">${eok(est)}</span></span>
+      <span class="gap" role="cell" aria-label="${pct(gap)}${rl ? `, 80% 범위 ${pct(e.lo / cns - 1)}에서 ${pct(e.hi / cns - 1)}` : ''}"><span class="axis"></span>${rl ? `<span class="rg" style="left:${rl[0]}%;width:${rl[1] - rl[0]}%"></span>` : ''}<span class="b" style="left:${left}%;width:${w}%;background:${gap >= 0 ? 'var(--up)' : 'var(--dn)'};opacity:.85"></span><span class="t ${gap >= 0 ? 'up' : 'dn'}" style="${gap >= 0 ? `left:calc(${left + w}% + 6px)` : `right:calc(${100 - left}% + 6px)`}">${pct(gap)}</span></span>
+      <span class="why hide-m hide-s" role="cell">${esc(nc.label)}<br>${e ? `${e.parts.map(p => `${p.k} ${Math.round(p.w * 100)}%`).join(' · ')}<br>지난 ${e.n_err}분기 평균 오차 ${(e.mae * 100).toFixed(1)}%` : `상관 ${nc.r.toFixed(2)}`}</span>
+      <span class="hits hide-m hide-s" role="cell" aria-label="지난 ${past.length}분기 중 ${past.filter(p => Math.abs(p.est / p.act - 1) <= .05).length}번 적중">${hits}</span></div>`;
+  }).join('');
+  const ok = B.reduce((a, b) => a + b.past.filter(p => Math.abs(p.est / p.act - 1) <= .05).length, 0), n = B.reduce((a, b) => a + b.past.length, 0);
+  $('#bnoteL').textContent = `지난 4분기를 같은 방법으로 다시 계산: ${n}번 중 ${ok}번 ±5% 안 · 범위는 분기 수출이 다 들어왔을 때의 과거 오차라, 지금처럼 일부만 들어온 때는 더 넓게 봐야 함`;
+  $('#brows').onclick = e => { const r = e.target.closest('.brow'); if (r) { selectCo(r.dataset.c); $('#company').scrollIntoView(); } };
+  $('#brows').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.brow')) { e.preventDefault(); e.target.closest('.brow').click(); } };
+}
+
+function renderSignals() {
+  const { C, A, W, E } = D, cos = C.stocks.filter(s => s.sector === '화장품');
+  const name = c => cos.find(s => s.c === c)?.n || c;
+  const groups = {
+    '미국·유럽': () => {
+      if (!A) return [todo('newsbot 대체데이터', '이 컴퓨터에서만 보는 자료')];
+      const out = [];
+      Object.entries(A.companies).filter(([c]) => cos.some(s => s.c === c)).forEach(([c, v]) => {
+        if (v.amazon?.by_country?.US) { const a = v.amazon.by_country.US, L = a.filter(x => x != null), d30 = L.at(-1) - L.at(-31);
+          out.push(card({ title: `${name(c)} · 아마존 미국 점유율`, meta: `순위 가중 SKU 점유율 · 매일 · ${v.amazon.labels.at(-1)}`, val: L.at(-1).toFixed(1) + '%', chg: isNaN(d30) ? '' : `<span class="${d30 >= 0 ? 'up' : 'dn'}">30일 ${d30 >= 0 ? '+' : ''}${d30.toFixed(1)}%p</span>`, vals: a, badge: ['watch', '관찰 · 이력 3개월'], stat: '매출 검증에 분기 8개 이상 필요 — 12-11부터 매일 쌓는 중' })); }
+        if (v.tiktok?.index) out.push(card({ title: `${name(c)} · 틱톡샵 판매 지수`, meta: `Kalodata GMV 지수(기준 ${v.tiktok.base_from}) · 매일 · ${v.tiktok.labels.at(-1)}`, val: v.tiktok.index.at(-1).toFixed(0), chg: `<span class="${v.tiktok.wow >= 0 ? 'up' : 'dn'}">1주 ${v.tiktok.wow > 0 ? '+' : ''}${v.tiktok.wow}%</span>`, vals: v.tiktok.index, badge: ['watch', '관찰 · 이력 3개월'], stat: '절대 매출이 아니라 지수 — 방향만 봄' }));
+      });
+      (W?.items || []).filter(i => i.src === 'wiki').forEach(i => out.push(card({ title: `${i.key} · 위키백과 조회수`, meta: `영어판 · ${i.code ? name(i.code) : '업종 전체'} · 매일 · ${i.d}`, val: i.avg7.toFixed(0) + '회', chg: '하루 평균', vals: week(i.vals), badge: ['watch', '참고 · 검증 전'], stat: chgs(i) + '<br>하루 수십 회라 작은 일에도 크게 흔들림 — 추정에는 안 넣음' })));
+      out.push(todo('YouTube 브랜드 채널 조회수', 'Data API 키 필요(무료, 하루 10,000 units)'), todo('구글 트렌드 공식 API', '알파 신청 필요 · 지금은 비공식 요청으로 주 1회'));
+      return out;
+    },
+    '국내': () => {
+      const shop = (W?.items || []).filter(i => i.src === 'shop'), mk = shop.find(i => !i.code), nv = (W?.items || []).filter(i => i.src === 'naver');
+      if (!mk) return [todo('네이버 쇼핑 클릭', 'data/beauty_trend.json 없음 — collect_beauty_daily.py')];
+      const out = [card({ title: '화장품/미용 전체 · 네이버쇼핑 클릭', meta: `쇼핑인사이트 · 매일 · ${mk.d}`, val: pct(mk.wow), chg: '1주', vals: week(mk.vals), wide: 'wide full', badge: ['watch', '기준선'],
+        stat: `1년 전보다 ${pct(mk.yoy, 0)} · 네이버쇼핑 안의 클릭이라 올리브영·쿠팡은 안 잡힘 — 시장 크기가 아니라 브랜드끼리 비교하는 기준으로만 씀` })];
+      shop.filter(i => i.code).sort((a, b) => (b.rel ?? -9) - (a.rel ?? -9)).forEach(i => {
+        const n = nv.find(x => x.code === i.code), v = verdict(i.code);
+        out.push(card({ title: i.key, meta: `${name(i.code)} · 네이버쇼핑 클릭 · 매일 · ${i.d}${Math.abs(i.z) >= 2 ? ' · 평소보다 크게 움직임' : ''}`,
+          val: `<span class="${i.rel >= 0 ? 'up' : 'dn'}">${i.rel > 0 ? '+' : ''}${(i.rel * 100).toFixed(1)}%p</span>`, chg: '1주, 화장품 전체 대비', vals: week(i.vals), badge: v.badge,
+          stat: `클릭 ${chgs(i)}${n ? `<br>검색 ${chgs(n)}` : ''}<br>${v.txt}` }));
+      });
+      out.push(todo('올리브영 랭킹', '12-12 접속 시험: 봇 확인 화면으로 자동 접속을 막음', '접속 막힘'));
+      return out;
+    },
+    '일본': () => [
+      card({ title: '일본 수입 화장품 중 한국산', meta: `UN Comtrade HS 3304 · 매달 · ${SHARE[0][3]}`, val: SHARE[0][1] + '%', chg: `<span class="up">1년 전 ${SHARE[0][2]}%</span>`, vals: null, badge: ['watch', '중간 고리'], stat: '공표가 2~3달 늦음 → 일본 재무성 통계로 앞당길 수 있음' }),
+      todo('라쿠텐 화장품 랭킹', '공식 Ranking API · 무료 app id 필요 · 장르 100939'), todo('@cosme 랭킹', '12-12 접속 시험: Cloudflare 가 자동 접속을 막음', '접속 막힘'), todo('Qoo10 재팬 랭킹', '12-12 접속 시험: 이 컴퓨터의 IP 대역을 막음', '접속 막힘'), todo('구글 트렌드 일본', '브랜드 검색 관심도 · 주 1회'), todo('일본 재무성 한국산 화장품 수입', 'e-Stat · 매달 · 공표 약 4주'),
+    ],
+    '수출(월)': () => {
+      const P = C.prelim, g = P.groups.find(x => x.id === '화장품'), hist = [...(g.prev || [])].reverse().concat([{ ym: P.ym, usd: g.usd, yoy: g.yoy }]);
+      return [card({ title: '화장품 수출 잠정치', meta: `${P.source} · 매달 1일 · ${P.released}`, val: (g.usd / 1e8).toFixed(2) + '억$', chg: `<span class="up">${pct(g.yoy)}</span>`, vals: hist.map(h => h.usd), badge: ['ok', '추정의 뼈대'], stat: `최근 ${hist.length}달 · 회사별로는 관세청 시군구 수출로 나눔`, wide: true }),
+        ...g.countries.map(c => card({ title: `${c.n} 수출`, meta: `${P.label}`, val: (c.usd / 1e8).toFixed(2) + '억$', chg: `<span class="${c.yoy >= 0 ? 'up' : 'dn'}">${pct(c.yoy)}</span>`, vals: null, badge: ['watch', '흐름 참고'], stat: '' })),
+        todo('관세청 10일 잠정치', '매달 11·21일 · Beom\'s PQC 에 있음 → 이어 붙이기')];
+    },
+  };
+  $('#stabs').innerHTML = Object.keys(groups).map((k, i) => `<button aria-pressed="${i === 0}" data-g="${k}">${k}</button>`).join('');
+  const draw = k => { $('#sig').innerHTML = groups[k]().join(''); };
+  $('#stabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#stabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); D.tab = b.dataset.g; draw(D.tab); };
+  const cur = groups[D.tab] ? D.tab : '미국·유럽';
+  $$('#stabs button').forEach(x => x.setAttribute('aria-pressed', x.dataset.g === cur)); draw(cur);
+  $('#ruleTxt').textContent = E ? `채택 기준: 과거 분기마다 그 전 자료만으로 매출을 예측해 ① 시험 분기 ${E.rule.n_oos}개 이상 ② 오차가 '직전 성장률 그대로'와 수출 추정보다 ${E.rule.skill * 100}% 이상 작고 ③ 앞뒤 기간 모두 나으며 ④ 우연 검사를 통과해야 합니다. 지금 ${E.n_tested}개 조합을 시험해 채택 ${E.n_ok}개. 분기가 15개 안팎뿐이라 꽤 좋은 지표도 놓칠 수 있어, 떨어졌다고 쓸모없다는 뜻은 아닙니다.` : '';
+  $('#sigSrc').textContent = D.A ? `대체데이터 ${ago(D.A.updated_at)} 갱신` : '';
+}
+const card = o => `<article class="card ${o.wide === true ? 'wide' : o.wide || ''}"><div class="top"><h3>${esc(o.title)}</h3><span class="badge ${o.badge[0]}">${o.badge[1]}</span></div><div class="meta">${esc(o.meta)}</div><div class="val">${o.val}<small>${o.chg || ''}</small></div>${o.stat ? `<div class="stat">${o.stat}</div>` : ''}${o.vals ? spark(o.vals) : ''}</article>`;
+/* 엔진(trend_nowcast.py)의 판정 → 배지와 한 줄 */
+function verdict(code) {
+  const ts = D.E?.rows.find(r => r.c === code)?.tests || [], on = ts.filter(t => t.p != null);
+  if (!ts.length) return { has: false, badge: ['watch', '시험 전'], txt: '' };
+  if (!on.length) return { has: true, badge: ['watch', '검증 분기 부족'], txt: `매출과 견줄 수 있는 분기 ${Math.max(...ts.map(t => t.n_x))}개 — 16개가 차면 시험` };
+  const best = [...on].sort((a, b) => a.mae - b.mae)[0], nm = t => `${t.src === 'shop' ? '클릭' : '검색'}${t.lag ? '(한 분기 앞)' : ''}`;
+  const badge = on.some(t => t.ok) ? ['ok', '채택'] : on.some(t => t.why === '우연일 수 있음') ? ['watch', '유망 · 우연 배제 못 함'] : ['weak', '기준 못 이김'];
+  return { has: true, badge, txt: `매출 예측 오차 ${best.n}분기: 가장 나은 ${nm(best)} ${(best.mae * 100).toFixed(1)}% · 단순 기준 ${(best.naive * 100).toFixed(1)}%` };
+}
+const week = v => v.map((_, i) => i < 6 ? null : v.slice(i - 6, i + 1).reduce((a, b) => a + b, 0) / 7).slice(6);
+const chgs = i => `1주 ${pct(i.wow)} · 1년 ${pct(i.yoy, 0)}`;
+const todo = (t, m, b = '연결 예정') => `<article class="card todo"><div class="top"><h3>${esc(t)}</h3><span class="badge todo">${b}</span></div><div class="meta">${esc(m)}</div></article>`;
+
+function renderPick(B) {
+  $('#pick').innerHTML = B.map(b => `<button aria-pressed="false" data-c="${b.s.c}">${esc(b.s.n)}</button>`).join('');
+  $('#pick').onclick = e => { const b = e.target.closest('button'); if (b) selectCo(b.dataset.c); };
+  selectCo(D.sel && B.some(b => b.s.c === D.sel) ? D.sel : B[0]?.s.c);
+}
+
+function selectCo(code) {
+  const b = D.B.find(x => x.s.c === code); if (!b) return;
+  D.sel = code;
+  $$('#pick button').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === code));
+  $$('#brows .brow').forEach(x => x.classList.toggle('sel', x.dataset.c === code));
+  const { s, nc, e, cns } = b;
+  /* 수출 쪽 추정을 나머지(직전 성장률·채택 지표)와 엔진이 정한 무게로 섞기 */
+  const fin = x => e ? nc.base * Math.exp(e.parts.reduce((a, p, i) => a + p.w * Math.log(i ? 1 + p.g : x / nc.base), 0)) : x;
+  $('#coH').textContent = `${s.n}: 지표에서 매출까지`;
+  $('#coLede').textContent = `${nc.label} 수출을 ${s.n} 매출로 옮깁니다. 섞는 비율을 움직이면 추정이 다시 계산됩니다.`;
+  const hasS = nc.est_season != null;
+  const stepsHtml = w => {
+    const est = hasS ? w * nc.est_exp + (1 - w) * nc.est_season : nc.est_exp, f = fin(est), gap = cns ? f / cns - 1 : null;
+    return `
+    <div class="step"><span class="n">1</span><div class="l"><b>작년 같은 분기 매출</b><span>${qKo(prevQ(nc.q))} 실제(DART)</span></div><div class="o">${eok(nc.base)}</div></div>
+    <div class="step"><span class="n">2</span><div class="l"><b>수출 쪽</b><span>공장 수출 전년비 ${pct(nc.x)} → 매출 성장 = ${nc.a.toFixed(3)} + ${nc.b.toFixed(3)} × (${nc.x.toFixed(3)}) = ${pct(nc.g_exp)}<br>${Math.abs(nc.a) > Math.abs(nc.b * nc.x) ? `성장의 대부분은 수출이 아니라 상수 a(지난 12분기 평균 성장)에서 나옴 · ` : ''}지난 ${nc.n}분기 상관 ${nc.r.toFixed(2)} · 결정계수 ${nc.r2.toFixed(2)} · 분기 ${nc.months}/3달 들어옴</span></div><div class="o">${eok(nc.est_exp)}<small>${pct(nc.g_exp)}</small></div></div>
+    <div class="step"><span class="n">3</span><div class="l"><b>계절 쪽</b><span>${hasS ? `최근 4분기 매출 성장률 ${pct(nc.g_season)}를 작년 같은 분기에 적용` : '수출 상관이 0.6 이상이라 쓰지 않음'}</span></div><div class="o">${hasS ? eok(nc.est_season) : '—'}<small>${hasS ? pct(nc.g_season) : ''}</small></div></div>
+    <div class="step"><span class="n">4</span><div class="l"><b>수출 추정 — 수출 쪽 비중 <span id="wv">${Math.round(w * 100)}%</span></b><span>${nc.w >= 1 ? '상관 0.6 이상이라 수출 쪽만 씀' : `기본값 ${Math.round(nc.w * 100)}% = (상관 ${nc.r.toFixed(2)} − 0.3) ÷ 0.3`}</span>${hasS ? `<div class="wctl"><input id="wIn" type="range" min="0" max="100" value="${Math.round(w * 100)}" aria-label="수출 쪽 비중"><div class="wl"><span>계절만</span><span>수출만</span></div></div>` : ''}</div><div class="o" id="estO">${eok(est)}<small>${pct(est / nc.base - 1)}</small></div></div>
+    ${e ? `<div class="step"><span class="n">5</span><div class="l"><b>직전 성장률과 섞기</b><span>${e.parts.map(p => `${p.k} ${pct(p.g)} × ${Math.round(p.w * 100)}%`).join(' + ')}<br>무게는 과거 오차가 작은 쪽에 더${e.site_vs_naive ? ` · 지난 ${e.site_vs_naive.n}분기 오차: 수출만 ${(e.site_vs_naive.site * 100).toFixed(1)}%, 직전만 ${(e.site_vs_naive.naive * 100).toFixed(1)}%, 섞으면 ${(e.site_vs_naive.mix * 100).toFixed(1)}%` : ''}</span></div><div class="o" id="finO">${eok(f)}<small>${pct(f / nc.base - 1)}</small></div></div>` : ''}
+    <div class="step res"><span class="n">${e ? 6 : 5}</span><div class="l"><b>컨센서스와 비교</b><span>${cns ? `컨센서스 ${eok(cns)} (증권사 평균)` : '컨센서스 없음'}${e?.lo ? `<br>기본값의 80% 범위 ${eok(e.lo)}~${eok(e.hi)}${cns ? e.outside ? ' — 컨센서스가 범위 밖' : ' — 컨센서스가 범위 안' : ''}` : ''}</span></div><div class="o ${gap >= 0 ? 'up' : 'dn'}" id="gapO">${pct(gap)}</div></div>`;
+  };
+  const drawSteps = w => { $('#steps').innerHTML = stepsHtml(w); $('#wIn')?.addEventListener('input', e => { const v = e.target.value / 100; const est = v * nc.est_exp + (1 - v) * nc.est_season, f = fin(est), gap = cns ? f / cns - 1 : null; if ($('#finO')) $('#finO').innerHTML = `${eok(f)}<small>${pct(f / nc.base - 1)}</small>`;
+    $('#wv').textContent = Math.round(v * 100) + '%'; $('#estO').innerHTML = `${eok(est)}<small>${pct(est / nc.base - 1)}</small>`; const g = $('#gapO'); g.textContent = pct(gap); g.className = 'o ' + (gap >= 0 ? 'up' : 'dn'); drawChart(b, f); }); };
+  drawSteps(nc.w);
+  drawChart(b, b.est);
+  const v = verdict(code), alt = D.A?.companies?.[code];
+  $('#trend').innerHTML = [
+    v.has ? `<b>네이버쇼핑 클릭·검색</b>: ${v.badge[1]} — ${v.txt}` : '<b>트렌드 지표</b>: 이 회사에 붙은 일간 지표가 아직 없음',
+    alt ? `<b>아마존·틱톡샵</b>: 이력 3개월이라 시험 전 — 쌓이는 대로 같은 시험` : '',
+  ].filter(Boolean).join('<br>');
+}
+const prevQ = q => { const y = +q.slice(0, 4), n = +q.slice(-1); return `${y - 1}Q${n}`; };
+
+function drawChart(b, est) {
+  const { s, nc, cns } = b, rq = s.rq || {}, qs = Object.keys(rq).sort().slice(-8), past = Object.fromEntries(b.past.map(p => [p.q, p.est]));
+  const all = [...qs.map(q => rq[q]), est, cns || 0, ...Object.values(past)], max = Math.max(...all) * 1.12;
+  const W = 560, H = 300, L = 8, R = 8, T = 16, Bm = 40, n = qs.length + 1, bw = (W - L - R) / n, y = v => T + (H - T - Bm) * (1 - v / max);
+  let svg = `<line x1="${L}" x2="${W - R}" y1="${H - Bm}" y2="${H - Bm}" stroke="var(--line)"/>`;
+  qs.forEach((q, i) => { const x = L + i * bw + bw * .18, w = bw * .64;
+    svg += `<rect class="bar" x="${x}" y="${y(rq[q])}" width="${w}" height="${H - Bm - y(rq[q])}" rx="6" fill="#D9CFC8"><title>${q} ${eok(rq[q])}</title></rect>`;
+    if (past[q]) svg += `<circle cx="${x + w / 2}" cy="${y(past[q])}" r="5" fill="#fff" stroke="var(--rose)" stroke-width="2"><title>${q} 그때 추정 ${eok(past[q])}</title></circle>`;
+    svg += `<text x="${x + w / 2}" y="${H - Bm + 20}" text-anchor="middle" font-size="12" fill="var(--mute)">${q.slice(2, 4)}.${q.slice(-1)}Q</text>`; });
+  const x = L + qs.length * bw + bw * .18, w = bw * .64;
+  svg += `<rect x="${x}" y="${y(est)}" width="${w}" height="${H - Bm - y(est)}" rx="6" fill="var(--rose)"><title>${nc.q} 추정 ${eok(est)}</title></rect>`;
+  svg += `<text x="${x + w / 2}" y="${Math.min(y(est), cns ? y(cns) : 1e9) - 8}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--rose)">${eok(est)}</text>`;
+  if (cns) svg += `<line x1="${x - 6}" x2="${x + w + 6}" y1="${y(cns)}" y2="${y(cns)}" stroke="var(--ink)" stroke-width="2.5"/><title>컨센서스 ${eok(cns)}</title>`;
+  svg += `<text x="${x + w / 2}" y="${H - Bm + 20}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--rose)">${nc.q.slice(2, 4)}.${nc.q.slice(-1)}Q 추정</text>`;
+  $('#chart').innerHTML = svg;
+  $('#chart').setAttribute('aria-label', `${s.n} 분기 매출 ${qs.length}개와 ${nc.q} 추정 ${eok(est)}, 컨센서스 ${cns ? eok(cns) : '없음'}`);
+  $('#chH').textContent = `${s.n} 분기 매출과 추정`;
+}
+
+function renderShelf(S, cos) {
+  const M = S.meta;
+  $('#shelfH').textContent = `아마존 미국 스킨케어 Top100에 한국 제품 ${M.us_n}개`;
+  $('#shelfLede').textContent = `팔리는 제품이 어느 상장사 것인지 이어 둡니다. 나라를 바꾸면 그 나라 순위로 다시 줄 세웁니다. 순위는 ${M.source} (${M.asof}).`;
+  $('#shelfSrc').textContent = '제품 사진: 각 브랜드 공식몰';
+  $('#ctabs').innerHTML = M.countries.map((c, i) => `<button aria-pressed="${i === 0}" data-c="${c}">${CC[c] || c}</button>`).join('');
+  const draw = cc => {
+    const L = [...S.items].sort((a, b) => (a.ranks[cc] ?? 999) - (b.ranks[cc] ?? 999));
+    $('#rail').innerHTML = L.map(x => { const co = cos.find(c => c.c === x.code), r = x.ranks[cc];
+      return `<article class="pc"><div class="ph" style="background:${BTINT[x.brand] || 'var(--cream)'}"><span class="rk">${r ?? '—'}<small>${r ? '위' : '순위 밖'}</small></span><img src="${esc(x.img)}?width=600" alt="${esc(x.brand)} ${esc(x.product)}" loading="lazy" decoding="async"></div>
+        <div class="bd"><div class="br">${esc(x.brand)}</div><div class="pn">${esc(x.product)}</div><div class="cm">${co ? `${esc(co.n)} · 시총 ${eok(co.mc)}${co.nc ? ` · <a href="#company" data-c="${co.c}">추정 보기</a>` : ''}` : esc(x.company || '')}</div></div></article>`; }).join('');
+  };
+  $('#ctabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#ctabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.c); };
+  $('#rail').onclick = e => { const a = e.target.closest('a[data-c]'); if (a) selectCo(a.dataset.c); };
+  draw(M.countries[0]);
+}
+
+function renderNews() {
+  const N = D.N; if (!N) return;
+  const cut = localIso(Date.now() - 7 * 864e5), keys = new Set();
+  const items = N.items.filter(i => i.sec.includes('화장품') && i.d >= cut).filter(i => { const k = i.t.slice(0, 18); if (keys.has(k)) return false; keys.add(k); return true; });
+  const isNew = i => seen && i.d > seen;
+  const li = i => `<li class="${isNew(i) ? 'new' : ''}"><time datetime="${i.d}">${i.d.slice(5, 10).replace('-', '.')} ${i.d.slice(11, 16)}</time><div><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.t)}</a>${i.cs.length ? `<span class="tag">${esc(N.names[i.cs[0]] || i.cs[0])}</span>` : ''}</div></li>`;
+  const draw = f => { const L = f === 'all' ? items : f === 'new' ? items.filter(isNew) : items.filter(i => i.cs.length); $('#newsList').innerHTML = L.length ? L.slice(0, 24).map(li).join('') : `<li><span></span><span style="color:var(--mute)">${items.length ? (f === 'new' ? '지난 방문 뒤 새로 들어온 기사가 없습니다.' : '이 조건에 맞는 기사가 없습니다.') : '기사 자료가 아직 없습니다.'}</span></li>`; };
+  $('#ntabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#ntabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); };
+  draw($('#ntabs [aria-pressed=true]').dataset.f);
+  $('#newsLede').textContent = `최근 7일 화장품 기사 ${items.length}건${seen ? `, 지난번(${seen.replace('T', ' ')}) 뒤 새로 ${items.filter(isNew).length}건` : ''}. 같은 제목 앞부분은 하나만 남겼습니다.`;
+  $('#newsSrc').textContent = `네이버 뉴스 검색 · ${ago(N.built_at)} 갱신`;
+}
+
+function renderSources() {
+  const P = D.C.prelim;
+  $('#srcList').innerHTML = [
+    `수출 잠정치: ${esc(P.source)} — <a href="${esc(P.url)}" target="_blank" rel="noopener">원문</a>`,
+    '회사별 수출: 관세청 시군구·HS 수출입 (확정, 매달 중순)', '분기 매출: DART 정기보고서 · 컨센서스: FnGuide 평균',
+    '아마존 점유율·틱톡샵 지수: newsbot 대체데이터(이 컴퓨터 전용)', '네이버 검색·쇼핑 클릭: 데이터랩 검색어 트렌드·쇼핑인사이트 공식 API(일간, 7일 평균)', '위키백과 조회수: Wikimedia pageviews API(영어판)',
+    `아마존 Top100: ${esc(D.S?.meta?.source || 'NH투자증권')}`, '수입국 점유: UN Comtrade HS 3304', '기사: 네이버 뉴스 검색',
+  ].map(x => `<li>${x}</li>`).join('');
+}
+
+/* 실시간: 10분마다 다시 받고, 1분마다 '몇 분 전'을 고침 */
+function live() {
+  if (!D.C) return;
+  const stamp = [D.N?.built_at, D.A?.updated_at, D.W?.built_at, D.C.built_at].filter(Boolean).sort().at(-1);
+  $('#liveTxt').innerHTML = `<span class="lt">갱신 </span>${ago(stamp)}`;
+  if (health.state === 'ok') health.ok(D.C.built_at);     // 켜 둔 채 시간이 지나면 '오래됨'으로
+}
+setInterval(live, 6e4);
+setInterval(() => load(), 10 * 6e4);
+
+function motion() {
+  const nav = $$('.mast nav a'), io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) nav.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+  nav.forEach(a => { const el = document.getElementById(a.getAttribute('href').slice(1)); if (el) io.observe(el); });
+  if (!window.gsap || RM) return;
+  gsap.registerPlugin(ScrollTrigger);
+  /* 한 번의 순간: 제품이 흐림에서 또렷해지며 떠오르고, 수치 칩이 차례로 붙는다 */
+  gsap.from('#stage .disc', { scale: .96, duration: 1.2, ease: 'expo.out' });
+  gsap.from('#stage .chip', { y: 12, duration: .9, ease: 'expo.out', stagger: .12, delay: .2 });
+  gsap.to('#stage .disc, #stage img', { y: -10, duration: 3.6, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 1.4 });
+  const below = sel => $$(sel).filter(e => e.getBoundingClientRect().top > innerHeight);
+  ScrollTrigger.batch(below('#brows .gap .b'), { start: 'top 92%', once: true, onEnter: b => gsap.from(b, { width: 0, duration: 1, ease: 'expo.out', stagger: .05 }) });
+  ScrollTrigger.batch(below('.sp path'), { start: 'top 95%', once: true, onEnter: b => gsap.from(b, { opacity: .2, duration: .9, ease: 'expo.out' }) });
+}
+
+load().then(() => { motion(); if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); });
+</script>
+</body>
+</html>

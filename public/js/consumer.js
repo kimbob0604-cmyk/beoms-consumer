@@ -18,14 +18,14 @@
     scan: ['자동 탐색 후보', '이 종목의 분기 매출과 같이 움직인 수출 지역을 자동으로 찾은 것 — 같은 업황이라 우연히 맞았을 수 있다'] };
   const HEAT = [['US', '미국'], ['CN', '중국'], ['JP', '일본'], ['HK', '홍콩'], ['VN', '베트남'], ['TW', '대만'], ['RU', '러시아'], ['AE', 'UAE'], ['EU', 'EU 6국']];
   const SHOWS = [['all', '전체'], ['ok', '수출 연동 ✓', '회사 수출로 확인된 지역 흐름이 있는 종목'], ['flow', '지역 흐름 있는 종목', '대표 흐름이 회사 지역 흐름인 종목'], ['prev', '프리뷰 있는 종목'], ['gap', '수출↑ 시총↓', '회사 지역 흐름(매출의 10% 이상)의 3개월 전년비가 +15% 이상인데 시총은 3개월 -10% 이하'], ['notes', '컨콜·탐방 있는 종목']];
-  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US' };
+  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', nt: '' };
   const $ = id => document.getElementById(id);
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
   // 범스보드 — 탐방 노트 링크. 배포본(github.io)은 범스보드 공개 사이트, 이 컴퓨터에서는 로컬 서버
   const DASH = location.hostname.endsWith('github.io') ? '../beoms-dashboard' : 'http://127.0.0.1:8765';
-  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('news') && renderNews()) : render()));
+  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews(), renderChips()) : render()));
   const st = pg.state;
-  let data = null, calls = null, trends = null, alt = null, news = null, amz = null;
+  let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null;
 
   // ---------- 포맷 ----------
   const usd = v => (v == null ? '–' : Math.abs(v) >= 1e8 ? `${(v / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억$` : `${Math.round(v / 1e4).toLocaleString('ko-KR')}만$`);
@@ -50,8 +50,25 @@
     if (xs.length < 2) return `<svg class="cs-spark" width="${w}" height="${h}"></svg>`;
     const lo = Math.min(...xs.map(p => p[1])), hi = Math.max(...xs.map(p => p[1]));
     const X = i => 1 + i / (v.length - 1) * (w - 2), Y = y => h - 2 - (hi > lo ? (y - lo) / (hi - lo) : 0.5) * (h - 4);
-    return `<svg class="cs-spark ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${xs.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/></svg>`;
+    return `<svg aria-hidden="true" class="cs-spark ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${xs.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/></svg>`;
   }
+
+  // ---------- 고른 조건(chip) · 빈 칸 ----------
+  const CLEAR = { sector: 'all', q: '', show: 'all', mk: 'all', nw: 'all', nt: '' };
+  const CHIPS = [['sector', null, '분야', () => st.sector], ['q', null, '검색', () => st.q.trim()], ['show', 'table', '보기', () => SHOWS.find(x => x[0] === st.show)?.[1]],
+    ['mk', 'mom', '분류', () => data.mom?.classes.find(c => c[0] === st.mk)?.[1]], ['nw', 'news', '뉴스', () => ({ stock: '종목', kw: '키워드' })[st.nw]], ['nt', 'nodes', '노드', () => st.nt]];
+  function renderChips() {
+    const el = $('fchips');
+    if (!el) return;
+    const on = CHIPS.filter(([k, part, , text]) => st[k] !== DEFAULTS[k] && (!part || has(part)) && text());
+    el.hidden = !on.length;
+    el.innerHTML = on.length ? `<span class="muted small">고른 조건</span>${on.map(([k, , label, text]) =>
+      `<button type="button" class="cs-sel" data-k="${k}" data-v="${DEFAULTS[k]}" aria-label="${label} ${U.esc(text())} 조건 빼기">${label} <b>${U.esc(text())}</b><i aria-hidden="true">×</i></button>`).join('')}
+      <button type="button" class="linkish" data-clear>초기화</button>` : '';
+  }
+  // 조건에 걸린 것이 없음(초기화 버튼)과 자료 자체가 없음을 나눠 말한다
+  const emptyNote = (total, what) => (total ? `조건에 맞는 ${what} 없음 <button type="button" class="linkish" data-clear>필터 초기화</button>` : `${what} 자료 없음`);
+  const emptyRow = (cols, total, what) => `<tr><td colspan="${cols}" class="muted empty">${emptyNote(total, what)}</td></tr>`;
 
   // ---------- 필터 ----------
   function renderFilters() {
@@ -60,7 +77,8 @@
       ${pg.seg('sector', [['all', '전체'], ...sectors.map(s => [s, s])])}
       ${has('table') || has('news') ? `<input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">` : ''}
       <span class="muted small">수출 통계 ${ymLabel(data.last_ym)}월까지 · 시군구 ${data.sgg_from ? `${ymLabel(data.sgg_from)}~${ymLabel(data.sgg_to)}` : '없음'} · 환율 ${data.fx_last.toLocaleString('ko-KR')}원</span>
-    </div>`;
+    </div><div class="frow cs-chips" id="fchips" hidden></div>`;
+    renderChips();
   }
 
   // ---------- 요점 ----------
@@ -104,7 +122,7 @@
   // export_watch.py 가 만든 표. 같은 내용이 확정치가 들어온 날 텔레그램으로 간다
   function bars(v, w = 104, h = 24) {
     const xs = v.map(x => (x == null ? 0 : x)), hi = Math.max(...xs, 1), bw = w / xs.length;
-    return `<svg class="cs-bars" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${xs.map((x, i) =>
+    return `<svg aria-hidden="true" class="cs-bars" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${xs.map((x, i) =>
       `<rect x="${(i * bw + 0.5).toFixed(1)}" y="${(h - x / hi * h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${(x / hi * h).toFixed(1)}"${i === xs.length - 1 ? ' class="last"' : ''}/>`).join('')}</svg>`;
   }
   function renderWatch() {
@@ -152,7 +170,7 @@
     $('news').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>섹터 데일리 뉴스 <small class="muted">관심 종목·섹터 키워드가 제목에 든 기사 · 네이버 뉴스 검색 · 최근 ${news.days}일 · ${U.timeLabel(news.built_at)} 수집</small></h3></summary>
       <div class="col-head">${pg.seg('nd', days.map(d => [d, `${dl(d)} ${news.items.filter(x => x.d.startsWith(d) && ok(x)).length}`]))} ${pg.seg('nw', [['all', '전체'], ['stock', '종목'], ['kw', '키워드']])}</div>
       <ul class="news-list">${list.slice(0, 120).map(x => `<li><span class="muted small">${x.d.slice(11, 16)}</span> <a href="${U.esc(x.link)}" target="_blank" rel="noopener">${U.esc(x.t)}</a> <span class="muted small">${U.esc(x.src)}</span>
-        ${x.cs.map(chip).join(' ')} ${x.ks.map(k => `<span class="news-k">${U.esc(k)}</span>`).join(' ')}</li>`).join('') || '<li class="muted">해당 없음</li>'}</ul>
+        ${x.cs.map(chip).join(' ')} ${x.ks.map(k => `<span class="news-k">${U.esc(k)}</span>`).join(' ')}</li>`).join('') || `<li class="muted">${emptyNote(news.items.length, '기사')}</li>`}</ul>
       <p class="muted small">제목과 링크만 싣습니다. 위 검색창(종목명·코드)과 분야 필터가 여기에도 걸립니다.</p></details>`;
   }
 
@@ -173,7 +191,7 @@
       <div class="tbl-wrap"><table class="tbl" data-nosort><thead><tr><th>종목</th><th>분류</th><th class="num">시총</th><th class="num">추정 1주</th><th class="num">추정 1개월</th><th class="num">주가 1주</th><th class="num">주가 1개월</th><th class="num">RSI</th><th class="num" title="외국인 / 기관 순매수 (억원)">수급 5일 (외/기)</th><th class="num">수급 20일 (외/기)</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${data.stocks.find(x => x.c === r.c) ? pick(r.c, r.n) : Stock.link({ c: r.c, n: r.n })}</td><td>${tag(r.k)}</td><td class="num">${r.mc ? U.eok(r.mc) : '–'}</td>
         <td class="num">${pctB(r.ew1, 1)}</td><td class="num">${pctB(r.em1, 1)}${r.fy ? ` <small class="muted">${String(r.fy).slice(2)}F</small>` : ''}</td><td class="num">${pctB(r.r1w, 1)}</td><td class="num">${pctB(r.r1m, 1)}</td><td class="num">${rsi(r.rsi)}</td>
-        <td class="num small">${fo(r.f5, r.o5)}</td><td class="num small">${fo(r.f20, r.o20)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted empty">해당 없음</td></tr>'}</tbody></table></div>
+        <td class="num small">${fo(r.f5, r.o5)}</td><td class="num small">${fo(r.f20, r.o20)}</td></tr>`).join('') || emptyRow(10, m.rows.length, '종목')}</tbody></table></div>
       <p class="muted small">동행 상향 = 추정↑·주가↑, 추정 선행 = 추정↑인데 주가↓(아직 안 따라옴), 추정 하향 = 추정↓인데 주가↑(버팀), 동행 하향 = 추정↓·주가↓. RSI 30 이하 파랑, 70 이상 빨강. 수급은 수량 × 종가 어림.</p></details>`;
   }
 
@@ -185,7 +203,7 @@
     const line = (v, cls) => `<polyline class="${cls}" points="${v.map((x, i) => (x == null ? '' : `${X(i).toFixed(1)},${Y(x).toFixed(1)}`)).filter(Boolean).join(' ')}"/>`;
     const ticks = ms.map((m, i) => (m.endsWith('-01') ? `<text x="${X(i).toFixed(1)}" y="${H - 4}" text-anchor="middle">${m.slice(0, 4)}</text><line class="eu-grid" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="8" y2="${H - 18}"/>` : '')).join('');
     const ylab = [0.5, 1].map(f => `<text x="2" y="${(Y(hi * f) + 4).toFixed(1)}">${e.cur || '€'}${Math.round(hi * f / 1e6)}M</text>`).join('');
-    return `<svg class="eu-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${ticks}${ylab}${line(cn, 'cn')}${line(kr, 'kr')}</svg>`;
+    return `<svg class="eu-chart" role="img" aria-label="월별 수입액 선 그래프 — 한국과 중국. 최근 값은 옆 숫자와 표에 있음" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${ticks}${ylab}${line(cn, 'cn')}${line(kr, 'kr')}</svg>`;
   }
   function renderEU() {
     const us = st.im === 'us' && data.us, e = us ? data.us : data.eu;
@@ -245,7 +263,7 @@
     $('tour').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>방한 외래관광객 <small class="muted">한국관광공사 외래객 입국(KOSIS) · ${ymLabel(last)}월까지 · 화장품 면세·로드숍, 피부과·성형외과 의료관광의 수요</small></h3></summary>
       <dl class="eu-kpi tour-kpi"><dt>${+mm}월</dt><dd><b>${man(cur)}</b>명 <span class="muted">전년비</span> ${pctB(r(cur, py), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(cur, p19), 1)}</dd>
         <dt>${y0}년 누계</dt><dd>${man(ytd(t.total, y0))}명 <span class="muted">(1~${+mm}월) 전년비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, y1)), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, '2019')), 1)}</dd></dl>
-      <svg class="eu-chart cs-bars tour-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><text x="0" y="12">${man(hi)}</text>${bars}</svg>
+      <svg class="eu-chart cs-bars tour-chart" role="img" aria-label="월별 입국자 막대 그래프. 최근 값은 위 숫자와 아래 표에 있음" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><text x="0" y="12">${man(hi)}</text>${bars}</svg>
       <div class="tbl-wrap"><table class="tbl" data-nosort><thead><tr><th>국적</th><th class="num">${+mm}월</th><th class="num">전년비</th><th class="num">2019년 대비</th><th class="num">비중</th><th class="num">누계</th><th class="num">누계 전년비</th><th class="nosort">24개월</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="muted small">막대 = 월 입국자, 가로 선 = 2019년 같은 달. ${t.total_src === 'sum' ? '전체는 국적 줄의 합(대륙 소계 제외)입니다. ' : ''}매 수집마다 최근 13개월을 다시 받아 정정을 반영합니다.</p></details>`;
   }
@@ -287,7 +305,7 @@
     const P = 26, X = i => P + i / Math.max(labels.length - 1, 1) * (W - P - 8), Y = v => H - 18 - v / hi * (H - 28);
     const yr = labels.map((d, i) => (i && d.slice(0, 4) !== labels[i - 1].slice(0, 4) ? `<line class="eu-grid" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="6" y2="${H - 18}"/><text x="${X(i).toFixed(1)}" y="${H - 4}" text-anchor="middle">${d.slice(0, 4)}</text>` : '')).join('');
     const ln = (x, k) => `<polyline style="stroke:${PAL[k % PAL.length]}" points="${x.v.map((v, i) => (v == null ? '' : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean).join(' ')}"><title>${U.esc(x.kw)}</title></polyline>`;
-    return `<svg class="eu-chart tr-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${yr}<text x="2" y="12">${fmt(hi)}</text>${series.map(ln).join('')}</svg>`;
+    return `<svg class="eu-chart tr-chart" role="img" aria-label="검색 관심도 주간 선 그래프 — ${U.esc(series.map(x => x.kw).join(', '))}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${yr}<text x="2" y="12">${fmt(hi)}</text>${series.map(ln).join('')}</svg>`;
   }
   function renderTrends() {
     if (!trends?.groups?.length || (st.sector !== 'all' && st.sector !== '화장품' && st.sector !== '미용 의료·의료기기')) { $('trends').innerHTML = ''; return; }
@@ -531,7 +549,8 @@
   // 범위(전년 대비 −70% 미만·+100% 초과)를 벗어나면 숫자를 숨긴다. 추정은 db/nowcast.db 에 달마다 남겨 상향·하향과 적중을 본다.
   const NC_BINS = [[-Infinity, -0.2, '−20% 이하'], [-0.2, -0.1, '−20~−10%'], [-0.1, 0, '−10~0%'], [0, 0.1, '0~10%'], [0.1, 0.2, '10~20%'], [0.2, 0.5, '20~50%'], [0.5, Infinity, '+50% 이상']];
   const qLabel = q => `${q.slice(2, 4)}년 ${q[5]}분기`;
-  const ncHow = n => (n.w >= 1 ? '<span class="pill" title="회사 수출로 확인된 흐름 — 수출만으로 계산">수출</span>'
+  const ncHow = n => (n.mix ? `<span class="pill" title="직전 분기 매출 전년비(${U.pct(n.g_prev, 1)})와 섞음 — 과거 ${n.mix.n}개 분기 평균 오차: 수출 추정 ${(n.mix.mae_flow * 100).toFixed(1)}%, 직전 ${(n.mix.mae_prev * 100).toFixed(1)}%, 섞으면 ${(n.mix.mae * 100).toFixed(1)}%">수출 추정 ${Math.round(n.mix_w * 100)}% · 직전 ${Math.round((1 - n.mix_w) * 100)}%</span>`
+    : n.w >= 1 ? '<span class="pill" title="회사 수출로 확인된 흐름 — 수출만으로 계산">수출</span>'
     : `<span class="pill" title="매출 상관 ${n.r.toFixed(2)} — 수출 쪽 ${Math.round(n.w * 100)}%, 계절(작년 같은 분기 × 최근 4분기 추세) ${Math.round((1 - n.w) * 100)}%">수출 ${Math.round(n.w * 100)}% · 계절 ${Math.round((1 - n.w) * 100)}%</span>`);
   function renderNowcast() {
     const b = data.nowcast;
@@ -568,7 +587,7 @@
             : `<span class="muted">상향·하향: ${nextM ? `${+nextM.ym.slice(5)}월 치(${nextM.eta})가 들어오면 이번 기록과 비교합니다` : '다음 기록과 비교합니다'}.</span>`}</div>
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl cs-tbl cs-nc-tbl"><thead><tr><th>종목</th><th>분야</th><th title="수출 쪽과 계절 쪽 가중치">방식</th>
+      <div class="tbl-wrap"><table class="tbl cs-tbl cs-nc-tbl"><thead><tr><th>종목</th><th>분야</th><th title="화장품 = 수출 추정과 직전 분기 전년비의 무게, 그 밖 = 수출 쪽과 계절 쪽의 무게">방식</th>
         <th class="num">작년 ${b.q.slice(5)} 매출</th><th class="num">${b.q.slice(5)} 추정</th><th class="num">전년비</th>
         <th class="num" title="추정 매출 × 최근 4분기 영업이익률">추정 영업이익</th><th class="num" title="시총 ÷ (추정 영업이익 × 4)">연환산 POR</th>
         <th class="num" title="같은 분기를 지난달 수출로 추정했던 값 대비">지난 기록 대비</th><th title="그 분기 전 자료로 다시 계산한 추정 전년비 → 실제 전년비">지난 분기 되맞춤</th></tr></thead>
@@ -589,6 +608,8 @@
         <p>② 계절 쪽 = 작년 같은 분기 매출 × (1 + 최근 4분기 매출 전년비) — 수출을 보지 않는 기준선.</p>
         <p>③ 추정 = w × ① + (1 − w) × ②. 매출 상관 ${data.r_ok} 이상·${data.min_nq}분기 이상·수출 ÷ 매출 ${data.cover_min * 100}~${data.cover_max * 100}% 인 흐름(회사 수출로 확인)은 w = 1,
           상관이 ${b.r_low}~${data.r_ok} 이면 w = (상관 − ${b.r_low}) ÷ ${(data.r_ok - b.r_low).toFixed(1)} — 수출과 덜 같이 움직일수록 계절 쪽을 더 믿습니다. 상관 ${b.r_low} 이하·수출이 너무 작거나 큰 종목은 판에 넣지 않습니다.</p>
+        ${b.mix ? `<p>③-2 화장품은 ③ 의 추정과 '직전 분기 매출 전년비가 이어진다'는 단순 추정을 한 번 더 섞습니다. 무게는 회사마다 과거 오차가 작은 쪽에 더 줍니다.
+          ${b.mix.cos}곳 ${b.mix.n}개 분기를 그 전 실적으로 다시 계산한 평균 오차는 ③ 만 ${(b.mix.mae_flow * 100).toFixed(1)}%, 직전 전년비만 ${(b.mix.mae_prev * 100).toFixed(1)}%, 섞으면 <b>${(b.mix.mae * 100).toFixed(1)}%</b> 입니다(분기 수출이 다 들어왔을 때 기준이라 덜 찬 분기는 오차가 더 큽니다). 식음료·의료기기는 섞으면 오차가 커져 ③ 그대로 씁니다.</p>` : ''}
         <p>④ 작년 같은 분기 대비 ${b.lo * 100}% 미만이거나 +${b.hi * 100}% 넘으면 숫자를 숨기고 순위·합계에서 뺍니다. ⑤ 그 분기 실적이 공시되면 추정 대신 실제로 바뀌고 다음 분기로 넘어갑니다.</p>
         <p>추정 영업이익 = 추정 매출 × 최근 4분기 영업이익률, 연환산 POR = 시총 ÷ (추정 영업이익 × 4). 추정은 반영한 마지막 수출 달마다 기록해 다음 달 상향·하향(±${b.rev_min * 100}% 넘게)과 공시 뒤 적중(늘지·줄지 방향, 오차 중앙값)을 봅니다.</p>
         <p class="muted">수출은 품목·지역(시군구) 통계라 회사 직접 수출이 아닙니다. 해외 생산·내수·가격 변화는 반영되지 않습니다. 어림값이며 매매 권유가 아닙니다.</p>
@@ -620,7 +641,7 @@
           <td class="num" data-v="${f?.cover ?? ''}">${f?.cover != null && f.kind === 'sigungu' ? `${(f.cover * 100).toFixed(0)}%` : '<span class="muted">–</span>'}</td>
           <td>${verdictHtml(s.preview)}</td>
           <td class="num" data-v="${(s.calls?.n || 0) + (s.visits?.n || 0)}">${s.calls?.n ? `컨콜 ${s.calls.n}` : ''}${s.calls?.n && s.visits?.n ? ' · ' : ''}${s.visits?.n ? `탐방 ${s.visits.n}` : ''}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
+      }).join('') || emptyRow(13, data.stocks.length, '종목')}</tbody></table></div>`;
   }
 
   // ---------- 예측 계산식 (프록시·가정을 바꾸면 다시 계산) ----------
@@ -800,15 +821,16 @@
         <button class="linkish" data-s="">닫기 ✕</button></div>
       ${s.fit ? `<p class="cs-memo">${fitTag(s)} ${U.esc(s.fit.why)}${s.fit.k === 'ok' ? '' : s.fit.k === 'none' ? '' : ' — 수출 숫자는 이 회사 매출을 설명하지 못하니 업황 참고로만 보세요.'}</p>` : ''}
       ${s.memo ? `<p class="cs-memo">${U.esc(s.memo)}</p>` : ''}
+      ${s.fin_note ? `<p class="cs-memo"><span class="pill">매출·영업이익</span> ${U.esc(s.fin_note)}</p>` : ''}
       <div class="cs-two">
         <div>${U.porTable(s.mc, s) || '<p class="muted small">영업이익 컨센서스가 없어 POR 을 계산하지 못합니다.</p>'}
           ${p ? `<div class="cs-prev"><b>수출로 본 ${p.q} 매출 추정 ${U.eok(p.est)}</b>${p.cns ? ` · 컨센서스 ${U.eok(p.cns)} 대비 ${pctB(p.diff)} ${p.verdict ? `<i class="cs-v ${p.verdict.replace(' ', '')}">${p.verdict}</i>` : ''}` : ' · 분기 컨센서스 없음'}
             <small class="muted">전년 같은 분기 매출 × (수출 전년비로 본 매출 전년비). 지난 ${p.n}개 분기로 맞춤(R² ${p.r2.toFixed(2)})${p.mae != null ? `, 지난 분기 평균 오차 ${(p.mae * 100).toFixed(0)}%` : ''}.
-              ${p.cns && !p.verdict ? `오차가 ${data.mae_ok * 100}% 를 넘어 BEAT·MISS 판정은 내지 않습니다. ` : ''}어림값이며 매매 권유가 아닙니다.</small></div>` : ''}
-          ${s.next ? `<div class="cs-prev"><b>진행 중인 ${s.next.q} — ${s.next.months}개월 수출로 어림한 매출 ${U.eok(s.next.est)}</b>${s.next.cns ? ` · 컨센서스 ${U.eok(s.next.cns)} 대비 ${pctB(s.next.diff)}` : ''}
-            <small class="muted">들어온 달의 수출에 전년 같은 분기의 달별 비중을 적용해 분기 수출을 어림했습니다. 달이 다 차기 전이라 판정은 내지 않습니다.</small></div>` : ''}
+              ${p.cns && !p.verdict ? `오차가 ${data.mae_ok * 100}% 를 넘어 BEAT·MISS 판정은 내지 않습니다. ` : ''}${s.nc?.mix && s.nc.q === p.q ? '이 값은 수출만 본 것이고, 직전 분기 흐름까지 섞은 추정은 아래 추정판 값입니다. ' : ''}어림값이며 매매 권유가 아닙니다.</small></div>` : ''}
+          ${s.next ? `<div class="cs-prev"><b>진행 중인 ${s.next.q} — ${s.next.months}개월 수출만으로 어림한 매출 ${U.eok(s.next.est)}</b>${s.next.cns ? ` · 컨센서스 ${U.eok(s.next.cns)} 대비 ${pctB(s.next.diff)}` : ''}
+            <small class="muted">들어온 달의 수출에 전년 같은 분기의 달별 비중을 적용해 분기 수출을 어림했습니다. 달이 다 차기 전이라 판정은 내지 않습니다.${s.nc?.mix && s.nc.q === s.next.q ? ' 직전 분기 흐름까지 섞은 추정은 아래 추정판 값입니다.' : ''}</small></div>` : ''}
           ${s.nc ? `<div class="cs-prev"><b>추정판 ${s.nc.q} 매출 ${s.nc.est != null ? `${U.eok(s.nc.est)} (작년 ${U.eok(s.nc.base)} 대비 ${pctB(s.nc.yoy)})` : '범위 밖'}</b> ${ncHow(s.nc)}
-            <small class="muted">수출 쪽 ${s.nc.est_exp != null ? U.eok(s.nc.est_exp) : '–'}${s.nc.est_season != null ? ` · 계절 쪽 ${U.eok(s.nc.est_season)} (최근 4분기 매출 전년비 ${U.pct(s.nc.g_season, 1)})` : ''} · ${s.nc.months}/3개월 반영 · 흐름: ${U.esc(s.nc.label)}${s.nc.rev ? ` · 지난 기록(${s.nc.rev.asof.slice(5)}월 수출까지) ${U.eok(s.nc.rev.prev)} 대비 ${U.pct(s.nc.rev.chg, 1)}` : ''}</small></div>` : ''}
+            <small class="muted">수출 쪽 ${s.nc.est_exp != null ? U.eok(s.nc.est_exp) : '–'}${s.nc.est_season != null ? ` · 계절 쪽 ${U.eok(s.nc.est_season)} (최근 4분기 매출 전년비 ${U.pct(s.nc.g_season, 1)})` : ''}${s.nc.mix ? ` · 수출 추정 ${U.eok(s.nc.est_flow)} (${U.pct(s.nc.yoy_flow, 1)}) × ${Math.round(s.nc.mix_w * 100)}% + 직전 분기 전년비 ${U.pct(s.nc.g_prev, 1)} × ${Math.round((1 - s.nc.mix_w) * 100)}%` : ''} · ${s.nc.months}/3개월 반영 · 흐름: ${U.esc(s.nc.label)}${s.nc.rev ? ` · 지난 기록(${s.nc.rev.asof.slice(5)}월 수출까지) ${U.eok(s.nc.rev.prev)} 대비 ${U.pct(s.nc.rev.chg, 1)}` : ''}</small></div>` : ''}
           ${s.past?.length ? `<p class="small cs-past"><span class="muted">같은 방법으로 지난 분기를 다시 맞춰 보면 (추정 ÷ 실제 − 1):</span> ${s.past.map(h => `${h.q.slice(2)} <b class="${U.cls(h.err)}">${U.pct(h.err, 0)}</b>`).join(' · ')}</p>` : ''}
         </div>
         <div><h4>분기 수출 vs 매출 <small class="muted">억원 · 막대 = 매출, 선 = 지금 고른 프록시의 수출</small></h4><div id="q-chart"></div></div>
@@ -850,7 +872,7 @@
       <table class="tbl"><thead><tr><th>품목</th><th>시군구 (신고인 소재지)</th><th class="num">3개월 수출</th><th class="num">전년비</th><th class="num">늘어난 금액</th><th class="nosort">24개월</th><th>매핑된 종목</th></tr></thead>
       <tbody>${rows.map(x => `<tr><td>${U.esc(x.label)} <small class="muted">${x.hs6}</small></td><td>${U.esc(x.sgg)}</td><td class="num" data-v="${x.usd3}">${usd(x.usd3)}</td>
         <td class="num" data-v="${x.yoy3}">${pctB(x.yoy3, 0)}</td><td class="num" data-v="${x.inc}">${usd(x.inc)}</td><td>${spark(x.spark, 90, 22, 'up')}</td>
-        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : '<span class="muted">미매핑</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted empty">해당 없음</td></tr>'}</tbody></table></div>`;
+        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : '<span class="muted">미매핑</span>'}</td></tr>`).join('') || emptyRow(7, data.surge.length, '급등 흐름')}</tbody></table></div>`;
   }
 
   function renderCalls() {
@@ -861,16 +883,73 @@
     $('calls').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>컨콜 · 기업설명회 <small class="muted">종목 줄을 누르면 종목별로 모아 봅니다</small></h3></div>
       <div class="cs-cols3">
         <div><h4>기업설명회 공시 <small class="muted">DART 최근 60일</small></h4>${irs.map(x => `<p class="small"><span class="muted">${U.md(x.d)}</span> <button class="linkish cs-pick" data-s="${x.c}">${U.esc(x.n)}</button>
-          <a class="muted" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}" target="_blank" rel="noopener">공시 ↗</a></p>`).join('') || '<p class="muted small">없음</p>'}</div>
+          <a class="muted" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}" target="_blank" rel="noopener">공시 ↗</a></p>`).join('') || `<p class="muted small">${emptyNote(data.ir.length, '기업설명회 공시')}</p>`}</div>
         <div class="cs-span2"><h4>최근 컨콜 노트 <small class="muted">텔레그램에서 모은 글${calls?.public ? ' · 공개 채널 글은 제목·링크만' : ''}</small></h4>
-          ${all.map(n => `<p class="small"><span class="muted">${U.md(n.d)}</span> <button class="linkish cs-pick" data-s="${n.c}">${U.esc(n.n)}</button> ${U.esc(n.t)} <span class="muted">${U.esc(n.rooms[0] || '')}</span></p>`).join('') || '<p class="muted small">없음</p>'}</div>
+          ${all.map(n => `<p class="small"><span class="muted">${U.md(n.d)}</span> <button class="linkish cs-pick" data-s="${n.c}">${U.esc(n.n)}</button> ${U.esc(n.t)} <span class="muted">${U.esc(n.rooms[0] || '')}</span></p>`).join('') || `<p class="muted small">${calls ? emptyNote(Object.keys(calls.calls).length, '컨콜 노트') : '이 화면에서는 컨콜 노트를 볼 수 없음'}</p>`}</div>
       </div></div>`;
+  }
+
+  // ---------- 재무비율 (data/ratios.json — build_ratios.py, 계산 정의는 ratios.py) ----------
+  const NM_WHY = new Set(['분모가 0 이하', '자본이 0 이하']);
+  const qKo = q => `${q.slice(0, 4)}년 ${q.slice(-1)}분기`;
+  const fmtR = (v, kind) => (kind === 'days' ? `${Math.round(v)}일` : `${(v * 100).toFixed(kind === 'pct0' ? 0 : 1)}%`);
+  function noValue(why = '자료 없음') {
+    return `<td class="num" data-v="" title="${why}"><span class="muted">${NM_WHY.has(why) ? 'N/M' : '–'}</span></td>`;
+  }
+  function rCell(r, k, kind = 'pct') {
+    const v = r.m[k];
+    if (v == null) return noValue(r.nm[k]);
+    const p = r.prev?.[k], wide = r.wide?.includes(k);
+    const tip = [p != null ? `1년 전 ${fmtR(p, kind)}` : '', wide ? '기타 채권·채무 포함' : ''].filter(Boolean).join(' · ');
+    return `<td class="num" data-v="${v}"${tip ? ` title="${tip}"` : ''}>${v < 0 ? `<span class="down">${fmtR(v, kind)}</span>` : fmtR(v, kind)}${wide ? '<sup>†</sup>' : ''}${tip ? `<span class="cs-sr"> (${tip})</span>` : ''}</td>`;
+  }
+  function ratioName(r, latest) {
+    const s = data.stocks.find(x => x.c === r.c);
+    const tag = (t, why) => ` <span class="cs-fit" title="${why}">${t}</span>`;
+    return `<td class="name-cell">${s ? Stock.link(s) : U.esc(r.n)}${r.fs === 'OFS' ? tag('별도', '연결재무제표가 없어 별도재무제표로 계산') : ''}${r.ccy ? tag(`${U.esc(r.ccy)}→원`, '원화가 아닌 재무제표 — 금액만 월평균 환율로 환산') : ''}${r.q !== latest ? tag(r.q, '가장 최근에 낸 분기가 다른 종목') : ''}</td>`;
+  }
+  const flagCell = r => {
+    const score = r.flags.length ? r.flags.length + (r.flags.some(f => f.k === 'error') ? 100 : 0) + (r.flags.some(f => f.k === 'loss') ? 10 : 0) : '';
+    return `<td class="cs-flags" data-v="${score}">${r.flags.map(f => `<span class="cs-flag ${f.k}" title="${U.esc(f.why)}">${f.label}</span>`).join('') || '<span class="muted">–</span>'}</td>`;
+  };
+  const latestQ = () => ratios.rows.map(r => r.q).sort().at(-1);
+
+  function renderRatios() {
+    const el = $('ratios');
+    if (!ratios?.rows?.length) { el.innerHTML = '<div class="card cs-chain"><p class="muted small">재무비율 자료가 아직 없습니다. python3 collect_dart_fs.py && python3 build_ratios.py</p></div>'; return; }
+    const q = st.q.trim().toLowerCase(), latest = latestQ(), th = ratios.thresholds, pc = v => `${Math.round(v * 100)}%`, pp = v => `${Math.round(v * 100)}%p`;
+    const list = ratios.rows.filter(r => inSector(r) && (!q || r.n.toLowerCase().includes(q) || r.c.includes(q)));
+    el.innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>재무비율 <span class="muted">${list.length}개 · 손익은 ${qKo(latest)}까지 4개 분기 합 · 열 제목을 누르면 정렬</span></h3></div>
+      <table class="tbl cs-tbl cs-ratio"><thead><tr><th>종목</th><th class="num">매출총이익률</th><th class="num" title="금액(억원)과 영업이익률. 정렬은 금액">영업이익 · 률</th><th class="num">순이익률</th>
+        <th class="num" title="지배주주 순이익 ÷ 평균 지배주주지분">ROE</th><th class="num" title="매출채권 회수 일수">DSO</th><th class="num" title="재고 보유 일수">DIO</th><th class="num" title="매입채무 지급 일수">DPO</th>
+        <th class="num" title="DSO + DIO − DPO">CCC</th><th>주의</th></tr></thead>
+      <tbody>${list.map(r => `<tr data-s="${r.c}" class="${st.s === r.c ? 'on' : ''}">${ratioName(r, latest)}${rCell(r, 'gross_margin')}
+        ${r.m.op_amt == null ? noValue(r.nm.op_amt) : `<td class="num" data-v="${r.m.op_amt}"><span class="${r.m.op_amt < 0 ? 'down' : ''}">${U.eok(r.m.op_amt)}</span><small class="cs-sub">${r.m.op_margin == null ? 'N/M' : fmtR(r.m.op_margin)}</small></td>`}
+        ${rCell(r, 'ni_margin')}${rCell(r, 'roe')}${rCell(r, 'dso', 'days')}${rCell(r, 'dio', 'days')}${rCell(r, 'dpo', 'days')}${rCell(r, 'ccc', 'days')}${flagCell(r)}</tr>`).join('') || emptyRow(10, ratios.rows.length, '종목')}</tbody></table>
+      <p class="muted small cs-note">DART 정기보고서(정정 반영), 연결 기준 · 없으면 '별도'. ROE·DSO·DIO·DPO 는 1년 전 기말과 지금 기말의 평균 잔액, 일수는 365일. N/M = 분모가 0 이하, – = 공시에 그 계정이 없음,
+        † = 매출채권·매입채무에 기타 채권·채무가 섞인 값. 숫자에 올리면 1년 전 값.</p>
+      <p class="muted small cs-note">주의 기준: 자료 오류(자산 ≠ 부채 + 자본) · 적자(4개 분기 순손실) · 유동성 주의(유동비율 &lt; ${pc(th.current_ratio_min)}) · 레버리지 주의(부채비율 ≥ ${pc(th.debt_ratio_max)}) · 채권 악화(DSO 1년 새 +${th.dso_up_days}일 이상)
+        · 재고 쌓임(재고 증가율 − 매출 증가율 ≥ ${pp(th.inv_over_rev_pp)} 이면서 DIO +${th.inv_dio_up_days}일 이상) · 마진 압박(매출총이익률 −${pp(th.gm_down_pp)} 이상) · 판관비 확대(${th.sga_stages.join('·')}: 매출총이익률 ±${pp(th.sga_gm_band_pp)} 안인데 영업이익률 −${pp(th.sga_opm_down_pp)} 이상).</p></div>`;
+  }
+
+  const NODE_HEAD = [['gross_margin', '매출총이익률', 'pct'], ['op_margin', '영업이익률', 'pct'], ['dso', 'DSO', 'days'], ['dio', 'DIO', 'days'], ['dpo', 'DPO', 'days'], ['debt_ratio', '부채비율', 'pct0'], ['current_ratio', '유동비율', 'pct0'], ['roe', 'ROE', 'pct']];
+  function renderNodes() {
+    const el = $('nodes');
+    if (!ratios?.nodes?.length || (st.sector !== 'all' && st.sector !== '화장품')) { el.innerHTML = ''; return; }
+    const node = ratios.nodes.find(n => n.stage === st.nt), latest = latestQ();
+    const head = `<tr><th>${node ? '종목' : '밸류체인 노드'}</th>${NODE_HEAD.map(([, l]) => `<th class="num">${l}</th>`).join('')}</tr>`;
+    const medCells = n => NODE_HEAD.map(([k, , kind]) => (n.med[k] == null ? noValue() : `<td class="num" data-v="${n.med[k]}">${fmtR(n.med[k], kind)}</td>`)).join('');
+    const body = node
+      ? ratios.rows.filter(r => r.sector === '화장품' && r.stage === node.stage).map(r => `<tr data-s="${r.c}" class="${st.s === r.c ? 'on' : ''}">${ratioName(r, latest)}${NODE_HEAD.map(([k, , kind]) => rCell(r, k, kind)).join('')}</tr>`).join('')
+      : ratios.nodes.map(n => `<tr><td class="name-cell"><button class="linkish cs-pick" data-k="nt" data-v="${n.stage}">${n.stage}</button> <small class="muted">${n.n}곳</small></td>${medCells(n)}</tr>`).join('');
+    el.innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>화장품 노드 비교 <span class="muted">${node ? `${node.stage} ${node.n}곳 · 맨 아래 줄은 중앙값` : '노드별 중앙값 · 노드를 누르면 회사별'}</span></h3>${pg.seg('nt', [['', '노드 비교'], ...ratios.nodes.map(n => [n.stage, n.stage])])}</div>
+      <table class="tbl cs-tbl cs-ratio ${node ? 'cs-node-co' : 'cs-node'}"><thead>${head}</thead><tbody>${body}</tbody>${node ? `<tfoot><tr class="cs-med"><td>중앙값</td>${medCells(node)}</tr></tfoot>` : ''}</table></div>`;
   }
 
   const PARTS = [['brief', () => renderBrief()], ['watch', () => renderWatch()], ['mom', () => renderMom()], ['news', () => renderNews()],
     ['heat', () => renderHeat()], ['eu', () => renderEU()], ['tour', () => renderTour()], ['med', () => renderMed()], ['trends', () => renderTrends()],
     ['alt', () => renderAlt()], ['amz', () => renderAmz()], ['prelim', () => renderPrelim()], ['decomp', () => renderDecomp()], ['groups', () => renderGroups()], ['nowcast', () => renderNowcast()], ['chain', () => renderChain()], ['table', () => renderTable()],
-    ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
+    ['ratios', () => renderRatios()], ['nodes', () => renderNodes()], ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
   // 탭 링크에 분야 필터를 붙인다 (다른 탭으로 가도 같은 분야)
   function tabLinks() {
     const q = st.sector === 'all' ? '' : `?sector=${encodeURIComponent(st.sector)}`;
@@ -905,6 +984,7 @@
 
   document.querySelector('main').addEventListener('click', e => {
     if (e.target.closest('a')) return;
+    if (e.target.closest('[data-clear]')) return pg.set({ ...CLEAR });
     const k = e.target.closest('button[data-k]');
     if (k) return pg.set({ [k.dataset.k]: k.dataset.v });          // 종목 표의 보기 필터 (필터 줄 밖에 있다)
     const g = e.target.closest('[data-g]');
@@ -954,30 +1034,76 @@
   });
   pg.bind($('filters'));
   U.initTheme($('theme'));
+  UI.drawer('stock');
 
-  (async () => {
+  // ---------- 자리표시 · 자료 상태 · 알림 (ui.js) ----------
+  // 자리표시 높이는 1280px 화면에서 잰 실제 칸 높이에 맞춘다 — 첫 화면에 보이는 칸이 밀리지 않게
+  const SKEL = { filters: ['chips', 4], brief: ['card', 6, 243], prelim: ['table', 8, 5, 399], watch: ['cards', 8, 300], mom: ['table', 14, 6], news: ['card', 1], heat: ['table', 20, 10, 964],
+    decomp: ['chart', 220, 996], groups: ['cards', 8, 200], surge: ['table', 14, 6], eu: ['chart', 260, 853], tour: ['chart', 260, 862], med: ['chart', 260], trends: ['chart', 260], alt: ['chart', 260], amz: ['table', 14, 5],
+    nowcast: ['table', 18, 7, 975], chain: ['cards', 5, 320], table: ['table', 18, 8], ratios: ['table', 18, 10], nodes: ['table', 5, 9, 365], calls: ['cards', 3, 455] };
+  const health = UI.health({ place: el => $('asof').before(el), bannerIn: document.querySelector('main'), onRetry: () => (data ? refresh(true) : boot(true)) });
+  // 있으면 쓰는 파일 — 없거나 실패해도 그 칸만 비운다
+  const EXTRA = [['data/consumer_calls.json', x => { calls = x; }], ['data/news.json', x => { news = x; }],
+    ...(has('ratios') || has('nodes') ? [['data/ratios.json', x => { ratios = x; }]] : [])];
+  const optional = async url => { try { return await U.json(url); } catch (e) { return null; } };
+
+  async function boot(manual) {
+    health.busy();
+    for (const [id, a] of Object.entries(SKEL)) if (has(id)) UI.skeleton($(id), ...a);
+    $('msg').hidden = true;
     try {
       data = await U.json('data/consumer.json');
     } catch (e) {
-      $('msg').textContent = '소비재 데이터가 아직 없습니다. python3 collect_trade.py && python3 build_consumer.py';
+      UI.settle();
+      health.fail();
+      $('msg').hidden = false;
+      $('msg').textContent = '소비재 데이터를 불러오지 못했습니다. 처음이면 python3 collect_trade.py && python3 build_consumer.py';
+      if (manual) UI.toast('자료를 불러오지 못했습니다', { kind: 'error', key: 'refresh' });
       return;
     }
-    try { calls = await U.json('data/consumer_calls.json'); } catch (e) { calls = null; }
-    try { trends = await U.json('data/trends.json'); } catch (e) { trends = null; }
-    try { const nv = await U.json('data/naver_trends.json'); if (nv?.groups?.length) trends = { ...(trends || {}), groups: [...nv.groups, ...((trends || {}).groups || [])] }; } catch (e) { /* 데이터랩 권한 전 */ }
-    try { news = await U.json('data/news.json'); } catch (e) { news = null; }
-    try { alt = await U.json('data/altdata.json'); } catch (e) { alt = null; }     // 공개 사이트에는 없다 → 카드 숨김
-    try { amz = await U.json('data/amazon_top100.json'); } catch (e) { amz = null; } // 아마존 Top 100(NH) — 이 컴퓨터에서만
-    $('msg').hidden = true;
-    render();
+    for (const [url, set] of EXTRA) set(await optional(url));
+    trends = await optional('data/trends.json');
+    const nv = await optional('data/naver_trends.json');             // 데이터랩 권한 전에는 없다
+    if (nv?.groups?.length) trends = { ...(trends || {}), groups: [...nv.groups, ...((trends || {}).groups || [])] };
+    alt = await optional('data/altdata.json');                       // 공개 사이트에는 없다 → 카드 숨김
+    amz = await optional('data/amazon_top100.json');                 // 아마존 Top 100(NH) — 이 컴퓨터에서만
+    try { render(); } finally { UI.settle(); }
+    health.ok(data.built_at);
+    if (manual) UI.toast('자료를 불러왔습니다', { key: 'refresh' });
     const first = (st.s && has('detail') && !$('detail').hidden) ? 'detail' : (st.g && has('group-detail') && !$('group-detail').hidden) ? 'group-detail' : null;
     if (first) $(first).scrollIntoView({ block: 'start' });
-    // 1분마다(화면이 보일 때) 데이터·시세가 바뀌었으면 다시 그린다 (U.live, 2026-11-19)
-    U.live(['data/consumer.json', 'data/consumer_calls.json', 'data/news.json'], async () => {
-      data = await U.json('data/consumer.json');
-      try { calls = await U.json('data/consumer_calls.json'); } catch (e) { /* 그대로 */ }
-      try { news = await U.json('data/news.json'); } catch (e) { /* 그대로 */ }
-      render();
-    });
-  })();
+  }
+
+  // 새 자료가 왔는지 확인. consumer.json 을 못 받으면 '오류', 화면의 직전 숫자는 그대로 둔다
+  let refreshing = false, again = false;
+  async function refresh(manual) {
+    if (refreshing) { again = again || !!manual; return; }          // 도는 중에 누른 '다시 받기'는 끝나고 이어서
+    if (!data) return;
+    refreshing = true;
+    const was = health.state;
+    try {
+      if (manual) health.busy();
+      const next = await U.fresh('data/consumer.json');              // 바뀌었을 때만 새 객체
+      let changed = !!next;
+      if (next) data = next;
+      for (const [url, set] of EXTRA) {
+        try { const x = await U.fresh(url); if (x) { set(x); changed = true; } } catch (e) { /* 없는 파일 — 다음 차례에 */ }
+      }
+      if (changed) { health.busy(); render(); UI.toast('새 자료로 갱신했습니다', { key: 'refresh' }); }
+      else if (manual) UI.toast('새 자료는 아직 없습니다', { key: 'refresh' });
+      health.ok(data.built_at);
+    } catch (e) {
+      health.fail();
+      if (manual || was !== 'error') UI.toast('갱신에 실패했습니다', { kind: 'error', key: 'refresh' });
+    } finally {
+      refreshing = false;
+      if (again) { again = false; refresh(true); }
+    }
+  }
+
+  boot();
+  // 1분마다(화면이 보일 때): 자료는 refresh, 시세는 U.live (2026-11-19)
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  U.live([], () => { if (data) render(); });
 })();

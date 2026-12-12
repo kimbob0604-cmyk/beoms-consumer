@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>견본 D · 셰이더·3D·유리 · Beom's Consumer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@700;900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&display=swap">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "motion": "https://cdn.jsdelivr.net/npm/motion@12.23.12/+esm"
+} }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+:root {
+  --ink: #170D0E; --ink2: #4B3B3C; --mute: #8A7B7A; --milk: #F6EDE4; --coral: #E3574A; --ox: #5C0F1D; --peach: #F3B49F;
+  --up: #C2321F; --down: #2F4F86; --mono: "JetBrains Mono", ui-monospace, monospace;
+  --serif: "Noto Serif KR", serif; --it: "Instrument Serif", serif;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; color: var(--milk); background: #0d0607; font: 15px/1.55 "Pretendard Variable", Pretendard, -apple-system, sans-serif; letter-spacing: -0.012em; font-variant-numeric: tabular-nums; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+#bg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; display: block; }
+.lucide { width: 16px; height: 16px; stroke-width: 1.8; vertical-align: -3px; }
+
+/* ---------- 유리 (SVG 굴절 + 흐림) ---------- */
+.glass { position: relative; border-radius: 22px; background: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  border: 1px solid rgba(255,255,255,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(255,255,255,.08), inset 0 0 24px rgba(255,255,255,.05), 0 24px 60px rgba(0,0,0,.22); }
+.lens .glass, .glass.lens { backdrop-filter: url(#lens) saturate(1.7) brightness(1.04); }
+.glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(320px 160px at var(--mx, 20%) var(--my, -20%), rgba(255,255,255,.22), transparent 70%); }
+.light .glass { background: linear-gradient(160deg, rgba(255,255,255,.55), rgba(255,255,255,.28)); border-color: rgba(255,255,255,.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 24px 60px rgba(92,15,29,.12); color: var(--ink); }
+
+/* ---------- 상단 바 ---------- */
+.nav { position: fixed; z-index: 50; top: 14px; left: 50%; transform: translateX(-50%); width: min(1180px, calc(100% - 28px)); display: flex; align-items: center; gap: 18px; padding: 9px 12px 9px 18px; border-radius: 999px; transition: color .4s; }
+.nav .mark { font: 700 13px/1 var(--mono); letter-spacing: .16em; white-space: nowrap; }
+.nav .mark b { color: var(--coral); }
+.nav nav { display: flex; gap: 2px; font-size: 13px; }
+.nav nav a { padding: 7px 11px; border-radius: 999px; opacity: .72; white-space: nowrap; }
+.nav nav a.on { opacity: 1; background: rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.nav .src { margin-left: auto; display: flex; align-items: center; gap: 7px; font: 500 11px/1 var(--mono); letter-spacing: .06em; white-space: nowrap; }
+.nav .dot { width: 7px; height: 7px; border-radius: 50%; background: #6BD38A; box-shadow: 0 0 10px #6BD38A; }
+.nav .dot.off { background: #E9A23B; box-shadow: 0 0 10px #E9A23B; }
+body.lighten .nav { color: var(--ink); }
+body.lighten .nav nav a.on { background: rgba(23,13,14,.08); }
+@media (max-width: 980px) { .nav nav { display: none; } }
+
+/* ---------- 1. 무대 (표지 → 분해) ---------- */
+#stage { position: relative; height: 360vh; }
+.pin { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+#three { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; cursor: grab; touch-action: pan-y; }
+#three:active { cursor: grabbing; }
+.metal-wrap { position: absolute; z-index: 2; left: 0; right: 0; top: 13vh; height: 34vh; pointer-events: none; }
+#metal { width: 100%; height: 100%; display: block; }
+.metal-fallback { display: none; font: 900 22vh/1 "Pretendard Variable"; text-align: center; letter-spacing: -0.04em; color: #e8e2dc; }
+.copy { position: absolute; z-index: 4; left: max(28px, calc(50% - 560px)); pointer-events: none; }
+.copy * { pointer-events: auto; }
+.copy0 { bottom: 7vh; width: min(560px, 46vw); }
+.kick { font: 500 11px/1 var(--mono); letter-spacing: .22em; color: var(--peach); display: flex; align-items: center; gap: 10px; }
+.kick::before { content: ""; width: 28px; height: 1px; background: currentColor; }
+.copy0 h1 { font: 900 clamp(34px, 4.4vw, 60px)/1.08 var(--serif); letter-spacing: -0.045em; margin: 14px 0 12px; }
+.copy0 h1 em { font: italic 400 1.08em/1 var(--it); letter-spacing: -0.01em; color: var(--peach); }
+.copy0 p { color: rgba(246,237,228,.78); max-width: 33em; margin: 0 0 18px; }
+.chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.chip { padding: 13px 15px 12px; }
+.chip .l { font-size: 12px; opacity: .78; display: flex; align-items: center; gap: 6px; }
+.chip b { display: block; font: 700 27px/1.15 var(--serif); letter-spacing: -0.03em; margin-top: 4px; }
+.chip b small { font: 700 13px/1 "Pretendard Variable"; color: #FFB4A6; margin-left: 6px; letter-spacing: 0; }
+.chip em { display: block; font: 500 11px/1.3 var(--mono); font-style: normal; opacity: .6; margin-top: 4px; }
+.copy1 { top: 16vh; width: min(470px, 40vw); opacity: 0; }
+.copy1 h2 { font: 900 clamp(28px, 3.2vw, 44px)/1.12 var(--serif); letter-spacing: -0.04em; margin: 12px 0 10px; }
+.copy1 h2 em { font: italic 400 1.1em var(--it); color: var(--peach); }
+.copy1 p { opacity: .78; margin: 0 0 14px; font-size: 14px; }
+.legend { padding: 6px; }
+.legend .row { display: grid; grid-template-columns: 26px 1fr auto; gap: 4px 10px; align-items: center; padding: 9px 10px; border-radius: 14px; cursor: pointer; transition: background .2s; }
+.legend .row:hover, .legend .row.on { background: rgba(255,255,255,.12); }
+.legend .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 11px/1 var(--mono); background: var(--coral); color: #fff; }
+.legend .nm { font-weight: 700; font-size: 14px; }
+.legend .nm span { font-weight: 400; opacity: .62; font-size: 12px; margin-left: 6px; }
+.legend .co { grid-column: 2 / 4; font-size: 12px; opacity: .78; }
+.legend .kpi { font: 700 13px/1 var(--mono); color: #FFB4A6; text-align: right; }
+.legend .kpi small { display: block; font: 500 11px/1.2 var(--mono); opacity: .6; color: var(--milk); margin-top: 3px; }
+.labels { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; }
+.tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; white-space: nowrap; will-change: transform; }
+.tag i { width: 9px; height: 9px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 0 4px rgba(227,87,74,.25); flex: none; }
+.tag .ln { width: 46px; height: 1px; background: rgba(246,237,228,.55); }
+.tag .bx { font: 500 12px/1.25 "Pretendard Variable"; padding: 6px 10px; border-radius: 10px; background: rgba(20,8,10,.55); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px); }
+.tag .bx b { font: 700 11px var(--mono); color: #FFB4A6; margin-right: 6px; }
+.tag.left { flex-direction: row-reverse; }
+.tag.hot .bx { background: var(--coral); border-color: var(--coral); }
+.tag.hot .bx b { color: #fff; }
+.prog { position: absolute; z-index: 6; right: max(28px, calc(50% - 560px)); bottom: 7vh; font: 500 11px/1.6 var(--mono); letter-spacing: .14em; text-align: right; opacity: .8; }
+.prog .bar { width: 140px; height: 2px; background: rgba(255,255,255,.2); margin: 8px 0 0 auto; position: relative; overflow: hidden; }
+.prog .bar i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--coral); }
+.hint { position: absolute; z-index: 6; left: 50%; bottom: 2.6vh; transform: translateX(-50%); font: 500 11px var(--mono); letter-spacing: .2em; opacity: .55; display: flex; gap: 8px; align-items: center; }
+
+/* ---------- 흐르는 띠 ---------- */
+.marquee { overflow: hidden; padding: 26px 0; border-top: 1px solid rgba(23,13,14,.14); border-bottom: 1px solid rgba(23,13,14,.14); color: var(--ink); }
+.marquee .track { display: flex; gap: 44px; width: max-content; animation: mq 38s linear infinite; font: 900 clamp(30px, 4vw, 54px)/1 var(--serif); letter-spacing: -0.03em; white-space: nowrap; }
+.marquee .track span { display: inline-flex; align-items: center; gap: 44px; }
+.marquee .track em { font: italic 400 1.05em var(--it); color: var(--coral); }
+.marquee .lucide { width: 26px; height: 26px; color: var(--coral); }
+@keyframes mq { to { transform: translateX(-50%); } }
+
+/* ---------- 공통 구역 ---------- */
+.sec { width: min(1180px, calc(100% - 40px)); margin: 0 auto; padding: 110px 0 40px; color: var(--ink); }
+.sec-h { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; margin-bottom: 26px; }
+.sec-h .kick { color: var(--coral); }
+.sec-h h2 { font: 900 clamp(34px, 4.6vw, 66px)/1.02 var(--serif); letter-spacing: -0.05em; margin: 14px 0 0; }
+.sec-h h2 em { font: italic 400 1.06em var(--it); color: var(--coral); letter-spacing: -0.01em; }
+.sec-h .aside { font-size: 13px; color: var(--ink2); max-width: 26em; text-align: right; }
+.src-line { font: 500 11px/1.5 var(--mono); color: var(--mute); margin-top: 10px; }
+.reveal { opacity: 0; }
+
+/* ---------- 매대 (실제 이미지) ---------- */
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat-row .glass { padding: 16px 18px; }
+.stat-row b { display: block; font: 900 40px/1 var(--serif); letter-spacing: -0.04em; }
+.stat-row b small { font: 700 14px "Pretendard Variable"; color: var(--coral); margin-left: 4px; letter-spacing: 0; }
+.stat-row span { font-size: 12px; color: var(--ink2); }
+.ctabs { display: inline-flex; gap: 4px; padding: 5px; border-radius: 999px; margin-bottom: 16px; }
+.ctabs button { border: 0; background: transparent; font: 700 12px/1 var(--mono); letter-spacing: .08em; padding: 9px 13px; border-radius: 999px; cursor: pointer; color: var(--ink2); }
+.ctabs button.on { background: var(--ink); color: var(--milk); }
+.bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 310px; gap: 12px; }
+.card { overflow: hidden; display: flex; flex-direction: column; color: var(--ink); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.card:hover { transform: translateY(-4px); }
+.card::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(227,87,74,.16), transparent 60%); opacity: 0; transition: opacity .3s; }
+.card:hover::before { opacity: 1; }
+.card .ph { flex: 1; min-height: 0; background: #fff; display: grid; place-items: center; position: relative; border-radius: 20px 20px 0 0; overflow: hidden; }
+.card .ph img { width: 100%; height: 100%; object-fit: contain; padding: 10px; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.card:hover .ph img { transform: scale(1.06); }
+.card .rk { position: absolute; z-index: 3; left: 12px; top: 12px; font: 700 12px/1 var(--mono); background: var(--ink); color: var(--milk); padding: 7px 9px; border-radius: 999px; }
+.card .rk.top { background: var(--coral); }
+.card .meta { padding: 11px 14px 12px; background: rgba(255,255,255,.6); border-top: 1px solid rgba(23,13,14,.06); }
+.card .br { font: 700 11px/1 var(--mono); letter-spacing: .1em; color: var(--coral); text-transform: uppercase; }
+.card .pn { font-weight: 700; font-size: 14px; margin: 5px 0 6px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .rr { display: flex; flex-wrap: wrap; gap: 4px; }
+.card .rr span { font: 500 11px/1 var(--mono); padding: 4px 6px; border-radius: 6px; background: rgba(23,13,14,.06); color: var(--ink2); }
+.card .rr span.one { background: var(--coral); color: #fff; }
+.card .rr span.sel { outline: 1.5px solid var(--ink); }
+.card .cp { font-size: 11px; color: var(--mute); margin-top: 6px; display: flex; justify-content: space-between; }
+.card.big { grid-column: span 2; grid-row: span 2; }
+.card.big .pn { font-size: 20px; white-space: normal; font-family: var(--serif); font-weight: 900; letter-spacing: -0.03em; }
+.card.out { opacity: .38; filter: grayscale(.8); }
+.ph .sil { width: 46%; height: 70%; color: rgba(23,13,14,.18); }
+.lock { padding: 26px; display: flex; gap: 14px; align-items: center; font-size: 14px; }
+.lock .lucide { width: 28px; height: 28px; color: var(--coral); flex: none; }
+
+/* ---------- 공장·점유 ---------- */
+.two { display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; }
+.panel { padding: 24px 26px 22px; }
+.panel h3 { font: 900 24px/1.2 var(--serif); letter-spacing: -0.03em; margin: 0; display: flex; align-items: center; gap: 10px; }
+.panel h3 .lucide { width: 22px; height: 22px; color: var(--coral); }
+.panel .sub { font-size: 12px; color: var(--ink2); margin: 4px 0 16px; }
+.ubar { display: grid; grid-template-columns: 13em 1fr 4.6em; gap: 12px; align-items: center; padding: 7px 0; font-size: 13px; border-bottom: 1px solid rgba(23,13,14,.07); }
+.ubar .nm b { font-weight: 700; } .ubar .nm span { color: var(--mute); font-size: 12px; margin-left: 4px; }
+.ubar .tr { height: 12px; border-radius: 99px; background: rgba(23,13,14,.07); position: relative; }
+.ubar .fl { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--peach), var(--coral)); }
+.ubar .fl.over { background: linear-gradient(90deg, var(--coral), var(--ox)); }
+.ubar .fl.low { background: linear-gradient(90deg, #a9b6cf, var(--down)); }
+.ubar .tr .cap { position: absolute; top: -5px; bottom: -5px; width: 1px; background: var(--ink); left: calc(100% / 1.1); }
+.ubar .tr .pv { position: absolute; top: -3px; bottom: -3px; width: 3px; border-radius: 2px; background: var(--ink); }
+.ubar .v { font: 700 14px var(--mono); text-align: right; }
+.ubar .v.hot { color: var(--up); } .ubar .v.cold { color: var(--down); }
+.scale { display: grid; grid-template-columns: 13em 1fr 4.6em; gap: 12px; font: 500 11px var(--mono); color: var(--mute); margin-top: 6px; }
+.scale div { position: relative; height: 14px; } .scale div span { position: absolute; transform: translateX(-50%); }
+.share { display: grid; grid-template-columns: 4.5em 1fr; gap: 6px 14px; align-items: center; margin: 14px 0; }
+.share .c { font-weight: 700; font-size: 15px; } .share .c small { display: block; font: 500 11px var(--mono); color: var(--mute); font-weight: 400; }
+.share .bars { display: grid; gap: 4px; }
+.share .b { height: 16px; border-radius: 6px; position: relative; background: rgba(23,13,14,.06); }
+.share .b i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 6px; }
+.share .b.now i { background: linear-gradient(90deg, var(--coral), var(--ox)); }
+.share .b.ago i { background: rgba(23,13,14,.25); }
+.share .b span { position: absolute; left: calc(var(--w) + 8px); top: 50%; transform: translateY(-50%); font: 700 12px var(--mono); }
+.share .b.ago span { font-weight: 500; color: var(--mute); }
+.legend2 { display: flex; gap: 14px; font-size: 12px; color: var(--ink2); }
+.legend2 i { display: inline-block; width: 18px; height: 8px; border-radius: 3px; margin-right: 5px; vertical-align: 0; }
+
+/* ---------- 계산기 ---------- */
+.calc { display: grid; grid-template-columns: 1fr 1fr; gap: 0; overflow: hidden; }
+.calc .l { padding: 26px 28px; border-right: 1px solid rgba(255,255,255,.5); }
+.calc .r { padding: 26px 28px; display: flex; flex-direction: column; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+.presets button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(23,13,14,.16); background: rgba(255,255,255,.5); font: 600 12px/1 "Pretendard Variable"; padding: 8px 12px; border-radius: 999px; cursor: pointer; color: var(--ink); }
+.presets button.on { background: var(--ink); color: var(--milk); border-color: var(--ink); }
+.presets .lucide { width: 14px; height: 14px; }
+.sl { display: grid; grid-template-columns: 8em 1fr 3.4em; gap: 12px; align-items: center; padding: 8px 0; font-size: 13px; }
+.sl input { width: 100%; accent-color: var(--coral); }
+.sl .v { font: 700 13px var(--mono); text-align: right; }
+.out { font: 900 clamp(64px, 8vw, 112px)/0.95 var(--serif); letter-spacing: -0.06em; }
+.out.neg { color: var(--down); }
+.out-cap { font-size: 13px; color: var(--ink2); margin: 10px 0 18px; }
+.stack { display: flex; height: 42px; border-radius: 12px; overflow: hidden; margin-top: auto; }
+.stack div { height: 100%; transition: flex-basis .45s cubic-bezier(.2,.8,.2,1); display: grid; place-items: center; font: 700 11px var(--mono); color: #fff; overflow: hidden; white-space: nowrap; }
+.stack-l { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; color: var(--ink2); margin-top: 10px; }
+.stack-l i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; }
+.formula { font: 500 12px/1.6 var(--mono); color: var(--ink2); margin-top: 12px; }
+
+/* ---------- 현장 메모 ---------- */
+.memo-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; }
+.note { background: #FBF6EE; color: #2a1a1b; padding: 30px 32px 26px; transform: rotate(-2deg); box-shadow: 0 30px 60px rgba(92,15,29,.18); position: relative; border-radius: 4px; }
+.note::before { content: ""; position: absolute; top: -14px; left: 50%; width: 120px; height: 28px; transform: translateX(-50%) rotate(3deg); background: rgba(227,87,74,.35); }
+.note p { font: 32px/1.15 "Nanum Pen Script", cursive; margin: 0; color: var(--up); }
+.note s { text-decoration-thickness: 2px; color: #7a6a6a; }
+.note .seal { position: absolute; right: 22px; bottom: 18px; width: 70px; height: 70px; border: 2.5px solid var(--up); border-radius: 50%; display: grid; place-items: center; text-align: center; font: 900 13px/1.15 var(--serif); color: var(--up); transform: rotate(-14deg); opacity: .85; }
+.note small { display: block; font: 500 11px var(--mono); color: var(--mute); margin-top: 14px; }
+
+/* ---------- 바닥 ---------- */
+.applied { width: 100%; border-collapse: collapse; font-size: 13px; }
+.applied th { text-align: left; font: 700 11px var(--mono); letter-spacing: .12em; color: var(--mute); padding: 10px; border-bottom: 1px solid rgba(23,13,14,.2); }
+.applied td { padding: 11px 10px; border-bottom: 1px solid rgba(23,13,14,.08); vertical-align: top; }
+.applied td:first-child { font-weight: 700; white-space: nowrap; }
+.applied .no { color: var(--mute); }
+.end { padding: 40px 0 120px; font: 500 11px/1.7 var(--mono); color: var(--mute); }
+
+@media (max-width: 900px) {
+  .copy0, .copy1 { width: calc(100% - 40px); }
+  .copy1 { top: 10vh; }
+  .chips, .stat-row { grid-template-columns: 1fr 1fr; }
+  .bento { grid-template-columns: 1fr 1fr; }
+  .two, .calc, .memo-wrap { grid-template-columns: 1fr; }
+  .sec-h { grid-template-columns: 1fr; } .sec-h .aside { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) { .marquee .track { animation: none; } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="11" result="n"/>
+    <feGaussianBlur in="n" stdDeviation="3" result="nb"/>
+    <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur"/>
+    <feDisplacementMap in="blur" in2="nb" scale="58" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<header class="nav glass">
+  <div class="mark">BEOM<b>’</b>S CONSUMER</div>
+  <nav><a><i data-lucide="sun"></i> 오늘</a><a><i data-lucide="ship"></i> 수출</a><a><i data-lucide="globe-2"></i> 수요</a><a><i data-lucide="candlestick-chart"></i> 종목</a><a><i data-lucide="mic"></i> 컨콜</a><a class="on"><i data-lucide="flask-conical"></i> 화장품 구조</a></nav>
+  <div class="src"><span class="dot" id="srcDot"></span><span id="srcTxt">LOCAL · 실제 이미지</span></div>
+</header>
+
+<!-- 1. 무대 -->
+<section id="stage">
+  <div class="pin">
+    <div class="metal-wrap" id="metalWrap"><canvas id="metal"></canvas><div class="metal-fallback">K-BEAUTY</div></div>
+    <canvas id="three" aria-label="펌프 용기 3D 모델 — 끌어서 돌리기"></canvas>
+
+    <div class="copy copy0" id="copy0">
+      <div class="kick">K-BEAUTY SUPPLY CHAIN · Nº 01</div>
+      <h1>크림 한 통이<br><em>export</em> 가 되기까지</h1>
+      <p>펌프 하나, 벌크 한 통, 라벨 한 장마다 상장사가 있다. 용기를 끌어서 돌려 보고, 스크롤하면 부품이 흩어진다.</p>
+      <div class="chips lens">
+        <div class="glass chip"><div class="l"><i data-lucide="ship"></i>11월 화장품 수출</div><b data-count="14.46" data-dec="2" data-suf="억$">0</b><em>산업부 잠정 · 12/1 · +52.8%</em></div>
+        <div class="glass chip"><div class="l"><i data-lucide="flag"></i>일본 수입 중 한국산</div><b data-count="37.1" data-dec="1" data-suf="%">0</b><em>Comtrade · 26.10 · 작년 32.7%</em></div>
+        <div class="glass chip"><div class="l"><i data-lucide="factory"></i>아모레 오산 스킨케어</div><b data-count="106.7" data-dec="1" data-suf="%">0</b><em>DART 가동률 · 3Q26</em></div>
+        <div class="glass chip"><div class="l"><i data-lucide="plane-landing"></i>방한 외래객 1~10월</div><b data-count="1927" data-dec="0" data-suf="만">0</b><em>KOSIS · 26.10 · +21.8%</em></div>
+      </div>
+    </div>
+
+    <div class="copy copy1" id="copy1">
+      <div class="kick">EXPLODED VIEW</div>
+      <h2>뜯어 보면<br><em>listed</em> 회사가 나온다</h2>
+      <p>번호에 마우스를 올리면 3D 부품이 켜진다. 거꾸로 부품을 가리켜도 된다.</p>
+      <div class="glass legend lens" id="legend"></div>
+    </div>
+
+    <div class="labels" id="labels"></div>
+    <div class="prog"><span id="progTxt">01 / 표지</span><div class="bar"><i id="progBar"></i></div></div>
+    <div class="hint"><i data-lucide="mouse"></i> SCROLL · DRAG</div>
+  </div>
+</section>
+
+<div class="marquee"><div class="track" id="mq"></div></div>
+
+<!-- 2. 매대 -->
+<section class="sec light" id="shelf">
+  <div class="sec-h">
+    <div><div class="kick">AMAZON TOP 100 · SKIN CARE</div><h2>매대 위의 <em>K-beauty</em></h2></div>
+    <div class="aside" id="shelfAside">6개국 아마존 스킨케어 Top 100 순위. 카드 위 칩은 나라별 순위, 빨간 칩이 1위.</div>
+  </div>
+  <div class="stat-row" id="shelfStats"></div>
+  <div class="glass ctabs" id="ctabs"></div>
+  <div class="bento" id="bento"></div>
+  <div class="src-line" id="shelfSrc"></div>
+</section>
+
+<!-- 3. 공장·점유 -->
+<section class="sec light" id="factory">
+  <div class="sec-h">
+    <div><div class="kick">CAPACITY · SHARE</div><h2>공장은 <em>full</em>,<br>매대에선 두 배</h2></div>
+    <div class="aside">막대는 3Q26 가동률, 검은 눈금은 2025년. 점선은 100%.</div>
+  </div>
+  <div class="two">
+    <div class="glass panel reveal">
+      <h3><i data-lucide="factory"></i>가동률</h3>
+      <div class="sub">DART 정기보고서 '사업의 내용' 표 · 3Q26 누적</div>
+      <div id="util"></div>
+      <div class="scale"><span></span><div><span style="left:0">0</span><span style="left:45.45%">50</span><span style="left:90.9%">100%</span></div><span></span></div>
+    </div>
+    <div class="glass panel reveal">
+      <h3><i data-lucide="store"></i>해외 수입 중 한국산</h3>
+      <div class="sub">각국이 UN에 보고한 화장품(HS 3304 등) 수입 · Comtrade</div>
+      <div class="legend2"><span><i style="background:linear-gradient(90deg,#E3574A,#5C0F1D)"></i>최근 달</span><span><i style="background:rgba(23,13,14,.25)"></i>1년 전 같은 달</span></div>
+      <div id="share"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 계산기 -->
+<section class="sec light" id="calcSec">
+  <div class="sec-h">
+    <div><div class="kick">UNIT ECONOMICS</div><h2>100원어치 팔면 <em>얼마</em> 남나</h2></div>
+    <div class="aside">채널을 고르거나 막대를 움직이면 다시 계산. 수수료·광고비는 리서치 노트 기준 가정.</div>
+  </div>
+  <div class="glass calc lens reveal">
+    <div class="l"><div class="presets" id="presets"></div><div id="sliders"></div></div>
+    <div class="r">
+      <div class="out" id="out">+16원</div>
+      <div class="out-cap" id="outCap"></div>
+      <div class="stack" id="stack"></div>
+      <div class="stack-l" id="stackL"></div>
+      <div class="formula" id="formula"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. 현장 메모 -->
+<section class="sec light">
+  <div class="memo-wrap">
+    <div class="sec-h" style="display:block"><div class="kick">FIELD NOTE</div><h2>숫자 밖의 <em>소리</em></h2>
+      <p style="color:var(--ink2);max-width:28em">공식 숫자가 아닌 현장 증언은 손글씨로만 쓴다. 표·차트와 한눈에 구분되게.</p></div>
+    <div class="note reveal"><p>소형 발주 대기<br><s>1~2개월</s> → 6개월+<br>병목은 내용물 아니라 <u>용기</u>!</p><div class="seal">현장<br>메모</div><small>[현장] 브랜드 대표 인스타 요지 · 공식 숫자 아님</small></div>
+  </div>
+</section>
+
+<!-- 6. 이 견본에 쓴 것 -->
+<section class="sec light">
+  <div class="sec-h"><div><div class="kick">WHAT'S APPLIED</div><h2>참고 게시물에서 <em>가져온 것</em></h2></div></div>
+  <div class="glass panel">
+    <table class="applied">
+      <thead><tr><th>참고</th><th>이 화면에서</th><th>방식 · 라이선스</th></tr></thead>
+      <tbody>
+        <tr><td>react-three-fiber</td><td>표지 3D 용기 — 끌어서 돌리기, 스크롤하면 분해, 부품 가리키면 공급사 표시</td><td>three.js 0.170 (MIT) 직접 · React·빌드 없이</td></tr>
+        <tr><td>shadergradient</td><td>페이지 전체 바탕의 흐르는 실크 그라데이션 + 필름 입자, 스크롤에 따라 어두운 옥스블러드 → 밀크</td><td>GLSL 직접 작성 (원 라이브러리 코드 안 씀)</td></tr>
+        <tr><td>liquid-logo</td><td>표지 'K-BEAUTY' 액체 금속 글자 — 글자 모양으로 볼록면을 만들고 흐르는 반사</td><td>GLSL 직접 작성 (Paper Shaders 코드 안 씀)</td></tr>
+        <tr><td>liquid-glass-js</td><td>숫자 칩·범례·계산기 유리 — 뒤 배경이 굴절돼 보임</td><td>SVG feDisplacementMap + backdrop-filter (크롬 기준, 사파리는 흐림만)</td></tr>
+        <tr><td>FUTURE of web design</td><td>스크롤 고정 무대에서 장면 전환, 큰 세리프 + 이탤릭 섞기</td><td>CSS sticky + Motion scroll()</td></tr>
+        <tr><td>Motion (19곳)</td><td>숫자 올라가는 효과, 막대 채우기, 나타나기</td><td>motion.dev (MIT)</td></tr>
+        <tr><td>Lucide (19곳)</td><td>탭·칩·패널 아이콘</td><td>lucide (ISC)</td></tr>
+        <tr><td>Aceternity·shadcn (19곳)</td><td>벤토 격자, 마우스 따라오는 스포트라이트 카드, 흐르는 띠</td><td>React 부품 대신 같은 모양을 CSS로</td></tr>
+        <tr><td>눈누·Google Fonts (19곳)</td><td>Noto Serif KR 900(제목) · Instrument Serif 이탤릭(영문 강조) · JetBrains Mono(숫자 라벨) · 나눔손글씨 펜(현장)</td><td>모두 OFL</td></tr>
+        <tr><td>실제 브랜드 이미지</td><td>매대 카드의 제품 사진 — 이 컴퓨터(localhost)에서만, 공개판은 실루엣</td><td>각 브랜드 공식몰 사진 주소만 참조(파일 저장 안 함), design/local 은 git 제외</td></tr>
+        <tr class="no"><td>Spline·Sketchfab·Lottie</td><td>안 씀 — 계정·모델별 라이선스. 3D 는 코드로 직접</td><td>—</td></tr>
+        <tr class="no"><td>Impeccable·frontend-design</td><td>설치 안 함 — npx 실행은 허락 뒤</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="end">견본 D · 2026-12-11 · 숫자는 0.5단계 원천 실측(산업부·Comtrade·DART·KOSIS), 아마존 순위는 NH 리서치 Top100(11-30) · 공개 배포 안 됨</div>
+</section>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { animate, scroll, inView, stagger } from 'motion';
+
+lucide.createIcons();
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && !new URLSearchParams(location.search).has('public');  // ?public 이면 공개판 모양
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+/* ================= 1. 바탕 셰이더 (흐르는 실크) ================= */
+const NOISE = `
+vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;} vec2 mod289(vec2 x){return x-floor(x*(1./289.))*289.;}
+vec3 permute(vec3 x){return mod289(((x*34.)+1.)*x);}
+float snoise(vec2 v){const vec4 C=vec4(.211324865405187,.366025403784439,-.577350269189626,.024390243902439);
+ vec2 i=floor(v+dot(v,C.yy)); vec2 x0=v-i+dot(i,C.xx); vec2 i1=(x0.x>x0.y)?vec2(1.,0.):vec2(0.,1.);
+ vec4 x12=x0.xyxy+C.xxzz; x12.xy-=i1; i=mod289(i);
+ vec3 p=permute(permute(i.y+vec3(0.,i1.y,1.))+i.x+vec3(0.,i1.x,1.));
+ vec3 m=max(.5-vec3(dot(x0,x0),dot(x12.xy,x12.xy),dot(x12.zw,x12.zw)),0.); m=m*m; m=m*m;
+ vec3 x=2.*fract(p*C.www)-1.; vec3 h=abs(x)-.5; vec3 ox=floor(x+.5); vec3 a0=x-ox;
+ m*=1.79284291400159-.85373472095314*(a0*a0+h*h);
+ vec3 g; g.x=a0.x*x0.x+h.x*x0.y; g.yz=a0.yz*x12.xz+h.yz*x12.yw; return 130.*dot(m,g);}
+float fbm(vec2 p){float f=0.,a=.5; for(int i=0;i<4;i++){f+=a*snoise(p); p=p*2.03+vec2(1.7,9.2); a*=.5;} return f;}`;
+
+const bgR = new THREE.WebGLRenderer({ canvas: document.getElementById('bg'), antialias: false, powerPreference: 'high-performance' });
+bgR.setPixelRatio(Math.min(devicePixelRatio, 2) * 0.5);
+const bgU = { uTime: { value: 0 }, uRes: { value: new THREE.Vector2() }, uTone: { value: 0 }, uMouse: { value: new THREE.Vector2(.5, .5) } };
+const bgScene = new THREE.Scene(), bgCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+bgScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: bgU, vertexShader: 'void main(){gl_Position=vec4(position,1.);}',
+  fragmentShader: `precision highp float; uniform float uTime,uTone; uniform vec2 uRes,uMouse; ${NOISE}
+  void main(){
+    vec2 uv=gl_FragCoord.xy/uRes; vec2 p=uv; p.x*=uRes.x/uRes.y; p*=.42; p+= (uMouse-.5)*.04;
+    float t=uTime*.022;
+    vec2 q=vec2(fbm(p*1.1+t), fbm(p*1.1+vec2(5.2,1.3)-t));
+    vec2 r=vec2(fbm(p*1.3+2.*q+vec2(1.7,9.2)+t*1.3), fbm(p*1.3+2.*q+vec2(8.3,2.8)-t));
+    float f=fbm(p*.9+2.3*r); float s=f*.5+.5;
+    vec3 k0=vec3(.05,.018,.024), ox=vec3(.36,.055,.10), co=vec3(.89,.34,.29), pe=vec3(.96,.72,.62), mi=vec3(.965,.935,.895);
+    vec3 dark=mix(k0,ox,smoothstep(.15,.75,s)); dark=mix(dark,co,smoothstep(.62,.98,s)*.8);
+    vec3 light=mix(mi,vec3(.98,.86,.80),smoothstep(.3,.85,s)); light=mix(light,pe,smoothstep(.7,1.,s)*.55);
+    vec3 col=mix(dark,light,uTone);
+    float sheen=pow(abs(sin((f+length(r))*3.2+t*4.)),26.);
+    col+=sheen*mix(.16,.05,uTone)*vec3(1.,.92,.88);
+    col*=mix(1.,.78,smoothstep(.35,1.1,length(uv-vec2(.5,.45))*1.3)*(1.-uTone*.7));
+    float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453);
+    col+=(g-.5)*mix(.06,.035,uTone);
+    gl_FragColor=vec4(col,1.);
+  }` })));
+function bgSize() { bgR.setSize(innerWidth, innerHeight, false); bgR.getDrawingBufferSize(bgU.uRes.value); }
+bgSize(); addEventListener('resize', bgSize);
+addEventListener('pointermove', e => bgU.uMouse.value.set(e.clientX / innerWidth, 1 - e.clientY / innerHeight));
+
+/* ================= 2. 액체 금속 글자 ================= */
+const metalCv = document.getElementById('metal');
+let metal = null;
+async function setupMetal() {
+  await document.fonts.load('900 200px "Pretendard Variable"');
+  const W = 2048, H = 420;
+  const mk = blur => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.filter = blur ? `blur(${blur}px)` : 'none'; x.fillStyle = '#fff';
+    x.font = '900 330px "Pretendard Variable"'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    // 글자 폭을 캔버스에 맞춤
+    const w = x.measureText('K-BEAUTY').width; const s = Math.min(1, (W * .96) / w);
+    x.setTransform(s, 0, 0, 1, W / 2 * (1 - s), 0); x.letterSpacing = '-12px'; x.fillText('K-BEAUTY', W / 2, H / 2 + 12); return c; };
+  const sharp = new THREE.CanvasTexture(mk(0)), soft = new THREE.CanvasTexture(mk(14));
+  const r = new THREE.WebGLRenderer({ canvas: metalCv, alpha: true, antialias: true, premultipliedAlpha: false });
+  r.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const u = { uMask: { value: sharp }, uSoft: { value: soft }, uTime: { value: 0 }, uTexel: { value: new THREE.Vector2(1 / W, 1 / H) }, uMouse: { value: new THREE.Vector2(.5, .5) }, uFade: { value: 1 } };
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, transparent: true,
+    vertexShader: 'varying vec2 vUv; void main(){vUv=uv; gl_Position=vec4(position,1.);}',
+    fragmentShader: `precision highp float; varying vec2 vUv; uniform sampler2D uMask,uSoft; uniform float uTime,uFade; uniform vec2 uTexel,uMouse; ${NOISE}
+    void main(){
+      float a=texture2D(uMask,vUv).r; if(a<.02) discard;
+      vec2 d=uTexel*6.;
+      float hx=texture2D(uSoft,vUv+vec2(d.x,0.)).r-texture2D(uSoft,vUv-vec2(d.x,0.)).r;
+      float hy=texture2D(uSoft,vUv+vec2(0.,d.y)).r-texture2D(uSoft,vUv-vec2(0.,d.y)).r;
+      float h=texture2D(uSoft,vUv).r;
+      float flow=snoise(vUv*vec2(4.,1.6)+vec2(uTime*.18,uTime*.07))*.5+snoise(vUv*vec2(9.,3.)-uTime*.11)*.2;
+      vec3 n=normalize(vec3(-hx*2.4+flow*.07,-hy*2.4+flow*.05,.5+h*.3));
+      vec3 rd=reflect(vec3(0.,0.,-1.),n);
+      float band=rd.y*1.6+rd.x*.4+flow*.35+(vUv.x-uMouse.x)*.4;
+      float st=sin(band*3.4);
+      vec3 env=mix(vec3(.10,.07,.08),vec3(1.,.985,.97),smoothstep(-.25,.35,st));
+      env=mix(env,vec3(.98,.55,.47),smoothstep(.55,1.,sin(band*2.3+1.3))*.45);
+      env=mix(env,vec3(.25,.05,.09),smoothstep(.6,1.,-sin(band*1.7))*.5);
+      float spec=pow(max(dot(n,normalize(vec3(.35,.65,.68))),0.),60.);
+      vec3 col=env+spec*.9;
+      gl_FragColor=vec4(col,a*uFade);
+    }` })));
+  const fit = () => { const b = metalCv.getBoundingClientRect(); r.setSize(b.width, b.height, false); };
+  fit(); addEventListener('resize', fit);
+  addEventListener('pointermove', e => u.uMouse.value.set(e.clientX / innerWidth, 1 - e.clientY / innerHeight));
+  metal = { r, sc, cam, u };
+}
+setupMetal().catch(() => { metalCv.style.display = 'none'; document.querySelector('.metal-fallback').style.display = 'block'; });
+
+/* ================= 3. 3D 펌프 용기 ================= */
+const PARTS = [
+  { n: 1, name: '펌프 헤드', who: '용기', co: '펌텍코리아(251970) · 연우', kpi: '85.4%', kpiS: '펌텍 가동률', side: 1, off: [0, 1.7, 0] },
+  { n: 2, name: '클로저·캡', who: '용기', co: '펌텍코리아 · 연우', kpi: '81.6%', kpiS: '펌텍 2025', side: -1, off: [0, 1.0, 0] },
+  { n: 3, name: '펌프 엔진·딥튜브', who: '용기 부품', co: '펌텍코리아 · 연우', kpi: '6개월+', kpiS: '[현장] 발주 대기', side: 1, off: [1.7, .35, 0] },
+  { n: 4, name: '유리 용기 본체', who: '유리병', co: '— (비상장 다수)', kpi: '—', kpiS: '', side: -1, off: [0, 0, 0] },
+  { n: 5, name: '라벨·단상자', who: '인쇄·포장', co: '— (비상장 다수)', kpi: '—', kpiS: '', side: -1, off: [-1.55, .55, .9] },
+  { n: 6, name: '내용물(벌크)', who: 'ODM', co: '코스맥스(192820) · 한국콜마(161890) · 코스메카(241710) · 씨앤씨(352480)', kpi: '82.0%', kpiS: '콜마 국내', side: 1, off: [0, -2.15, 0] },
+];
+const threeCv = document.getElementById('three'), pin = threeCv.parentElement;
+const R3 = new THREE.WebGLRenderer({ canvas: threeCv, alpha: true, antialias: true });
+R3.setPixelRatio(Math.min(devicePixelRatio, 2)); R3.toneMapping = THREE.ACESFilmicToneMapping; R3.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(R3).fromScene(new RoomEnvironment(), .04).texture;
+const cam = new THREE.PerspectiveCamera(28, 1, .1, 100); cam.position.set(0, .35, 13);
+const key = new THREE.DirectionalLight(0xffe6dc, 2.2); key.position.set(3, 5, 4); scene.add(key);
+const rim = new THREE.DirectionalLight(0xff6a55, 2.5); rim.position.set(-4, 1, -3); scene.add(rim);
+scene.add(new THREE.AmbientLight(0xffffff, .25));
+
+const lathe = (pts, seg = 128) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+const glassM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: .04, transmission: 1, thickness: .55, ior: 1.5, clearcoat: 1, clearcoatRoughness: .05, attenuationColor: new THREE.Color('#ffd9d2'), attenuationDistance: 4, envMapIntensity: 1.2, side: THREE.DoubleSide });
+const goldM = new THREE.MeshPhysicalMaterial({ color: 0xE9CDB0, metalness: 1, roughness: .22, clearcoat: .6, envMapIntensity: 1.3 });
+const liqM = new THREE.MeshPhysicalMaterial({ color: 0xF4A3B5, roughness: .18, clearcoat: 1, clearcoatRoughness: .1, sheen: 1, sheenColor: new THREE.Color('#ffd6de'), envMapIntensity: .9 });
+const plaM = new THREE.MeshPhysicalMaterial({ color: 0xF3EEE9, roughness: .35, transmission: .4, thickness: .2 });
+
+function labelTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  x.fillStyle = '#F6EDE4'; x.fillRect(0, 0, 1024, 512);
+  x.fillStyle = '#E3574A'; x.fillRect(0, 0, 1024, 14); x.fillRect(0, 498, 1024, 14);
+  x.fillStyle = '#170D0E'; x.textAlign = 'center';
+  x.font = 'italic 64px "Instrument Serif"'; x.fillText('Nº 01', 512, 120);
+  x.font = '900 150px "Noto Serif KR"'; x.fillText('SERUM', 512, 285);
+  x.font = '500 34px "JetBrains Mono"'; x.fillText('PDRN · 50 ml · MADE IN KOREA', 512, 360);
+  x.strokeStyle = '#170D0E'; x.lineWidth = 2; x.beginPath(); x.moveTo(330, 410); x.lineTo(694, 410); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+const bottle = new THREE.Group(); scene.add(bottle);
+const groups = {};
+function part(n, ...meshes) { const g = new THREE.Group(); meshes.forEach(m => { m.userData.part = n; g.add(m); }); g.userData.n = n; bottle.add(g); groups[n] = g; return g; }
+// 4 본체
+part(4, new THREE.Mesh(lathe([[0, -1.4], [.74, -1.4], [.84, -1.33], [.86, -1.2], [.86, .52], [.82, .7], [.58, .9], [.34, 1.0], [.29, 1.06], [.29, 1.2], [.31, 1.22], [.31, 1.26], [0, 1.26]]), glassM));
+// 6 내용물
+part(6, new THREE.Mesh(lathe([[0, -1.33], [.72, -1.33], [.8, -1.27], [.8, .32], [.6, .335], [0, .34]]), liqM));
+// 5 라벨
+part(5, new THREE.Mesh(new THREE.CylinderGeometry(.875, .875, 1.05, 128, 1, true, -Math.PI * .42, Math.PI * .84),
+  new THREE.MeshPhysicalMaterial({ map: labelTex(), roughness: .55, clearcoat: .3, side: THREE.DoubleSide }))).position.y = -.42;
+// 2 클로저
+{ const cap = new THREE.Mesh(new THREE.CylinderGeometry(.37, .37, .36, 96), goldM); cap.position.y = 1.36;
+  const rings = [1.22, 1.5].map(y => { const r = new THREE.Mesh(new THREE.TorusGeometry(.372, .018, 12, 96), goldM); r.rotation.x = Math.PI / 2; r.position.y = y; return r; });
+  part(2, cap, ...rings); }
+// 3 엔진·딥튜브
+{ const eng = new THREE.Mesh(new THREE.CylinderGeometry(.13, .11, .62, 48), plaM); eng.position.y = .86;
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, 2.05, 16), plaM); tube.position.y = -.3;
+  part(3, eng, tube); }
+// 1 헤드
+{ const stem = new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, .3, 32), goldM); stem.position.y = 1.66;
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.3, .32, .26, 64), goldM); head.position.y = 1.9;
+  const top = new THREE.Mesh(new THREE.SphereGeometry(.3, 64, 16, 0, Math.PI * 2, 0, Math.PI / 2), goldM); top.scale.y = .25; top.position.y = 2.03;
+  const noz = new THREE.Mesh(new THREE.CylinderGeometry(.055, .065, .5, 32), goldM); noz.rotation.z = Math.PI / 2; noz.position.set(.5, 1.93, 0);
+  part(1, stem, head, top, noz); }
+bottle.rotation.set(.08, -.5, 0);
+
+const ctl = new OrbitControls(cam, threeCv);
+ctl.enableZoom = false; ctl.enablePan = false; ctl.enableDamping = true; ctl.autoRotate = !RM; ctl.autoRotateSpeed = 1.1;
+ctl.minPolarAngle = Math.PI * .3; ctl.maxPolarAngle = Math.PI * .62; ctl.target.set(0, .3, 0);
+
+function size3() { const b = pin.getBoundingClientRect(); R3.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.updateProjectionMatrix(); }
+size3(); addEventListener('resize', size3);
+
+/* 범례·꼬리표 */
+const legend = document.getElementById('legend'), labels = document.getElementById('labels');
+legend.innerHTML = PARTS.map(p => `<div class="row" data-n="${p.n}"><span class="n">${p.n}</span><span class="nm">${p.name}<span>${p.who}</span></span><span class="kpi">${p.kpi}<small>${p.kpiS}</small></span><span class="co">${p.co}</span></div>`).join('');
+labels.innerHTML = PARTS.map(p => `<div class="tag ${p.side < 0 ? 'left' : ''}" data-n="${p.n}"><i></i><span class="ln"></span><span class="bx"><b>${p.n}</b>${p.name}</span></div>`).join('');
+let hot = 0;
+function setHot(n) {
+  if (n === hot) return; hot = n;
+  legend.querySelectorAll('.row').forEach(r => r.classList.toggle('on', +r.dataset.n === n));
+  labels.querySelectorAll('.tag').forEach(r => r.classList.toggle('hot', +r.dataset.n === n));
+  Object.values(groups).forEach(g => g.traverse(m => { if (!m.isMesh) return;
+    if (!m.userData.mat0) m.userData.mat0 = m.material;
+    if (g.userData.n === n) { m.material = m.userData.mat0.clone(); m.material.emissive = new THREE.Color('#E3574A'); m.material.emissiveIntensity = .55; }
+    else m.material = m.userData.mat0; }));
+}
+legend.addEventListener('pointerover', e => { const r = e.target.closest('.row'); if (r) setHot(+r.dataset.n); });
+legend.addEventListener('pointerleave', () => setHot(0));
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+threeCv.addEventListener('pointermove', e => {
+  const b = threeCv.getBoundingClientRect(); ptr.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1);
+  ray.setFromCamera(ptr, cam); const h = ray.intersectObjects(bottle.children, true)[0];
+  setHot(h && explode > .35 ? h.object.userData.part : 0);
+});
+threeCv.addEventListener('pointerleave', () => setHot(0));
+
+/* 스크롤: 표지 → 분해 */
+let explode = 0, stageP = 0;
+const copy0 = document.getElementById('copy0'), copy1 = document.getElementById('copy1'), metalWrap = document.getElementById('metalWrap');
+const progTxt = document.getElementById('progTxt'), progBar = document.getElementById('progBar');
+scroll(p => {
+  stageP = p;
+  explode = smooth(.26, .72, p);
+  copy0.style.opacity = 1 - smooth(.12, .26, p); copy0.style.transform = `translateY(${-40 * smooth(.12, .26, p)}px)`;
+  copy1.style.opacity = smooth(.3, .44, p); copy1.style.transform = `translateY(${30 * (1 - smooth(.3, .44, p))}px)`;
+  metalWrap.style.opacity = 1 - smooth(.1, .3, p); metalWrap.style.transform = `translateY(${-60 * smooth(.1, .3, p)}px) scale(${1 + .08 * smooth(.1, .3, p)})`;
+  labels.style.opacity = smooth(.46, .6, p);
+  progBar.style.width = (p * 100) + '%';
+  progTxt.textContent = p < .28 ? '01 / 표지' : p < .75 ? '02 / 분해' : '03 / 공급사';
+}, { target: document.getElementById('stage'), offset: ['start start', 'end end'] });
+
+/* 바탕 톤: 무대가 끝나면 밝게 */
+scroll(p => { const s = document.getElementById('stage'); const end = s.offsetTop + s.offsetHeight - innerHeight;
+  const t = smooth(end - innerHeight * .1, end + innerHeight * .6, scrollY); bgU.uTone.value = t; document.body.classList.toggle('lighten', t > .5); });
+
+/* 그리기 */
+const tmpBox = new THREE.Box3(), tmpV = new THREE.Vector3(), clock = new THREE.Clock();
+const wide = () => innerWidth > 900;
+function tick() {
+  const t = clock.getElapsedTime(), dt = RM ? 0 : t;
+  bgU.uTime.value = dt; bgR.render(bgScene, bgCam);
+  if (metal && metalWrap.style.opacity !== '0') { metal.u.uTime.value = dt; metal.r.render(metal.sc, metal.cam); }
+  const vis = stageP < .999 || scrollY < document.getElementById('stage').offsetHeight;
+  if (vis) {
+    const e = explode;
+    PARTS.forEach(p => groups[p.n].position.set(p.off[0] * e, p.off[1] * e, p.off[2] * e));
+    groups[5].rotation.y = -.35 * e;
+    const bb = threeCv.getBoundingClientRect(), sh = wide() ? (.2 * (1 - e) + .16 * e) * bb.width : 0;
+    cam.setViewOffset(bb.width, bb.height, -sh, 0, bb.width, bb.height);
+    bottle.position.set(0, -.2 * (1 - e) - .05 * e, 0);
+    cam.position.setLength(13 + 6 * e);
+    ctl.target.set(bottle.position.x, .25 + .1 * e, 0);
+    ctl.update(); R3.render(scene, cam);
+    if (labels.style.opacity > 0) {
+      const b = threeCv.getBoundingClientRect();
+      PARTS.forEach(p => { const g = groups[p.n]; tmpBox.setFromObject(g); tmpBox.getCenter(tmpV); tmpV.x = p.side > 0 ? tmpBox.max.x : tmpBox.min.x;
+        tmpV.project(cam); const x = (tmpV.x * .5 + .5) * b.width, y = (-tmpV.y * .5 + .5) * b.height;
+        const el = labels.querySelector(`[data-n="${p.n}"]`); el.style.transform = `translate(${p.side > 0 ? x - 4 : x - el.offsetWidth + 4}px, ${y - 10}px)`; });
+    }
+  }
+  requestAnimationFrame(tick);
+}
+document.fonts.ready.then(() => { groups[5].children[0].material.map = labelTex(); groups[5].children[0].userData.mat0 = null; tick(); });
+
+/* ================= 4. 숫자 올라가기·나타나기 (Motion) ================= */
+document.querySelectorAll('[data-count]').forEach((el, i) => {
+  const to = +el.dataset.count, dec = +el.dataset.dec, suf = el.dataset.suf;
+  const fmt = v => v.toLocaleString('ko-KR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suf;
+  if (RM) { el.textContent = fmt(to); return; }
+  animate(0, to, { duration: 1.6, delay: .3 + i * .12, ease: [.2, .8, .2, 1], onUpdate: v => el.textContent = fmt(v) });
+});
+inView('.reveal', el => { animate(el, { opacity: [0, 1], y: [40, 0] }, { type: 'spring', duration: .9, bounce: 0 }); }, { amount: .2 });
+
+/* 유리 위 빛 따라오기 */
+document.addEventListener('pointermove', e => { const g = e.target.closest?.('.glass'); if (!g) return; const b = g.getBoundingClientRect();
+  g.style.setProperty('--mx', (e.clientX - b.left) + 'px'); g.style.setProperty('--my', (e.clientY - b.top) + 'px'); });
+
+/* ================= 5. 흐르는 띠 ================= */
+const BRANDS = ['medicube', 'BIODANCE', 'LANEIGE', 'ANUA', 'COSRX', "d'Alba", 'Beauty of Joseon', 'ILLIYOON', 'celimax'];
+const one = BRANDS.map((b, i) => `<span>${i % 2 ? `<em>${b}</em>` : b}<i data-lucide="sparkle"></i></span>`).join('');
+document.getElementById('mq').innerHTML = one + one; lucide.createIcons();
+
+/* ================= 6. 매대 (실제 이미지는 로컬에서만) ================= */
+const CC = { US: '미국', UK: '영국', DE: '독일', ES: '스페인', FR: '프랑스', IT: '이탈리아' };
+const shelf = await (LOCAL ? fetch('local/shelf.json').then(r => r.ok ? r.json() : null).catch(() => null) : null);
+document.getElementById('srcDot').classList.toggle('off', !shelf);
+document.getElementById('srcTxt').textContent = shelf ? 'LOCAL · 실제 이미지' : 'PUBLIC · 그림만';
+const bento = document.getElementById('bento');
+if (!shelf) {
+  bento.outerHTML = `<div class="glass lock"><i data-lucide="lock"></i><div><b>이 칸은 이 컴퓨터에서만 보입니다.</b><br>실제 제품 사진과 NH 아마존 Top100 순위는 공개판에 싣지 않습니다. 로컬호스트에서 열면 사진 카드가 나옵니다.</div></div>`;
+  lucide.createIcons();
+} else {
+  const m = shelf.meta, us = m.us_by_company;
+  document.getElementById('shelfStats').innerHTML = [
+    [m.us_n, '개', '미국 Top100 중 한국 제품'], [us[0].n, '개', `${us[0].company} · 최고 ${us[0].best}위`],
+    [shelf.items.filter(x => Object.values(x.ranks).includes(1)).length, '개', '한 나라 이상에서 1위'], [m.countries.length, '개국', '같은 날 순위 비교']]
+    .map(([v, s, l]) => `<div class="glass reveal2"><b data-c="${v}">0<small>${s}</small></b><span>${l}</span></div>`).join('');
+  document.querySelectorAll('#shelfStats b').forEach(b => { const to = +b.dataset.c, s = b.querySelector('small').outerHTML;
+    inView(b, () => { animate(0, to, { duration: 1.2, onUpdate: v => b.innerHTML = Math.round(v) + s }); }); });
+  const tabs = document.getElementById('ctabs');
+  tabs.innerHTML = [['ALL', '최고 순위'], ...m.countries.map(c => [c, c])].map(([k, l], i) => `<button data-k="${k}" class="${i ? '' : 'on'}">${l}</button>`).join('');
+  const draw = k => {
+    const best = x => k === 'ALL' ? Math.min(...Object.values(x.ranks)) : (x.ranks[k] ?? 999);
+    const items = [...shelf.items].sort((a, b) => best(a) - best(b) || Object.keys(b.ranks).length - Object.keys(a.ranks).length);
+    bento.innerHTML = items.map((x, i) => { const r = best(x), out = r === 999;
+      const rk = k === 'ALL' ? `최고 ${r}위` : out ? `${k} 순위 밖` : `${k} ${r}위`;
+      const price = x.price.US ? `$${x.price.US}` : Object.entries(x.price).map(([c, v]) => `${c} ${v}`)[0];
+      return `<article class="glass card ${i === 0 ? 'big' : ''} ${out ? 'out' : ''}">
+        <div class="ph"><span class="rk ${r === 1 ? 'top' : ''}">${rk}</span><img src="${x.img}?width=${i === 0 ? 900 : 500}" alt="${x.brand} ${x.product}" loading="lazy" referrerpolicy="no-referrer" onerror="this.src='${x.img}'"></div>
+        <div class="meta"><div class="br">${x.brand}</div><div class="pn" title="${x.product}">${x.product}</div>
+          <div class="rr">${m.countries.map(c => x.ranks[c] ? `<span class="${x.ranks[c] === 1 ? 'one' : ''} ${c === k ? 'sel' : ''}">${c} ${x.ranks[c]}</span>` : '').join('')}</div>
+          <div class="cp"><span>${x.company}${x.code ? ' · ' + x.code : ' · 비상장'}</span><span>${price}</span></div></div></article>`; }).join('');
+    if (!RM) animate('.card', { opacity: [0, 1], y: [24, 0] }, { delay: stagger(.04), duration: .5 });
+  };
+  tabs.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(b.dataset.k); });
+  draw('ALL');
+  document.getElementById('shelfSrc').textContent = `${m.source} · ${m.asof} · 사진: ${m.img_src}`;
+  bento.addEventListener('pointermove', e => { const c = e.target.closest('.card'); if (!c) return; const b = c.getBoundingClientRect();
+    c.style.setProperty('--mx', (e.clientX - b.left) + 'px'); c.style.setProperty('--my', (e.clientY - b.top) + 'px'); });
+}
+
+/* ================= 7. 가동률·점유 ================= */
+const UTIL = [['아모레퍼시픽', '오산 스킨케어', 106.7, null], ['아모레퍼시픽', '오산 메이크업', 104.7, null], ['펌텍코리아', '화장품 용기', 85.4, 81.6],
+  ['한국콜마', '국내', 82.0, null], ['LG생활건강', '청주 화장품', 81.1, null], ['메가코스', '기초', 80.0, 66.0], ['한국콜마', '중국 우시', 49.1, null], ['한국콜마', '미국', 8.1, null]];
+document.getElementById('util').innerHTML = UTIL.map(([c, s, v, p]) => `<div class="ubar"><span class="nm"><b>${c}</b><span>${s}</span></span>
+  <div class="tr"><i class="fl ${v >= 100 ? 'over' : v < 50 ? 'low' : ''}" data-w="${v / 110 * 100}"></i>${p ? `<i class="pv" style="left:${p / 110 * 100}%"></i>` : ''}<i class="cap" style="border-left:1px dashed #170D0E;background:none"></i></div>
+  <span class="v ${v >= 100 ? 'hot' : v < 50 ? 'cold' : ''}">${v.toFixed(1)}%</span></div>`).join('');
+const SHARE = [['일본', 37.1, 32.7, '26.10'], ['호주', 21.6, 9.6, '26.10'], ['영국', 18.9, 7.7, '26.09'], ['캐나다', 8.8, 7.8, '26.09']];
+document.getElementById('share').innerHTML = SHARE.map(([n, v, p, m]) => `<div class="share"><span class="c">${n}<small>${m}</small></span>
+  <div class="bars"><div class="b now" style="--w:${v / 40 * 100}%"><i data-w="${v / 40 * 100}"></i><span>${v}%</span></div>
+  <div class="b ago" style="--w:${p / 40 * 100}%"><i data-w="${p / 40 * 100}"></i><span>${p}%</span></div></div></div>`).join('');
+inView('#factory', () => { document.querySelectorAll('#factory [data-w]').forEach((el, i) =>
+  animate(el, { width: ['0%', el.dataset.w + '%'] }, { duration: RM ? 0 : 1.1, delay: i * .05, ease: [.2, .8, .2, 1] })); }, { amount: .3 });
+
+/* ================= 8. 계산기 ================= */
+const PRESETS = { '자사몰': ['house', { fee: 3, ad: 38, log: 6 }], '올영 오프라인': ['store', { fee: 40, ad: 10, log: 3 }], '아마존 미국': ['package', { fee: 15, ad: 20, log: 14 }], '틱톡샵': ['video', { fee: 8, ad: 32, log: 8 }] };
+const FIELDS = [['cogs', '제조원가(ODM)', 5, 40, '#5C0F1D'], ['pkg', '용기·부자재', 2, 20, '#8E2A2A'], ['fee', '채널 수수료', 0, 60, '#E3574A'],
+  ['ad', '광고·마케팅', 0, 50, '#F08A6E'], ['log', '물류', 0, 25, '#F3B49F'], ['opx', '기타 판관비', 0, 25, '#B8A79F']];
+const st = { cogs: 15, pkg: 7, fee: 40, ad: 10, log: 3, opx: 9 };
+const pre = document.getElementById('presets'), sls = document.getElementById('sliders');
+pre.innerHTML = Object.entries(PRESETS).map(([k, [ic]], i) => `<button data-p="${k}" class="${i === 1 ? 'on' : ''}"><i data-lucide="${ic}"></i>${k}</button>`).join('');
+sls.innerHTML = FIELDS.map(([k, l, a, b]) => `<div class="sl"><span>${l}</span><input type="range" min="${a}" max="${b}" data-k="${k}"><span class="v" data-v="${k}"></span></div>`).join('');
+lucide.createIcons();
+let shown = 16;
+function calc() {
+  FIELDS.forEach(([k]) => { sls.querySelector(`[data-k="${k}"]`).value = st[k]; sls.querySelector(`[data-v="${k}"]`).textContent = st[k] + '%'; });
+  const cost = Object.values(st).reduce((a, b) => a + b, 0), op = 100 - cost, out = document.getElementById('out');
+  animate(shown, op, { duration: RM ? 0 : .5, onUpdate: v => { const r = Math.round(v); out.textContent = (r > 0 ? '+' : '') + r + '원'; } }); shown = op;
+  out.classList.toggle('neg', op < 0);
+  document.getElementById('outCap').textContent = `100원 팔면 남는 영업이익 · OPM ${op}%`;
+  const segs = FIELDS.map(([k, l, , , c]) => [st[k], c, l]).concat(op > 0 ? [[op, '#170D0E', '영업이익']] : []);
+  const tot = Math.max(100, cost);
+  document.getElementById('stack').innerHTML = segs.map(([v, c, l]) => `<div style="flex:0 0 ${v / tot * 100}%;background:${c}" title="${l} ${v}">${v >= 6 ? v : ''}</div>`).join('');
+  document.getElementById('stackL').innerHTML = segs.map(([v, c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join('');
+  document.getElementById('formula').textContent = `= 100 − 원가 ${st.cogs} − 용기 ${st.pkg} − 수수료 ${st.fee} − 광고 ${st.ad} − 물류 ${st.log} − 기타 ${st.opx}`;
+}
+pre.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; Object.assign(st, PRESETS[b.dataset.p][1]); pre.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); calc(); });
+sls.addEventListener('input', e => { const k = e.target.dataset.k; if (!k) return; st[k] = +e.target.value; pre.querySelectorAll('button').forEach(x => x.classList.remove('on')); calc(); });
+calc();
+</script>
+</body>
+</html>
