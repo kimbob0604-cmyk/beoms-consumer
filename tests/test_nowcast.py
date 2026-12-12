@@ -55,6 +55,33 @@ class CalcTest(unittest.TestCase):
         self.assertAlmostEqual(b['est'], 0.5 * b['est_exp'] + 0.5 * b['est_season'], places=6)
         self.assertAlmostEqual(b['yoy'], 0.2, places=6)        # (30% + 10%) ÷ 2
 
+    def test_with_prev_weights_by_past_error(self):
+        q = '2026Q1'
+        exp = {**self.exp, q: self.exp['2025Q1'] * 1.3}
+        b = NC.with_prev(NC.blend(exp, self.rev, q, 1.0), exp, self.rev)
+        self.assertAlmostEqual(b['yoy_flow'], 0.3, places=6)          # 섞기 전 값은 남긴다
+        self.assertAlmostEqual(b['g_prev'], 0.1, places=6)
+        self.assertTrue(0.1 <= b['yoy'] <= 0.3)
+        self.assertAlmostEqual(1 + b['yoy'], 1.3 ** b['mix_w'] * 1.1 ** (1 - b['mix_w']), places=3)
+        self.assertAlmostEqual(b['est'], b['base'] * (1 + b['yoy']), places=6)
+
+    def test_with_prev_ignores_later_quarters(self):
+        q = '2025Q1'
+        a = NC.with_prev(NC.blend(self.exp, self.rev, q, 1.0), self.exp, self.rev)
+        later = {**self.rev, '2025Q3': 9999.0, '2025Q4': 9999.0}
+        b = NC.with_prev(NC.blend(self.exp, later, q, 1.0), self.exp, later)
+        self.assertEqual((a['est'], a['mix_w']), (b['est'], b['mix_w']))
+
+    def test_with_prev_falls_back(self):
+        q = '2026Q1'
+        exp = {**self.exp, q: self.exp['2025Q1'] * 1.3}
+        rev = {k: v for k, v in self.rev.items() if k != '2025Q4'}    # 직전 분기 실적이 없으면 수출 추정 그대로
+        b = NC.blend(exp, rev, q, 1.0)
+        m = NC.with_prev(b, exp, rev)
+        self.assertEqual((m['est'], m['mix']), (b['est'], None))
+        out = NC.blend({**self.exp, q: self.exp['2025Q1'] * 2.5}, self.rev, q, 1.0)
+        self.assertIsNone(NC.with_prev(out, self.exp, self.rev)['est'])   # 범위 밖은 섞어서 살리지 않는다
+
     def test_out_of_range_hides_number(self):
         q = '2026Q1'
         exp = {**self.exp, q: self.exp['2025Q1'] * 2.5}       # 수출 +150% → 매출 +150%

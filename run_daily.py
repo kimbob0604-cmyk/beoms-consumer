@@ -42,6 +42,8 @@ STEPS = [
     # 구글 트렌드(주 1회, 막히면 묶음별로 직전 값), 네이버 데이터랩(시술·톡신, 주 1회, 권한 전이면 4 — 실패를 알리지 않는다)
     ('구글 트렌드', ['collect_trends.py'], (0,), '구글 트렌드 일부 실패 — 직전 값 유지'),
     ('네이버 트렌드', ['collect_naver_trends.py'], None, ''),
+    # 화장품 브랜드 일간 검색(네이버 API HUB)·위키백과 조회수 — 하루 한 번, 트렌드→매출 추정의 지표
+    ('화장품 일간 지표', ['collect_beauty_daily.py'], (0,), '화장품 일간 지표(네이버 검색·위키백과) 일부 실패 — 직전 값 유지'),
     # 관심 종목·키워드 기사 제목(네이버 뉴스 검색). 장중에는 범스보드 live.py 가 15분마다 따로 부른다
     ('섹터 뉴스', ['collect_news.py'], (0, 4), '섹터 뉴스(네이버 검색) 일부 실패'),
     # newsbot 의 Amazon·TikTok·Reddit 집계(하루 한 번, 공개 배포 안 함)
@@ -56,6 +58,8 @@ STEPS = [
     ('아마존 Top 100', ['amazon_top100.py', '--scan'], (0,), '아마존 Top 100 PDF 읽기 실패 — 파일 모양 확인(amazon_top100.py)'),
 ]
 BUILD = ('소비재 빌드', ['build_consumer.py'], (0,), 'consumer.json 빌드 실패')
+# 빌드 뒤: 화장품 트렌드 엔진 — 일간 지표를 과거 분기로 시험하고 4분기 추정·범위를 하루 한 줄 기록 (db/nowcast.db trend_est, 공개 배포 안 함)
+TREND = ('트렌드 엔진', ['trend_nowcast.py'], (0, 4), '화장품 트렌드 엔진 실패 — 직전 결과 유지')
 # 빌드 뒤: 텔레그램 봇 아침 글(평일 데일리 브리프·매일 뉴스 모음·토요일 주간 모멘텀 — 13시 전, 하루 한 번, 꺼져 있으면 4)
 BOT = ('텔레그램 봇', ['consumer_bot.py', 'daily'], (0, 4), '텔레그램 봇(@beomjun_consumer_bot) 아침 글 실패 — 다음 실행에서 다시 보냄')
 # 암호 배포 https://kimbob0604-cmyk.github.io/beoms-consumer/ (CONSUMER_PASS 가 없으면 0 으로 건너뜀, 바뀐 게 없으면 건너뜀)
@@ -83,7 +87,7 @@ def main() -> int:
     except BlockingIOError:
         print('이미 실행 중이라 건너뜀')
         return 0
-    steps = [BUILD, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
+    steps = [BUILD, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, TREND, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
     problems = []
     with open(LOG_DIR / f'daily_{datetime.now():%Y%m%d}.log', 'a', encoding='utf-8') as log:
         for step, args, ok, why in steps:

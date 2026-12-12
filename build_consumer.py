@@ -461,7 +461,7 @@ def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str) -> list:
                     nxt = {**nxt, 'months': part[2], 'verdict': None}      # 덜 찬 분기는 판정을 내지 않는다
             past = [{'q': h['q'], 'est': round(h['est']), 'act': round(h['act']), 'err': round(h['err'], 4)}
                     for h in K.hindcast(main['exp_q'], rev_q)]
-        nc = nowcast_row(t, fx, flows, rev_q, opm)
+        nc = nowcast_row(t, fx, flows, rev_q, opm, s['sector'] in NC.MIX_SECTORS)
         qs = sorted(set(rev_q) | set(main['exp_q'] if main else {}))[-14:]
         # 화면에서 프록시(흐름)를 바꿔 다시 계산할 때 쓰는 값: 분기 매출, 아직 실적이 안 나온 분기의 컨센서스, 영업이익률
         last_rev = max(rev_q) if rev_q else ''
@@ -483,8 +483,9 @@ def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str) -> list:
     return out
 
 
-def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm) -> dict | None:
-    """수출로 본 분기 매출 추정판의 한 줄 (nowcast.py). 회사 지역 흐름 중 수출 가중치가 가장 큰 것(같으면 상관 높은 것)을 쓴다"""
+def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm, mix: bool = False) -> dict | None:
+    """수출로 본 분기 매출 추정판의 한 줄 (nowcast.py). 회사 지역 흐름 중 수출 가중치가 가장 큰 것(같으면 상관 높은 것)을 쓴다.
+    mix = 직전 분기 전년비와 섞는 업종(화장품)"""
     cands = [(NC.weight(f['r'], f['nq'], f['cover']), f) for f in flows if f['kind'] == 'sigungu' and f['basis'] != 'scan']
     cands = [(w, f) for w, f in cands if w is not None]
     if not cands:
@@ -498,6 +499,8 @@ def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm) -> dict | Non
     b = NC.blend(eq, rev_q, q, w)
     if not b:
         return None
+    if mix:
+        b = NC.with_prev(b, f['exp_q'], rev_q)
     r1 = lambda v: None if v is None else round(v, 1)
     r4 = lambda v: None if v is None else round(v, 4)
     op = b['est'] * opm if b['est'] is not None and opm is not None else None
@@ -507,7 +510,9 @@ def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm) -> dict | Non
             'est_season': r1(b['est_season']), 'a': r4(b['a']), 'b': r4(b['b']), 'r2': r4(b['r2']), 'n': b['n'],
             'op': r1(op), 'exp_q': r1(eq[q]),
             'past': [{k: (r1(v) if k in ('est', 'act') else r4(v) if k != 'q' else v) for k, v in h.items()}
-                     for h in NC.backcast(f['exp_q'], rev_q, b['w'])]}
+                     for h in (b.get('past') or NC.backcast(f['exp_q'], rev_q, b['w']))],
+            **({'est_flow': r1(b['est_flow']), 'yoy_flow': r4(b['yoy_flow']), 'g_prev': r4(b['g_prev']), 'mix_w': b['mix_w'],
+                'mix': {k: r4(v) for k, v in b['mix'].items()}} if b.get('mix') else {})}
 
 
 def nowcast_board(stocks: list, last_ym: str, nc_conn=None) -> dict | None:
@@ -536,9 +541,12 @@ def nowcast_board(stocks: list, last_ym: str, nc_conn=None) -> dict | None:
     if past:
         lq = max(past)
         back = {**NC.summarize(lq, past[lq]), 'q': lq}
+    mx = [s['nc']['mix'] for s in rows if s['nc'].get('mix') and s['nc']['mix']['n']]      # 화장품 섞기의 과거 오차 (분기 수로 가중)
+    nm = sum(m['n'] for m in mx)
+    mix = {'cos': len(mx), 'n': nm, **{k: round(sum(m[k] * m['n'] for m in mx) / nm, 4) for k in ('mae', 'mae_flow', 'mae_prev')}} if nm else None
     up = sum(1 for s in shown if s['nc']['yoy'] >= 0)
     return {'q': q, 'last_ym': last_ym, 'progress': NC.progress(q, last_ym), 'n': len(shown), 'up': up, 'down': len(shown) - up,
-            'out': sum(1 for s in rows if s['nc']['q'] == q and s['nc']['range']), 'acc': acc, 'back': back,
+            'out': sum(1 for s in rows if s['nc']['q'] == q and s['nc']['range']), 'acc': acc, 'back': back, 'mix': mix,
             'lo': NC.LO, 'hi': NC.HI, 'r_low': NC.R_LOW, 'rev_min': NC.REV_MIN}
 
 

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디자인 견본 A·B·C · Beom's Consumer</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://hangeul.pstatic.net/hangeul_static/css/maru-buri.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Serif+KR:wght@600;900&family=Cormorant+Garamond:ital,wght@0,600;1,500&display=swap">
+<style>
+/* ===== 공통 ===== */
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 14px/1.55 "Pretendard Variable", Pretendard, -apple-system, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.case { display: none; min-height: 100vh; }
+body[data-case="a"] .ca, body[data-case="b"] .cb, body[data-case="c"] .cc { display: block; }
+.switch { position: fixed; z-index: 100; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px;
+  background: rgba(20,20,20,.88); border-radius: 999px; box-shadow: 0 6px 24px rgba(0,0,0,.25); backdrop-filter: blur(8px); }
+.ca .out b, .cb .out b, .cc .out b { white-space: nowrap; }
+.switch button { white-space: nowrap; border: 0; background: transparent; color: #cfcfcf; font: 600 13px/1 inherit; padding: 9px 14px; border-radius: 999px; cursor: pointer; }
+.switch button.on { background: #fff; color: #111; }
+.switch .k { opacity: .55; font-weight: 500; margin-right: 4px; }
+.note-src { font-size: 11px; }
+svg text { font-family: "Pretendard Variable", Pretendard, sans-serif; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ===== A 리서치 저널 · 동판화 ===== */
+.ca { --paper: #F2EDE4; --paper2: #E9E2D6; --ink: #14110E; --ink2: #4A443C; --mute: #7A7266; --red: #D9381E; --up: #B3261E; --down: #2D4A7A; --line: #14110E;
+  background: var(--paper); color: var(--ink); }
+.ca .bar { display: flex; align-items: center; gap: 28px; padding: 14px 40px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--paper); z-index: 5; }
+.ca .mark { font: 600 17px/1 "Cormorant Garamond", serif; letter-spacing: .22em; text-transform: uppercase; }
+.ca .mark i { color: var(--red); font-style: normal; }
+.ca .tabs { display: flex; gap: 22px; font-size: 13px; color: var(--ink2); }
+.ca .tabs a { padding: 4px 0; border-bottom: 2px solid transparent; }
+.ca .tabs a.on { color: var(--ink); font-weight: 700; border-color: var(--red); }
+.ca .stamp-date { margin-left: auto; font-size: 12px; color: var(--mute); }
+.ca .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 0; border-bottom: 1px solid var(--line); }
+.ca .hero-l { padding: 56px 40px 40px; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+.ca .kicker { font-size: 12px; letter-spacing: .14em; color: var(--red); font-weight: 700; }
+.ca h1 { font: 800 58px/1.12 "MaruBuri", "Noto Serif KR", serif; letter-spacing: -0.035em; margin: 16px 0 18px; }
+.ca h1 u { text-decoration: none; background: linear-gradient(transparent 70%, rgba(217,56,30,.28) 70%); }
+.ca .lede { font-size: 15px; color: var(--ink2); max-width: 30em; }
+.ca .band { margin-top: auto; display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.ca .band > div { padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ca .band b { display: block; font: 700 30px/1.1 "MaruBuri", serif; letter-spacing: -0.02em; }
+.ca .band b small { font: 600 14px/1 Pretendard, sans-serif; color: var(--up); margin-left: 6px; letter-spacing: 0; }
+.ca .band span { font-size: 12px; color: var(--ink2); }
+.ca .band em { display: block; font-style: normal; font-size: 11px; color: var(--mute); margin-top: 2px; }
+.ca .hero-r { padding: 28px 28px 20px; position: relative; }
+.ca .fig-title { font-size: 12px; color: var(--mute); display: flex; justify-content: space-between; }
+.ca .fig-title b { color: var(--ink); }
+.ca .legend { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px; }
+.ca .legend td { padding: 5px 6px; border-top: 1px solid rgba(20,17,14,.18); vertical-align: top; }
+.ca .legend .n { width: 22px; }
+.ca .legend .n i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; border: 1.2px solid var(--red); color: var(--red); font: 700 11px/1 Pretendard; font-style: normal; }
+.ca .legend .co { color: var(--ink2); }
+.ca .legend tr.hl td { background: rgba(217,56,30,.07); }
+/* 스크롤 장면 */
+.ca .scene { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
+.ca .scene-fig { position: sticky; top: 52px; height: calc(100vh - 52px); padding: 24px 40px; border-right: 1px solid var(--line); display: flex; flex-direction: column; justify-content: center; }
+.ca .scene-fig .cap { font: 700 13px/1.4 Pretendard; color: var(--red); letter-spacing: .1em; }
+.ca .steps { padding: 0 40px; }
+.ca .step { min-height: 88vh; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px dashed rgba(20,17,14,.25); opacity: .35; transition: opacity .4s; }
+.ca .step.on { opacity: 1; }
+.ca .step .no { font: italic 500 22px/1 "Cormorant Garamond", serif; color: var(--red); }
+.ca .step h2 { font: 800 34px/1.2 "MaruBuri", serif; letter-spacing: -0.03em; margin: 8px 0 12px; }
+.ca .step p { color: var(--ink2); max-width: 32em; }
+.ca .kv { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; margin-top: 18px; font-size: 13px; align-items: center; max-width: 30em; }
+.ca .kv .bar2 { height: 8px; background: repeating-linear-gradient(135deg, var(--ink) 0 1px, transparent 1px 4px); border: 1px solid var(--ink); position: relative; }
+.ca .kv .bar2.r { background: repeating-linear-gradient(135deg, var(--red) 0 1px, transparent 1px 3px); border-color: var(--red); }
+.ca .kv .bar2 .prev { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.ca .kv b { font-weight: 700; }
+.ca .kv .d { font-size: 11px; color: var(--mute); }
+/* 아래 두 칸 */
+.ca .low { display: grid; grid-template-columns: 1.15fr .85fr; border-bottom: 1px solid var(--line); }
+.ca .low > section { padding: 32px 40px 40px; position: relative; }
+.ca .low > section + section { border-left: 1px solid var(--line); background: var(--paper2); }
+.ca h3 { font: 800 22px/1.3 "MaruBuri", serif; margin: 0 0 4px; letter-spacing: -0.02em; }
+.ca .sub { font-size: 12px; color: var(--mute); margin-bottom: 14px; }
+.ca table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ca table.t th { font: 600 12px/1.3 "MaruBuri", serif; text-align: right; padding: 8px 8px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); color: var(--ink2); }
+.ca table.t th:first-child, .ca table.t td:first-child, .ca table.t th:nth-child(2), .ca table.t td:nth-child(2) { text-align: left; }
+.ca table.t td { padding: 8px; border-bottom: 1px solid rgba(20,17,14,.15); text-align: right; }
+.ca table.t td.hot { color: var(--up); font-weight: 700; }
+.ca table.t td.cold { color: var(--down); }
+.ca table.t tr:last-child td { border-bottom: 1px solid var(--ink); }
+.ca .memo { position: relative; margin: 20px 0 0 auto; width: 300px; transform: rotate(-2.5deg); font: 23px/1.15 "Nanum Pen Script", cursive; color: var(--red); }
+.ca .memo s { text-decoration-thickness: 2px; }
+.ca .memo .seal { display: inline-grid; place-items: center; width: 54px; height: 54px; border: 2px solid var(--red); border-radius: 50%; font: 700 12px/1.1 "MaruBuri"; transform: rotate(-14deg); margin-left: 8px; vertical-align: middle; text-align: center; }
+.ca .memo small { display: block; font: 11px/1.3 Pretendard; color: var(--mute); transform: none; margin-top: 4px; }
+.ca .calc .row { display: grid; grid-template-columns: 7.5em 1fr 4.2em; gap: 10px; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(20,17,14,.12); }
+.ca .calc input[type=range] { width: 100%; accent-color: var(--red); }
+.ca .calc .v { text-align: right; font-weight: 700; }
+.ca .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ca .presets button { font: 600 12px/1 inherit; padding: 7px 10px; border: 1px solid var(--ink); background: transparent; cursor: pointer; }
+.ca .presets button.on { background: var(--ink); color: var(--paper); }
+.ca .out { margin-top: 16px; display: flex; align-items: baseline; gap: 12px; border-top: 2px solid var(--ink); padding-top: 12px; }
+.ca .out b { font: 800 44px/1 "MaruBuri", serif; letter-spacing: -0.03em; }
+.ca .out b.neg { color: var(--down); }
+.ca .out span { font-size: 12px; color: var(--ink2); }
+.ca .judge { padding: 32px 40px 110px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.ca .judge > div { border-left: 1px solid var(--line); padding: 0 20px; font-size: 13px; color: var(--ink2); }
+.ca .judge h4 { font: 800 15px/1.3 "MaruBuri"; color: var(--ink); margin: 0 0 6px; }
+.ca .draw-in path, .ca .draw-in rect, .ca .draw-in line { stroke-dasharray: 900; stroke-dashoffset: 900; animation: draw 2.2s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* ===== B 리퀴드·크롬 ===== */
+.cb { --bg: #07080B; --txt: #EEF0F4; --sub: #9AA1AD; --line: rgba(255,255,255,.12); --up: #FF8A7A; --down: #7FA8FF; --acc: #C8D3FF;
+  background: radial-gradient(1200px 700px at 70% -10%, #1C2233 0%, transparent 60%), radial-gradient(900px 600px at 0% 100%, #22161E 0%, transparent 55%), var(--bg);
+  color: var(--txt); }
+.cb .bar { position: sticky; top: 14px; z-index: 5; margin: 14px auto 0; width: min(1100px, calc(100% - 40px)); display: flex; align-items: center; gap: 22px; padding: 10px 14px 10px 20px;
+  border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 40px rgba(0,0,0,.4); }
+.cb .mark { font: 800 16px/1 Pretendard; letter-spacing: .02em;
+  background: linear-gradient(100deg, #8d939c 0%, #f7f9fc 18%, #6d737d 34%, #e9edf3 52%, #7c828c 70%, #ffffff 86%, #8d939c 100%); background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: chrome 6s linear infinite; }
+@keyframes chrome { to { background-position: -220% 0; } }
+.cb .tabs { display: flex; gap: 4px; font-size: 13px; color: var(--sub); }
+.cb .tabs a { padding: 7px 12px; border-radius: 999px; }
+.cb .tabs a.on { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
+.cb .stamp-date { margin-left: auto; font-size: 12px; color: var(--sub); }
+.cb .hero { width: min(1100px, calc(100% - 40px)); margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 82vh; gap: 20px; }
+.cb .kicker { font-size: 12px; color: var(--acc); letter-spacing: .16em; font-weight: 600; }
+.cb h1 { font: 800 60px/1.06 Pretendard; letter-spacing: -0.045em; margin: 14px 0 16px;
+  background: linear-gradient(180deg, #ffffff 0%, #c9ced8 55%, #7d8492 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cb .lede { color: var(--sub); font-size: 15px; max-width: 28em; }
+.cb .chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 26px; }
+.cb .glass { background: linear-gradient(160deg, rgba(255,255,255,.11), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.16); border-radius: 18px;
+  backdrop-filter: blur(16px) saturate(170%); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -1px 0 rgba(255,255,255,.04), 0 18px 50px rgba(0,0,0,.35); position: relative; overflow: hidden; }
+.cb .glass::after { content: ""; position: absolute; inset: 0; background: radial-gradient(240px 120px at var(--mx, 30%) var(--my, 0%), rgba(255,255,255,.16), transparent 70%); pointer-events: none; }
+.cb .chips .glass { padding: 14px 16px; }
+.cb .chips b { display: block; font: 700 28px/1.1 Pretendard; letter-spacing: -0.03em; }
+.cb .chips b small { font-size: 13px; color: var(--up); margin-left: 6px; font-weight: 600; letter-spacing: 0; }
+.cb .chips span { font-size: 12px; color: var(--sub); }
+.cb .chips em { display: block; font-style: normal; font-size: 11px; color: #6f7684; margin-top: 2px; }
+.cb .stage { perspective: 1200px; display: grid; place-items: center; }
+.cb .stage .tilt { transform-style: preserve-3d; transition: transform .15s ease-out; filter: drop-shadow(0 40px 60px rgba(120,140,255,.18)); }
+.cb .stage .hint { font-size: 11px; color: #6f7684; text-align: center; margin-top: 4px; }
+.cb .wrap { width: min(1100px, calc(100% - 40px)); margin: 0 auto; display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; padding: 10px 0 40px; }
+.cb .wrap .glass { padding: 22px 24px; }
+.cb h3 { font: 700 20px/1.3 Pretendard; margin: 0 0 2px; letter-spacing: -0.02em; }
+.cb .sub { font-size: 12px; color: var(--sub); margin-bottom: 12px; }
+.cb table.t { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cb table.t th { font-weight: 600; font-size: 12px; color: var(--sub); text-align: right; padding: 8px; border-bottom: 1px solid var(--line); }
+.cb table.t th:first-child, .cb table.t td:first-child, .cb table.t th:nth-child(2), .cb table.t td:nth-child(2) { text-align: left; }
+.cb table.t td { padding: 9px 8px; border-bottom: 1px solid rgba(255,255,255,.06); text-align: right; }
+.cb table.t td.hot { color: var(--up); font-weight: 700; }
+.cb table.t td.cold { color: var(--down); }
+.cb .memo { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: rgba(255,138,122,.08); border: 1px solid rgba(255,138,122,.25); font-size: 13px; }
+.cb .memo .tag { flex: none; font-size: 11px; font-weight: 700; color: #1a0d0b; background: var(--up); padding: 3px 7px; border-radius: 999px; }
+.cb .memo small { display: block; color: var(--sub); font-size: 11px; margin-top: 2px; }
+.cb .calc .row { display: grid; grid-template-columns: 7.5em 1fr 4.2em; gap: 10px; align-items: center; font-size: 13px; padding: 7px 0; }
+.cb .calc input[type=range] { width: 100%; accent-color: #c9d2ff; }
+.cb .calc .v { text-align: right; font-weight: 700; }
+.cb .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cb .presets button { font: 600 12px/1 inherit; color: var(--txt); padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); cursor: pointer; }
+.cb .presets button.on { background: rgba(255,255,255,.9); color: #0b0c10; }
+.cb .out { margin-top: 14px; display: flex; align-items: baseline; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cb .out b { font: 800 46px/1 Pretendard; letter-spacing: -0.04em; background: linear-gradient(180deg, #fff, #9aa3b3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.cb .out b.neg { background: linear-gradient(180deg, #b6ccff, #5d7fd6); -webkit-background-clip: text; background-clip: text; }
+.cb .out span { font-size: 12px; color: var(--sub); }
+.cb .shares { width: min(1100px, calc(100% - 40px)); margin: 0 auto; padding: 0 0 20px; }
+.cb .shares .glass { padding: 22px 24px; }
+.cb .sh { display: grid; grid-template-columns: 5em 1fr 4.5em; gap: 12px; align-items: center; font-size: 13px; margin: 8px 0; }
+.cb .sh .track { height: 10px; border-radius: 99px; background: rgba(255,255,255,.07); position: relative; overflow: hidden; }
+.cb .sh .fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #6d7385, #e9eef7 60%, #9ea6b8); }
+.cb .sh .prev { position: absolute; top: 0; bottom: 0; width: 2px; background: #ff8a7a; }
+.cb .judge { width: min(1100px, calc(100% - 40px)); margin: 0 auto; padding: 10px 0 110px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.cb .judge > div { padding: 16px 18px; font-size: 13px; color: var(--sub); }
+.cb .judge h4 { margin: 0 0 6px; color: var(--txt); font-size: 15px; }
+
+/* ===== C 진홍 몰입형 ===== */
+.cc { --crim: #C8102E; --crim2: #8E0B21; --paper: #F4EFE6; --ink: #0F0D0C; --mute: #6F6A63; --up: #C8102E; --down: #1F3A68;
+  background: var(--paper); color: var(--ink); }
+.cc .hero { position: relative; height: 170vh; background: var(--crim); color: var(--paper); }
+.cc .hero-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; place-items: center; }
+.cc .topnav { position: absolute; top: 18px; left: 22px; right: 22px; display: flex; justify-content: space-between; align-items: center; z-index: 3; font-size: 12px; }
+.cc .topnav .mark { font: 900 15px/1 "Noto Serif KR", serif; letter-spacing: .06em; }
+.cc .topnav .menu { display: flex; border: 1px solid var(--paper); }
+.cc .topnav .menu a { padding: 7px 12px; border-left: 1px solid var(--paper); letter-spacing: .08em; }
+.cc .topnav .menu a:first-child { border-left: 0; background: var(--paper); color: var(--crim); font-weight: 700; }
+.cc .giant { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1; pointer-events: none; }
+.cc .giant span { font: 900 clamp(64px, 13vw, 190px)/0.92 "Noto Serif KR", serif; letter-spacing: -0.05em; color: var(--paper); mix-blend-mode: normal; }
+.cc .giant span.o { -webkit-text-stroke: 2px var(--paper); color: transparent; }
+.cc .hero-fig { position: relative; z-index: 2; width: min(420px, 70vw); }
+.cc .hero-foot { position: absolute; left: 22px; right: 22px; bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; z-index: 3; font-size: 12px; }
+.cc .hero-foot b { font: 900 46px/1 "Noto Serif KR", serif; letter-spacing: -0.03em; display: block; }
+.cc .hero-foot .scroll { letter-spacing: .3em; font-size: 11px; }
+.cc .sec { padding: 70px 6vw; border-bottom: 1px solid var(--ink); }
+.cc .sec h2 { font: 900 clamp(36px, 5vw, 64px)/1.05 "Noto Serif KR", serif; letter-spacing: -0.04em; margin: 0 0 22px; }
+.cc .sec h2 em { font-style: normal; color: var(--crim); }
+.cc .nums { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 3px solid var(--ink); }
+.cc .nums > div { padding: 18px 16px 18px 0; border-right: 1px solid var(--ink); }
+.cc .nums > div + div { padding-left: 16px; }
+.cc .nums > div:last-child { border-right: 0; }
+.cc .nums b { display: block; font: 900 54px/1 "Noto Serif KR", serif; letter-spacing: -0.04em; }
+.cc .nums b small { font: 700 15px/1 Pretendard; color: var(--crim); margin-left: 4px; letter-spacing: 0; }
+.cc .nums span { font-size: 13px; }
+.cc .nums em { display: block; font-style: normal; font-size: 11px; color: var(--mute); margin-top: 4px; }
+.cc .split { display: grid; grid-template-columns: 1fr 1fr; gap: 6vw; }
+.cc table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cc table.t th { text-align: right; font: 700 11px/1 Pretendard; letter-spacing: .12em; padding: 10px 8px; background: var(--ink); color: var(--paper); }
+.cc table.t th:first-child, .cc table.t td:first-child, .cc table.t th:nth-child(2), .cc table.t td:nth-child(2) { text-align: left; }
+.cc table.t td { padding: 10px 8px; border-bottom: 1px solid var(--ink); text-align: right; }
+.cc table.t td.hot { background: var(--crim); color: var(--paper); font-weight: 700; }
+.cc table.t td.cold { color: var(--down); font-weight: 700; }
+.cc .memo { margin-top: 18px; border: 2px solid var(--crim); padding: 14px 16px; position: relative; font: 22px/1.2 "Nanum Pen Script", cursive; color: var(--crim); }
+.cc .memo::before { content: "현장"; position: absolute; top: -11px; left: 12px; background: var(--paper); padding: 0 6px; font: 900 12px/22px "Noto Serif KR"; letter-spacing: .2em; }
+.cc .memo small { display: block; font: 11px/1.3 Pretendard; color: var(--mute); margin-top: 4px; }
+.cc .calcbox { background: var(--ink); color: var(--paper); padding: 26px 28px; }
+.cc .calcbox h3 { font: 900 26px/1.2 "Noto Serif KR"; margin: 0 0 4px; }
+.cc .calcbox .sub { font-size: 12px; color: #A49D93; margin-bottom: 12px; }
+.cc .calc .row { display: grid; grid-template-columns: 7.5em 1fr 4.2em; gap: 10px; align-items: center; font-size: 13px; padding: 7px 0; border-bottom: 1px solid #2B2724; }
+.cc .calc input[type=range] { width: 100%; accent-color: var(--crim); }
+.cc .calc .v { text-align: right; font-weight: 700; }
+.cc .presets { display: flex; flex-wrap: wrap; gap: 0; margin-bottom: 10px; border: 1px solid var(--paper); width: max-content; max-width: 100%; }
+.cc .presets button { font: 700 12px/1 inherit; letter-spacing: .04em; color: var(--paper); padding: 9px 12px; border: 0; border-left: 1px solid var(--paper); background: transparent; cursor: pointer; }
+.cc .presets button:first-child { border-left: 0; }
+.cc .presets button.on { background: var(--crim); }
+.cc .out { margin-top: 16px; display: flex; align-items: baseline; gap: 12px; }
+.cc .out b { font: 900 64px/1 "Noto Serif KR"; letter-spacing: -0.05em; color: var(--paper); }
+.cc .out b.neg { color: #8FB0FF; }
+.cc .out span { font-size: 12px; color: #A49D93; }
+.cc .judge { padding: 40px 6vw 120px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4vw; font-size: 13px; color: #3c3833; }
+.cc .judge h4 { font: 900 18px/1.2 "Noto Serif KR"; margin: 0 0 6px; color: var(--ink); }
+.cc .sh { display: grid; grid-template-columns: 5em 1fr 4.5em; gap: 12px; align-items: center; font-size: 14px; margin: 10px 0; }
+.cc .sh .track { height: 22px; background: repeating-linear-gradient(90deg, rgba(15,13,12,.12) 0 1px, transparent 1px 10%); position: relative; border-bottom: 1px solid var(--ink); }
+.cc .sh .fill { position: absolute; inset: 0 auto 0 0; background: var(--crim); }
+.cc .sh .prev { position: absolute; top: -4px; bottom: -4px; width: 3px; background: var(--ink); }
+.cc .sh b { font: 900 22px/1 "Noto Serif KR"; text-align: right; }
+
+.ca .hero-r svg { display: block; width: 100%; max-height: 500px; margin: 4px auto 0; }
+.ca .scene-fig svg { display: block; width: 100%; max-height: calc(100vh - 150px); margin: 10px auto 0; }
+.cb #figB svg { display: block; width: min(380px, 80vw); max-height: 72vh; }
+.cc .hero-fig svg { display: block; width: 100%; max-height: 74vh; }
+/* 좁은 화면 */
+.ca .tabs a, .cb .tabs a { white-space: nowrap; }
+@media (max-width: 1100px) { .ca .tabs, .cb .tabs { display: none; } }
+@media (max-width: 900px) {
+  .ca .hero, .ca .scene, .ca .low, .cb .hero, .cb .wrap, .cc .split { grid-template-columns: 1fr; }
+  .ca .scene-fig { position: relative; height: auto; top: 0; }
+  .ca h1 { font-size: 40px; } .cb h1 { font-size: 42px; }
+  .cc .nums { grid-template-columns: repeat(2, 1fr); }
+  .ca .memo { position: relative; right: auto; top: auto; margin-top: 16px; }
+  .ca .judge, .cb .judge, .cc .judge { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body data-case="a">
+
+<nav class="switch" aria-label="견본 고르기">
+  <button data-c="a" class="on"><span class="k">1</span>A 리서치 저널</button>
+  <button data-c="b"><span class="k">2</span>B 리퀴드·크롬</button>
+  <button data-c="c"><span class="k">3</span>C 진홍 몰입형</button>
+  <button onclick="location.href='d.html'" style="background:#E3574A;color:#fff"><span class="k">4</span>D 셰이더·3D·유리 →</button>
+</nav>
+
+<!-- ======================= A ======================= -->
+<div class="case ca">
+  <header class="bar">
+    <div class="mark">Beom<i>’</i>s Consumer</div>
+    <nav class="tabs"><a>오늘</a><a>수출 업황</a><a>해외 수요</a><a>종목</a><a>컨콜</a><a class="on">화장품 구조</a></nav>
+    <div class="stamp-date">2026.12.11 금 · 견본</div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-l">
+      <div class="kicker">K-BEAUTY SUPPLY CHAIN · Nº 01</div>
+      <h1>크림 한 통이<br><u>수출</u>이 되기까지</h1>
+      <p class="lede">펌프 하나, 벌크 한 통, 라벨 한 장마다 상장사가 있다. 분해도의 번호를 따라 내려가면 그 회사의 가동률·매출처·해외 점유가 나온다.</p>
+      <div class="band">
+        <div><span>11월 화장품 수출</span><b>14.46억$<small>+52.8%</small></b><em>산업부 잠정 · 12/1</em></div>
+        <div><span>일본 수입 중 한국산</span><b>37.1%<small>+4.4%p</small></b><em>Comtrade · 26.10 · 작년 32.7%</em></div>
+        <div><span>아모레 오산 스킨케어 가동률</span><b>106.7%</b><em>DART 분기보고서 · 3Q26</em></div>
+        <div><span>방한 외래객 1~10월</span><b>1,927만<small>+21.8%</small></b><em>KOSIS 관광공사 · 26.10</em></div>
+      </div>
+    </div>
+    <div class="hero-r">
+      <div class="fig-title"><b>그림 1. 펌프 용기 분해도</b><span>단면은 오른쪽 절반 · 번호 = 범례</span></div>
+      <div id="figA" class="draw-in"></div>
+      <table class="legend" id="legA"></table>
+    </div>
+  </section>
+
+  <section class="scene">
+    <div class="scene-fig">
+      <div class="cap" id="capA">장면 1 · 용기</div>
+      <div id="figA2"></div>
+    </div>
+    <div class="steps">
+      <div class="step" data-hl="1,2,3" data-cap="장면 1 · 용기">
+        <div class="no">i.</div>
+        <h2>병목은 내용물이 아니라 용기였다</h2>
+        <p>펌프·캡·딥튜브를 만드는 용기 업체 가동률이 2년째 오른다. 펌텍은 수출 매출의 대부분이 해외 Sales Partner를 거쳐 나간다.</p>
+        <div class="kv">
+          <span>펌텍코리아</span><div class="bar2 r" style="width:85.4%"><i class="prev" style="left:95.5%"></i></div><b>85.4%</b>
+          <span class="d">2025 81.6% · 2024 81.4%</span><span></span><span class="d">DART 3Q26</span>
+        </div>
+      </div>
+      <div class="step" data-hl="6" data-cap="장면 2 · 내용물(ODM)">
+        <div class="no">ii.</div>
+        <h2>국내 공장은 꽉, 해외 공장은 빈다</h2>
+        <p>같은 콜마라도 국내 82%, 중국 우시 49%, 미국 8%. 미국 법인 증설 효과는 아직 숫자로 안 보인다.</p>
+        <div class="kv">
+          <span>콜마 국내</span><div class="bar2" style="width:82%"></div><b>82.0%</b>
+          <span>콜마 우시</span><div class="bar2" style="width:49.1%"></div><b>49.1%</b>
+          <span>콜마 미국</span><div class="bar2" style="width:8.1%"></div><b>8.1%</b>
+          <span>메가코스 기초</span><div class="bar2 r" style="width:80%"><i class="prev" style="left:82.5%"></i></div><b>80%</b>
+        </div>
+      </div>
+      <div class="step" data-hl="4,5" data-cap="장면 3 · 해외 매대">
+        <div class="no">iii.</div>
+        <h2>영국·호주에서 점유가 두 배</h2>
+        <p>각국이 UN에 보고한 화장품 수입 중 한국산 비중. 세로 선은 1년 전 같은 달.</p>
+        <div class="kv" id="shA"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="low">
+    <section>
+      <h3>가동률 — 공장이 얼마나 찼나</h3>
+      <div class="sub">DART 정기보고서 '사업의 내용' 표 · 3Q26 누적 · 같은 숫자는 이 탭에만</div>
+      <table class="t" id="tA"></table>
+      <div class="memo">소형 발주 대기<br><s>1~2개월</s> → 6개월+<br>병목은 용기! <span class="seal">현장<br>메모</span>
+        <small>[현장] 브랜드 대표 인스타 요지 · 공식 숫자 아님</small></div>
+    </section>
+    <section class="calc" data-calc>
+      <h3>브랜드 손익 — 100원어치 팔면</h3>
+      <div class="sub">가정 · 채널을 고르거나 막대를 움직이면 다시 계산</div>
+      <div class="presets"></div>
+      <div class="rows"></div>
+      <div class="out"><b class="opm">—</b><span class="per">—</span></div>
+    </section>
+  </section>
+
+  <section class="judge">
+    <div><h4>장점</h4>그림과 숫자가 한 화면에 섞여도 차분하다. 기술 그림(분해도) 요구와 동판화 질감이 그대로 맞는다. 현장 메모가 손글씨로 따로 보여 공식 숫자와 안 헷갈린다.</div>
+    <div><h4>단점</h4>세리프 제목·종이색이 다른 사이트(범스보드·IPO)와 확 다르다. 그림 한 장마다 해칭을 손봐야 해서 그림 제작 시간이 든다.</div>
+    <div><h4>구현 무게</h4>가볍다. 글꼴 2개 + SVG 패턴 + 스크롤 감지뿐. 5개 데이터 탭은 색 변수만 바꾸면 된다.</div>
+  </section>
+</div>
+
+<!-- ======================= B ======================= -->
+<div class="case cb">
+  <header class="bar">
+    <div class="mark">BEOM'S CONSUMER</div>
+    <nav class="tabs"><a>오늘</a><a>수출 업황</a><a>해외 수요</a><a>종목</a><a>컨콜</a><a class="on">화장품 구조</a></nav>
+    <div class="stamp-date">12.11 · 견본</div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="kicker">K-BEAUTY · SUPPLY CHAIN</div>
+      <h1>크림 한 통이<br>수출이 되기까지</h1>
+      <p class="lede">용기를 돌려 보며 부품마다 누가 만드는지, 그 회사 공장이 얼마나 찼는지 본다.</p>
+      <div class="chips">
+        <div class="glass"><span>11월 화장품 수출</span><b>14.46억$<small>+52.8%</small></b><em>산업부 잠정 · 12/1</em></div>
+        <div class="glass"><span>일본 수입 중 한국산</span><b>37.1%<small>+4.4%p</small></b><em>Comtrade · 26.10</em></div>
+        <div class="glass"><span>아모레 오산 가동률</span><b>106.7%</b><em>DART · 3Q26</em></div>
+        <div class="glass"><span>방한 외래객 1~10월</span><b>1,927만<small>+21.8%</small></b><em>KOSIS · 26.10</em></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="tilt" id="tiltB"><div id="figB"></div></div>
+      <div class="hint">마우스를 올리면 기울어짐 — 실제 구현은 three.js 로 돌려 보기</div>
+    </div>
+  </section>
+
+  <section class="shares"><div class="glass">
+    <h3>해외 매대 — 한국산 점유</h3>
+    <div class="sub">각국 화장품 수입 중 한국산 · 빨간 선 = 1년 전 같은 달 · Comtrade</div>
+    <div id="shB"></div>
+  </div></section>
+
+  <section class="wrap">
+    <div class="glass">
+      <h3>가동률</h3>
+      <div class="sub">DART '사업의 내용' · 3Q26</div>
+      <table class="t" id="tB"></table>
+      <div class="memo"><span class="tag">현장</span><div>소형 발주 대기 1~2개월 → 6개월 이상. 병목은 용기.<small>브랜드 대표 인스타 요지 · 공식 숫자 아님</small></div></div>
+    </div>
+    <div class="glass calc" data-calc>
+      <h3>브랜드 손익</h3>
+      <div class="sub">가정 · 유리 패널 = liquid-glass-js 자리</div>
+      <div class="presets"></div>
+      <div class="rows"></div>
+      <div class="out"><b class="opm">—</b><span class="per">—</span></div>
+    </div>
+  </section>
+
+  <section class="judge">
+    <div class="glass"><h4>장점</h4>첫인상이 가장 화려하다. 3D로 돌려 보는 용기와 유리 패널이 '조절하는 도구' 느낌을 준다.</div>
+    <div class="glass"><h4>단점</h4>숫자·표가 유리 위에서 덜 또렷하다. 크롬·유리는 요즘 흔한 스타일이라 '엣지'보다 '유행'에 가깝다. 동판화 같은 기술 그림과 안 맞는다.</div>
+    <div class="glass"><h4>구현 무게</h4>무겁다. three.js + WebGL 유리(html2canvas) — 저사양·모바일 대체 화면이 따로 필요하다.</div>
+  </section>
+</div>
+
+<!-- ======================= C ======================= -->
+<div class="case cc">
+  <section class="hero" id="heroC">
+    <div class="hero-pin">
+      <div class="topnav">
+        <div class="mark">BEOM'S CONSUMER</div>
+        <nav class="menu"><a>화장품 구조</a><a>수출</a><a>수요</a><a>종목</a><a>컨콜</a></nav>
+      </div>
+      <div class="giant"><span>K-BEAUTY</span><span class="o">공급망</span></div>
+      <div class="hero-fig" id="figC"></div>
+      <div class="hero-foot">
+        <div><b>14.46억$</b>11월 화장품 수출 +52.8% · 산업부 잠정</div>
+        <div class="scroll">SCROLL — 부품이 흩어진다</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h2>숫자 넷, <em>지금</em>의 K-뷰티</h2>
+    <div class="nums">
+      <div><b>14.46<small>억$</small></b><span>11월 화장품 수출 +52.8%</span><em>산업부 잠정 · 12/1</em></div>
+      <div><b>37.1<small>%</small></b><span>일본 수입 중 한국산 (작년 32.7%)</span><em>Comtrade · 26.10</em></div>
+      <div><b>106.7<small>%</small></b><span>아모레 오산 스킨케어 가동률</span><em>DART · 3Q26</em></div>
+      <div><b>1,927<small>만</small></b><span>방한 외래객 1~10월 +21.8%</span><em>KOSIS · 26.10</em></div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="split">
+      <div>
+        <h2>공장은 <em>꽉</em> 찼다</h2>
+        <table class="t" id="tC"></table>
+        <div class="memo">소형 발주 대기 1~2개월 → 6개월+, 병목은 용기<small>[현장] 브랜드 대표 인스타 요지 · 공식 숫자 아님</small></div>
+      </div>
+      <div>
+        <h2>매대에선 <em>두 배</em></h2>
+        <div id="shC"></div>
+        <p class="note-src" style="color:var(--mute)">각국 화장품 수입 중 한국산 · 검은 선 = 1년 전 · Comtrade</p>
+        <div class="calcbox calc" data-calc style="margin-top:26px">
+          <h3>100원어치 팔면</h3>
+          <div class="sub">가정 · 채널을 고르면 다시 계산</div>
+          <div class="presets"></div>
+          <div class="rows"></div>
+          <div class="out"><b class="opm">—</b><span class="per">—</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="judge">
+    <div><h4>장점</h4>가장 강렬하고 기억에 남는다. 표지에서 부품이 흩어지는 연출이 '구조를 뜯어본다'는 탭의 목적과 맞는다.</div>
+    <div><h4>단점</h4>진홍 면적이 커서 오래 보면 피곤하다. 오름(빨강)과 바탕색이 겹쳐 숫자 색 규칙을 다시 짜야 한다. 데이터 탭까지 이 톤이면 과하다.</div>
+    <div><h4>구현 무게</h4>중간. 큰 글꼴(굵은 세리프) 무게 + 스크롤 연출. 표지만 C, 나머지는 A로 섞는 것도 가능.</div>
+  </section>
+</div>
+
+<script>
+/* ---------- 데이터 (2026-12-11 실측) ---------- */
+const PARTS = [
+  { n: 1, name: '펌프 디스펜서', who: '용기', co: '펌텍코리아(251970) · 연우(콜마 자회사)' },
+  { n: 2, name: '클로저·캡', who: '용기', co: '펌텍코리아 · 연우' },
+  { n: 3, name: '펌프 엔진·딥튜브', who: '용기 부품', co: '펌텍코리아 · 연우' },
+  { n: 4, name: '용기 본체 (PET·유리)', who: '용기·유리병', co: '—' },
+  { n: 5, name: '라벨·단상자', who: '인쇄·포장', co: '—' },
+  { n: 6, name: '내용물(벌크)', who: 'ODM', co: '코스맥스(192820) · 한국콜마(161890) · 코스메카(241710) · 씨앤씨(352480)' },
+];
+const UTIL = [  // 회사, 사업장, 3Q26, 2025
+  ['아모레퍼시픽', '오산 스킨케어', 106.7, null], ['아모레퍼시픽', '오산 메이크업', 104.7, null],
+  ['펌텍코리아', '화장품 용기', 85.4, 81.6], ['한국콜마', '국내', 82.0, null], ['LG생활건강', '청주 화장품', 81.1, null],
+  ['메가코스', '기초', 80.0, 66.0], ['한국콜마', '중국 우시', 49.1, null], ['한국콜마', '미국', 8.1, null],
+];
+const SHARE = [['일본', 37.1, 32.7, '26.10'], ['호주', 21.6, 9.6, '26.10'], ['영국', 18.9, 7.7, '26.09'], ['캐나다', 8.8, 7.8, '26.09']];
+// 채널 프리셋(100원 기준 %, 가정): 리서치 02·05 — 올영 오프 수수료 ~40, 아마존 8~15 + FBA, 틱톡 6~8 + 제휴, 자사몰 PG ~3 + 광고 큼
+const PRESETS = {
+  '자사몰': { fee: 3, ad: 38, log: 6 }, '올영 오프라인': { fee: 40, ad: 10, log: 3 },
+  '아마존 미국': { fee: 15, ad: 20, log: 14 }, '틱톡샵': { fee: 8, ad: 32, log: 8 },
+};
+const FIELDS = [['cogs', '제조원가(ODM)', 5, 40, 15], ['pkg', '용기·부자재', 2, 20, 7], ['fee', '채널 수수료', 0, 60, 40],
+                ['ad', '광고·마케팅', 0, 50, 10], ['log', '물류', 0, 25, 3], ['opx', '기타 판관비', 0, 25, 9]];
+
+/* ---------- 분해도 SVG (같은 모양, 안마다 칠만 다름) ---------- */
+function drawing(v, id) {
+  const S = {
+    a: { stroke: '#14110E', hl: '#D9381E', num: '#D9381E', txt: '#14110E', lead: '#14110E', bodyFill: `url(#${id}h)`, partFill: `url(#${id}h)`,
+         hlFill: `url(#${id}hr)`, liquid: `url(#${id}hz)`, label: '#F2EDE4', bg: 'none' },
+    b: { stroke: 'rgba(255,255,255,.75)', hl: '#C8D3FF', num: '#C8D3FF', txt: '#EEF0F4', lead: 'rgba(255,255,255,.35)', bodyFill: `url(#${id}glass)`,
+         partFill: `url(#${id}chrome)`, hlFill: `url(#${id}chrome)`, liquid: `url(#${id}liq)`, label: 'rgba(255,255,255,.08)', bg: 'none' },
+    c: { stroke: '#0F0D0C', hl: '#0F0D0C', num: '#F4EFE6', txt: '#F4EFE6', lead: '#F4EFE6', bodyFill: `url(#${id}hc)`, partFill: `url(#${id}hc)`,
+         hlFill: `url(#${id}hc)`, liquid: `url(#${id}hcl)`, label: '#F4EFE6', bg: 'none' },
+  }[v];
+  const defs = `
+    <pattern id="${id}h" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#F2EDE4"/><line x1="0" y1="0" x2="0" y2="4" stroke="#14110E" stroke-width=".7"/></pattern>
+    <pattern id="${id}hr" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="3" fill="#F7E3DC"/><line x1="0" y1="0" x2="0" y2="3" stroke="#D9381E" stroke-width=".9"/></pattern>
+    <pattern id="${id}hz" width="5" height="3" patternUnits="userSpaceOnUse"><rect width="5" height="3" fill="#F2EDE4"/><line x1="0" y1="1.5" x2="5" y2="1.5" stroke="#14110E" stroke-width=".6"/></pattern>
+    <linearGradient id="${id}chrome" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6f8fb"/><stop offset=".3" stop-color="#8a909a"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".75" stop-color="#5f6670"/><stop offset="1" stop-color="#d9dee6"/></linearGradient>
+    <linearGradient id="${id}glass" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="rgba(255,255,255,.22)"/><stop offset=".25" stop-color="rgba(255,255,255,.04)"/><stop offset=".8" stop-color="rgba(255,255,255,.08)"/><stop offset="1" stop-color="rgba(255,255,255,.26)"/></linearGradient>
+    <linearGradient id="${id}liq" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9d8ff" stop-opacity=".85"/><stop offset=".5" stop-color="#ffd4dc" stop-opacity=".7"/><stop offset="1" stop-color="#c8e6ff" stop-opacity=".8"/></linearGradient>
+    <pattern id="${id}hc" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><rect width="4" height="4" fill="#F4EFE6"/><line x1="0" y1="0" x2="0" y2="4" stroke="#0F0D0C" stroke-width="1"/></pattern>
+    <pattern id="${id}hcl" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="3" height="3" fill="#0F0D0C"/><line x1="0" y1="0" x2="0" y2="3" stroke="#C8102E" stroke-width="1.1"/></pattern>
+    <clipPath id="${id}bc"><path d="${BOTTLE}"/></clipPath>
+    <clipPath id="${id}half"><rect x="210" y="190" width="100" height="400"/></clipPath>`;
+  const sw = v === 'b' ? 1 : 1.3;
+  const part = (n, inner) => `<g class="part p${n}" data-n="${n}">${inner}</g>`;
+  const P = (d, extra = '') => `<path d="${d}" fill="${S.partFill}" stroke="${S.stroke}" stroke-width="${sw}" ${extra}/>`;
+  const svg = `
+  <svg viewBox="0 0 440 620" width="100%" role="img" aria-label="펌프 용기 분해도">
+    <defs>${defs}</defs>
+    ${part(1, P('M168 44 h84 a8 8 0 0 1 8 8 v26 h-100 v-26 a8 8 0 0 1 8 -8z') + P('M168 52 h-50 a6 6 0 0 0 0 12 h50z') +
+       `<rect x="203" y="78" width="14" height="22" fill="${S.partFill}" stroke="${S.stroke}" stroke-width="${sw}"/>`)}
+    ${part(2, `<rect x="176" y="110" width="68" height="40" rx="4" fill="${S.partFill}" stroke="${S.stroke}" stroke-width="${sw}"/>` +
+       Array.from({ length: 10 }, (_, i) => `<line x1="${182 + i * 6}" y1="115" x2="${182 + i * 6}" y2="145" stroke="${S.stroke}" stroke-width=".6" opacity=".7"/>`).join(''))}
+    ${part(3, `<rect x="352" y="150" width="22" height="54" rx="4" fill="${S.partFill}" stroke="${S.stroke}" stroke-width="${sw}"/>` +
+       `<line x1="363" y1="204" x2="363" y2="548" stroke="${S.stroke}" stroke-width="${v === 'c' ? 3 : 2.2}"/><circle cx="363" cy="552" r="4" fill="none" stroke="${S.stroke}" stroke-width="1"/>`)}
+    ${part(4, `<path d="${BOTTLE}" fill="${S.bodyFill}" stroke="${S.stroke}" stroke-width="${sw + .2}"/>` +
+       `<g clip-path="url(#${id}bc)"><rect x="120" y="330" width="190" height="260" fill="${S.liquid}" clip-path="url(#${id}half)" class="liq"/></g>` +
+       `<line x1="210" y1="196" x2="210" y2="578" stroke="${S.stroke}" stroke-width=".8" stroke-dasharray="5 4"/>`)}
+    ${part(5, `<rect x="126" y="372" width="84" height="108" fill="${S.label}" stroke="${S.stroke}" stroke-width="${sw}"/>` +
+       `<text x="168" y="414" text-anchor="middle" font-size="13" font-weight="800" fill="${v === 'b' ? '#EEF0F4' : '#14110E'}" letter-spacing="1.5">SERUM</text>` +
+       `<text x="168" y="432" text-anchor="middle" font-size="9.5" fill="${v === 'b' ? '#9AA1AD' : '#4A443C'}">50 ml · Made in Korea</text>` +
+       `<line x1="140" y1="448" x2="196" y2="448" stroke="${S.stroke}" stroke-width=".6"/><line x1="140" y1="456" x2="186" y2="456" stroke="${S.stroke}" stroke-width=".6"/>`)}
+    <g class="part p6" data-n="6"><rect x="0" y="0" width="0" height="0"/></g>
+    ${[[1, 52, 40, 118, 58], [2, 52, 130, 176, 130], [3, 412, 150, 374, 172], [4, 52, 262, 150, 270], [5, 52, 426, 126, 426], [6, 412, 420, 262, 420]]
+      .map(([n, cx, cy, tx, ty]) => `<g class="call c${n}"><line x1="${cx}" y1="${cy}" x2="${tx}" y2="${ty}" stroke="${S.lead}" stroke-width=".8"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="11" fill="${v === 'c' ? '#C8102E' : (v === 'b' ? 'rgba(10,12,18,.8)' : '#F2EDE4')}" stroke="${S.num}" stroke-width="1.4"/>` +
+        `<text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="${S.num}">${n}</text></g>`).join('')}
+    <text x="220" y="606" text-anchor="middle" font-size="10" fill="${S.txt}" opacity=".7">축척 없음 · 단면 = 오른쪽 절반 · 6 = 용기 안의 내용물</text>
+  </svg>`;
+  return svg;
+}
+const BOTTLE = 'M190 196 h40 v34 q0 12 14 18 l40 16 q16 7 16 26 v262 q0 24 -24 24 h-132 q-24 0 -24 -24 v-262 q0 -19 16 -26 l40 -16 q14 -6 14 -18z';
+
+function legend(el) {
+  el.innerHTML = PARTS.map(p => `<tr data-n="${p.n}"><td class="n"><i>${p.n}</i></td><td><b>${p.name}</b></td><td>${p.who}</td><td class="co">${p.co}</td></tr>`).join('');
+}
+function utilTable(el, lastCol = '2025') {
+  el.innerHTML = `<thead><tr><th>회사</th><th>사업장</th><th>3Q26</th><th>${lastCol}</th></tr></thead><tbody>` +
+    UTIL.map(([c, s, v, p]) => `<tr><td>${c}</td><td>${s}</td><td class="${v >= 100 ? 'hot' : v < 50 ? 'cold' : ''}">${v.toFixed(1)}%</td><td>${p == null ? '—' : p.toFixed(1) + '%'}</td></tr>`).join('') + '</tbody>';
+}
+function sharesA(el) {
+  el.innerHTML = SHARE.map(([n, v, p, m]) => `<span>${n}</span><div class="bar2 r" style="width:${v / 40 * 100}%"><i class="prev" style="left:${p / v * 100}%"></i></div><b>${v}%</b>` +
+    `<span class="d">${m}</span><span class="d">1년 전 ${p}%</span><span></span>`).join('');
+}
+function sharesBC(el, big) {
+  el.innerHTML = SHARE.map(([n, v, p, m]) => `<div class="sh"><span>${n} <small style="opacity:.6">${m}</small></span><div class="track"><div class="fill" style="width:${v / 40 * 100}%"></div>` +
+    `<i class="prev" style="left:${p / 40 * 100}%"></i></div><b>${v}%</b></div>`).join('');
+}
+
+/* ---------- 계산기 (세 안 공통) ---------- */
+function calc(root) {
+  const st = { cogs: 15, pkg: 7, fee: 40, ad: 10, log: 3, opx: 9 };
+  const pre = root.querySelector('.presets'), rows = root.querySelector('.rows');
+  pre.innerHTML = Object.keys(PRESETS).map((k, i) => `<button class="${i === 1 ? 'on' : ''}" data-p="${k}">${k}</button>`).join('');
+  rows.innerHTML = FIELDS.map(([k, lab, mn, mx]) => `<div class="row"><span>${lab}</span><input type="range" min="${mn}" max="${mx}" step="1" data-k="${k}"><span class="v" data-v="${k}"></span></div>`).join('');
+  const draw = () => {
+    FIELDS.forEach(([k]) => { root.querySelector(`[data-k="${k}"]`).value = st[k]; root.querySelector(`[data-v="${k}"]`).textContent = st[k] + '%'; });
+    const op = 100 - Object.values(st).reduce((a, b) => a + b, 0);
+    const o = root.querySelector('.opm');
+    o.textContent = (op > 0 ? '+' : '') + op + '원';
+    o.classList.toggle('neg', op < 0);
+    root.querySelector('.per').innerHTML = `100원 팔면 남는 영업이익 · OPM ${op}%<br>= 100 − 원가 ${st.cogs} − 용기 ${st.pkg} − 수수료 ${st.fee} − 광고 ${st.ad} − 물류 ${st.log} − 기타 ${st.opx}`;
+  };
+  pre.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    Object.assign(st, PRESETS[b.dataset.p]);
+    pre.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw();
+  });
+  rows.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { st[k] = +e.target.value; pre.querySelectorAll('button').forEach(x => x.classList.remove('on')); draw(); } });
+  draw();
+}
+
+/* ---------- 그리기 ---------- */
+document.getElementById('figA').innerHTML = drawing('a', 'A1');
+document.getElementById('figA2').innerHTML = drawing('a', 'A2');
+document.getElementById('figB').innerHTML = drawing('b', 'B1');
+document.getElementById('figC').innerHTML = drawing('c', 'C1');
+legend(document.getElementById('legA'));
+utilTable(document.getElementById('tA')); utilTable(document.getElementById('tB')); utilTable(document.getElementById('tC'));
+sharesA(document.getElementById('shA')); sharesBC(document.getElementById('shB')); sharesBC(document.getElementById('shC'));
+document.querySelectorAll('[data-calc]').forEach(calc);
+
+/* A: 장면이 바뀌면 그림의 해당 부품만 붉은 해칭 */
+function highlight(svgRoot, list, id) {
+  svgRoot.querySelectorAll('.part').forEach(g => {
+    const on = list.includes(+g.dataset.n);
+    g.querySelectorAll('path, rect').forEach(el => {
+      if (el.closest('defs') || el.classList.contains('liq')) return;
+      if (el.getAttribute('fill')?.startsWith('url(#' + id + 'h')) el.setAttribute('fill', on ? `url(#${id}hr)` : `url(#${id}h)`);
+      el.setAttribute('stroke', on ? '#D9381E' : '#14110E');
+    });
+    const liq = g.querySelector('.liq'); if (liq) liq.setAttribute('fill', list.includes(6) ? `url(#${id}hr)` : `url(#${id}hz)`);
+  });
+  svgRoot.querySelectorAll('.call').forEach(c => c.style.opacity = list.length && !list.some(n => c.classList.contains('c' + n)) ? .3 : 1);
+}
+const figA2 = document.getElementById('figA2');
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting) return;
+  document.querySelectorAll('.ca .step').forEach(s => s.classList.toggle('on', s === e.target));
+  highlight(figA2, e.target.dataset.hl.split(',').map(Number), 'A2');
+  document.getElementById('capA').textContent = e.target.dataset.cap;
+}), { threshold: 0.55 });
+document.querySelectorAll('.ca .step').forEach(s => io.observe(s));
+// 표지 범례에 마우스 → 그림 강조
+document.getElementById('legA').addEventListener('mouseover', e => {
+  const tr = e.target.closest('tr'); if (!tr) return;
+  document.querySelectorAll('#legA tr').forEach(x => x.classList.toggle('hl', x === tr));
+  highlight(document.getElementById('figA'), [+tr.dataset.n], 'A1');
+});
+document.getElementById('legA').addEventListener('mouseleave', () => { document.querySelectorAll('#legA tr').forEach(x => x.classList.remove('hl')); highlight(document.getElementById('figA'), [], 'A1'); });
+
+/* B: 마우스 기울기 + 유리 빛 */
+const tilt = document.getElementById('tiltB');
+document.querySelector('.cb .stage').addEventListener('mousemove', e => {
+  const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+  tilt.style.transform = `rotateY(${x * 26}deg) rotateX(${-y * 18}deg)`;
+});
+document.querySelector('.cb .stage').addEventListener('mouseleave', () => tilt.style.transform = '');
+document.querySelectorAll('.cb .glass').forEach(g => g.addEventListener('mousemove', e => {
+  const r = g.getBoundingClientRect(); g.style.setProperty('--mx', (e.clientX - r.left) + 'px'); g.style.setProperty('--my', (e.clientY - r.top) + 'px');
+}));
+
+/* C: 스크롤하면 부품이 흩어짐 */
+const OFF = { 1: [0, -110], 2: [0, -60], 3: [60, -10], 4: [0, 30], 5: [-90, 10] };
+function explode() {
+  if (document.body.dataset.case !== 'c') return;
+  const h = document.getElementById('heroC'), r = h.getBoundingClientRect();
+  const t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+  const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  document.querySelectorAll('#figC .part').forEach(g => { const o = OFF[g.dataset.n]; if (o) g.setAttribute('transform', `translate(${o[0] * e} ${o[1] * e})`); });
+  document.querySelectorAll('#figC .call').forEach(c => { const n = +c.getAttribute('class').match(/c(\d)/)[1], o = OFF[n] || [0, 0]; c.style.opacity = e; c.setAttribute('transform', `translate(${o[0] * e} ${o[1] * e})`); });
+  document.querySelector('.cc .giant').style.transform = `translateY(${-e * 60}px) scale(${1 + e * .08})`;
+}
+addEventListener('scroll', explode, { passive: true });
+
+/* 견본 바꾸기 (1·2·3 키, 주소 #a #b #c) */
+function setCase(c) {
+  document.body.dataset.case = c;
+  document.querySelectorAll('.switch button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+  history.replaceState(null, '', '#' + c); scrollTo(0, 0); explode();
+}
+document.querySelector('.switch').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setCase(b.dataset.c); });
+addEventListener('keydown', e => { if (['1', '2', '3'].includes(e.key)) setCase('abc'[e.key - 1]); });
+setCase(['a', 'b', 'c'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'a');
+</script>
+</body>
+</html>
