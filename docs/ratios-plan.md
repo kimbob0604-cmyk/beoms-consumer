@@ -5,7 +5,29 @@
 ## 자료
 
 - 원본: DART `fnlttSinglAcntAll` 의 BS·IS·CIS 줄 → `db/dart_fs.db` (`collect_dart_fs.py`). 2024년 1분기부터.
-  기존 `history.db` 는 매출·영업이익·순이익만 있어 재무상태표·원가를 새로 받는다.
+
+### 기존 DART 수집과 새로 받는 범위
+
+| 기존 코드 | 가져오는 것 | 저장 |
+|---|---|---|
+| 범스보드 `collect_history.py` | `fnlttMultiAcnt` 매출·영업이익·순이익 | `history.db` |
+| 범스보드 `collect_fund.py` | 원문 주석(비용 성격별)·XBRL 손익·부문. `fnlttSinglAcntAll` 은 XBRL 이 안 열렸을 때 손익 줄만 (소비재 71곳 중 70곳 대상) | `fund.db` |
+| 범스보드 `collect_semi.py` | `fnlttSinglAcntAll` 현금흐름표의 유형자산 취득 (반도체 3사) | `semi.db` |
+| 소비재 `collect_beauty_dart.py`·`consumer_factories.py` | 사업보고서 원문의 사업 내용·생산설비 | — |
+
+재무상태표를 저장하는 곳이 없어 `collect_dart_fs.py` 를 더했다.
+
+- 범위: `consumer_assets.json` 71종목 × 2024년 1분기~(지금 11개 보고서) × 연결, 없으면 별도. BS·IS·CIS 줄만.
+- 이유: 평균잔액·TTM·1년 전 비교에 4~11개 분기의 재무상태표·매출원가가 필요하다.
+- 호출: 첫 수집 894번(2026-12-12, 무료 API 하루 한도 20,000번). 이후는 새 보고서·정정 확인만.
+- 안 택한 길: 범스보드 XBRL 캐시를 다시 읽는 방법 — 범스보드 파서를 고쳐야 하고 XBRL 이 없는 보고서가 있다.
+
+### 정규화 레이어의 입력
+
+`ratios.extract(lines)` 는 (종목, 연도, 보고서, 연결/별도) 한 칸의 줄 목록을 받는다. 출처에 묶이지 않는다:
+`{'sj': 'BS'|'IS'|'CIS', 'account_id': str, 'account_nm': str, 'cur': float|None, 'cur_add': float|None}`
+(`cur` = 당기 값, 분기 손익은 석 달 / `cur_add` = 누적). 다른 수집기가 이 모양으로 주면 그대로 쓸 수 있다.
+
 - 계산값: `public/data/ratios.json` (`build_ratios.py`). 산식 버전 `ratios.FORMULA_VERSION`, 배지 기준을 함께 적는다.
 - 정정공시: 접수번호가 바뀌면 새 값을 쓰고 옛 줄은 `fs_hist` 에 남긴다.
 - 매일: `run_daily.py` 가 수집(STEPS) → 빌드 → 비율 계산.
