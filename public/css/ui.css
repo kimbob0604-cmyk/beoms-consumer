@@ -43,7 +43,13 @@
 .ui-toast button:hover { background: var(--ui-sk); }
 @keyframes ui-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
+/* 풀이 상자(키보드·손가락) */
+.ui-tip { position: fixed; z-index: 70; max-width: min(300px, calc(100vw - 16px)); padding: 7px 11px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-card); color: var(--ui-text);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: 12px; font-weight: 500; line-height: 1.5; white-space: normal; text-align: left; }
+.ui-tip[hidden] { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
   .sk-b { animation: none; background: var(--ui-sk); }
   .ui-toast { animation: none; }
 }

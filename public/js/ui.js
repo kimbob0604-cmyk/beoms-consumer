@@ -101,6 +101,111 @@
     return close;
   }
 
+  // ---------- 풀이(title): 키보드·손가락으로도 보이게 ----------
+  // 마우스는 브라우저 기본 풀이를 그대로 쓴다. 머리글·배지는 Tab 으로 닿고, 손가락으로 누르면 같은 글이 뜬다. Esc·다른 곳 누르기면 닫힌다
+  const BADGE = '.cs-flag[title], .cs-fit[title], .pill[title], [data-tip][title]';
+  const FOCUS = `th[title], ${BADGE}`;                    // 숫자 칸(td)은 Tab 정지점이 너무 많아져 뺀다
+  const SORTABLE = 'table.tbl:not([data-nosort]) thead th:not(.nosort)';
+  let tip = null, owner = null, touch = false;
+  const hideTip = () => { owner?.removeAttribute('aria-describedby'); owner = null; if (tip) tip.hidden = true; };
+  function placeTip() {
+    if (!owner) return;
+    const r = owner.getBoundingClientRect();
+    if (!owner.isConnected || r.bottom < 0 || r.top > innerHeight) return hideTip();
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, document.documentElement.clientWidth - w - 8))}px`;
+    tip.style.top = `${r.bottom + h + 10 > innerHeight ? r.top - h - 6 : r.bottom + 6}px`;
+  }
+  function showTip(el) {
+    if (!el.getAttribute('title')) return;
+    if (!tip) {
+      tip = document.createElement('div');
+      tip.className = 'ui-tip';
+      tip.id = 'ui-tip';
+      tip.setAttribute('role', 'tooltip');
+      document.body.appendChild(tip);
+    }
+    hideTip();
+    owner = el;
+    tip.textContent = el.getAttribute('title');
+    tip.hidden = false;
+    el.setAttribute('aria-describedby', 'ui-tip');
+    placeTip();
+  }
+  document.addEventListener('pointerdown', e => {
+    touch = e.pointerType !== 'mouse';
+    if (owner && !owner.contains(e.target)) hideTip();
+  }, true);
+  document.addEventListener('click', e => {
+    if (!touch) return;
+    const el = e.target.closest(`${FOCUS}, td[title]`);
+    if (!el || e.target.closest('a, button, summary')) return;
+    if (el.matches(BADGE)) { e.stopPropagation(); e.preventDefault(); }        // 배지를 누른 것은 '무슨 뜻'이지 줄 열기가 아니다
+    showTip(el);
+  }, true);
+  document.addEventListener('focusin', e => { if (e.target.matches?.(FOCUS) && e.target.matches(':focus-visible')) showTip(e.target); });
+  document.addEventListener('focusout', e => { if (e.target === owner) hideTip(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && owner) { e.stopPropagation(); return hideTip(); }  // 풀이만 닫고 서랍은 그대로
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.(SORTABLE)) { e.preventDefault(); touch = false; e.target.click(); }
+  }, true);
+  addEventListener('scroll', placeTip, true);
+
+  // ---------- 다시 그려질 때마다: 버튼 묶음의 눌림 상태, 풀이·정렬 머리글의 Tab 순서 ----------
+  function mark() {
+    document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+    document.querySelectorAll(`${FOCUS}, ${SORTABLE}`).forEach(el => { if (!el.closest('a, button')) el.tabIndex = 0; });
+    document.querySelectorAll(SORTABLE).forEach(th => {
+      if (th.classList.contains('sorted')) th.setAttribute('aria-sort', th.dataset.dir === 'asc' ? 'ascending' : 'descending');
+      else th.removeAttribute('aria-sort');
+    });
+    if (owner && !owner.isConnected) hideTip();
+  }
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    setTimeout(() => { queued = false; mark(); }, 0);
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  mark();
+
+  // ---------- 옆 서랍(범스보드 stock.js 의 종목 패널): 열면 초점을 안으로, 닫으면 눌렀던 자리로 ----------
+  function drawer(id) {
+    let panel = null, opener = null, code = '';
+    document.addEventListener('click', e => {
+      const a = e.target.closest?.('a[data-code]');
+      if (a && !panel?.contains(a)) { opener = a; code = a.dataset.code; }
+    }, true);
+    const stops = () => [...panel.querySelectorAll('a[href], button:not([disabled]), input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length);
+    function watch(el) {
+      panel = el;
+      panel.tabIndex = -1;
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      let was = panel.hidden;
+      const change = () => {
+        if (!panel.hidden) { if (!panel.contains(document.activeElement)) panel.focus({ preventScroll: true }); }
+        else if (!was) {
+          const back = opener?.isConnected ? opener : code && document.querySelector(`main a[data-code="${code}"]`);
+          if (back) back.focus({ preventScroll: true });
+          opener = null; code = '';
+        }
+        was = panel.hidden;
+      };
+      new MutationObserver(change).observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+      document.addEventListener('keydown', e => {          // Tab 은 서랍 안에서 돈다
+        if (e.key !== 'Tab' || panel.hidden) return;
+        const list = stops(), first = list[0], last = list[list.length - 1], at = document.activeElement;
+        if (!panel.contains(at)) { e.preventDefault(); (first || panel).focus(); }
+        else if (e.shiftKey && (at === first || at === panel)) { e.preventDefault(); last?.focus(); }
+        else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+      });
+      change();
+    }
+    const found = () => { const el = document.getElementById(id); if (el && !panel) watch(el); return !!panel; };
+    if (!found()) { const o = new MutationObserver(() => { if (found()) o.disconnect(); }); o.observe(document.body, { childList: true }); }
+  }
+
   mountBox();                              // 알림 영역은 미리 있어야 화면 낭독기가 첫 알림을 읽는다
-  window.UI = { skeleton, settle, health, toast, STALE_HOURS };
+  window.UI = { skeleton, settle, health, toast, drawer, STALE_HOURS };
 })();

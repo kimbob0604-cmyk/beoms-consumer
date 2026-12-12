@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>화장품 나우캐스트 · Beom's Consumer</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
@@ -257,7 +258,7 @@ footer a{color:#fff}
     <div class="src" id="boardSrc"></div>
   </div>
   <div class="board" role="table">
-    <div class="brow head" role="row"><span>회사</span><span class="r">컨센서스</span><span class="r">추정</span><span class="r">추정 − 컨센서스</span><span class="hide-m hide-s">근거</span><span class="r hide-m hide-s">지난 4분기 적중</span></div>
+    <div class="brow head" role="row"><span role="columnheader">회사</span><span class="r" role="columnheader">컨센서스</span><span class="r" role="columnheader">추정</span><span class="r" role="columnheader">추정 − 컨센서스</span><span class="hide-m hide-s" role="columnheader">근거</span><span class="r hide-m hide-s" role="columnheader">지난 4분기 적중</span></div>
     <div id="brows"></div>
     <div class="bnote"><span id="bnoteL"></span><span>적중 = 추정이 실제와 ±5% 안 · 컨센서스는 증권사 평균(FnGuide)</span></div>
   </div>
@@ -426,22 +427,22 @@ function renderBoard(B, q) {
   $('#boardH').textContent = `${qKo(q)} 매출: 추정과 컨센서스`;
   $('#boardSrc').textContent = `회사별 수출 ${D.C.nowcast.last_ym}까지 · 분기 ${B[0]?.nc.months || 0}/3달 반영`;
   const span = .3, at = v => 50 + Math.max(-span, Math.min(span, v)) / span * 50;
-  $('#brows').innerHTML = B.map(({ s, nc, e, est, past, cns, gap }) => {
+  $('#brows').innerHTML = !B.length ? '<p class="bnote">추정할 회사가 아직 없습니다.</p>' : B.map(({ s, nc, e, est, past, cns, gap }) => {
     const gx = Math.max(-span, Math.min(span, gap ?? 0)), w = Math.abs(gx) / span * 50, left = gap >= 0 ? 50 : 50 - w;
     const rl = cns && e?.lo && e.hi ? [at(e.lo / cns - 1), at(e.hi / cns - 1)] : null;
     const hits = past.map(p => { const e = p.est / p.act - 1; return `<i class="${Math.abs(e) <= .05 ? 'ok' : 'no'}" title="${p.q} 추정 ${eok(p.est)} · 실제 ${eok(p.act)} (${pct(e)})"></i>`; }).join('');
     return `<div class="brow" role="row" tabindex="0" data-c="${s.c}">
-      <span class="co">${esc(s.n)}<small>${esc(s.stage)} · 시총 ${eok(s.mc)}</small></span>
-      <span class="r num cnsc">${cns ? eok(cns) : '—'}</span>
-      <span class="r estc"><span class="big">${eok(est)}</span></span>
-      <span class="gap" aria-label="${pct(gap)}${rl ? `, 80% 범위 ${pct(e.lo / cns - 1)}에서 ${pct(e.hi / cns - 1)}` : ''}"><span class="axis"></span>${rl ? `<span class="rg" style="left:${rl[0]}%;width:${rl[1] - rl[0]}%"></span>` : ''}<span class="b" style="left:${left}%;width:${w}%;background:${gap >= 0 ? 'var(--up)' : 'var(--dn)'};opacity:.85"></span><span class="t ${gap >= 0 ? 'up' : 'dn'}" style="${gap >= 0 ? `left:calc(${left + w}% + 6px)` : `right:calc(${100 - left}% + 6px)`}">${pct(gap)}</span></span>
-      <span class="why hide-m hide-s">${esc(nc.label)}<br>${e ? `${e.parts.map(p => `${p.k} ${Math.round(p.w * 100)}%`).join(' · ')}<br>지난 ${e.n_err}분기 평균 오차 ${(e.mae * 100).toFixed(1)}%` : `상관 ${nc.r.toFixed(2)}`}</span>
-      <span class="hits hide-m hide-s">${hits}</span></div>`;
+      <span class="co" role="cell">${esc(s.n)}<small>${esc(s.stage)} · 시총 ${eok(s.mc)}</small></span>
+      <span class="r num cnsc" role="cell">${cns ? eok(cns) : '—'}</span>
+      <span class="r estc" role="cell"><span class="big">${eok(est)}</span></span>
+      <span class="gap" role="cell" aria-label="${pct(gap)}${rl ? `, 80% 범위 ${pct(e.lo / cns - 1)}에서 ${pct(e.hi / cns - 1)}` : ''}"><span class="axis"></span>${rl ? `<span class="rg" style="left:${rl[0]}%;width:${rl[1] - rl[0]}%"></span>` : ''}<span class="b" style="left:${left}%;width:${w}%;background:${gap >= 0 ? 'var(--up)' : 'var(--dn)'};opacity:.85"></span><span class="t ${gap >= 0 ? 'up' : 'dn'}" style="${gap >= 0 ? `left:calc(${left + w}% + 6px)` : `right:calc(${100 - left}% + 6px)`}">${pct(gap)}</span></span>
+      <span class="why hide-m hide-s" role="cell">${esc(nc.label)}<br>${e ? `${e.parts.map(p => `${p.k} ${Math.round(p.w * 100)}%`).join(' · ')}<br>지난 ${e.n_err}분기 평균 오차 ${(e.mae * 100).toFixed(1)}%` : `상관 ${nc.r.toFixed(2)}`}</span>
+      <span class="hits hide-m hide-s" role="cell" aria-label="지난 ${past.length}분기 중 ${past.filter(p => Math.abs(p.est / p.act - 1) <= .05).length}번 적중">${hits}</span></div>`;
   }).join('');
   const ok = B.reduce((a, b) => a + b.past.filter(p => Math.abs(p.est / p.act - 1) <= .05).length, 0), n = B.reduce((a, b) => a + b.past.length, 0);
   $('#bnoteL').textContent = `지난 4분기를 같은 방법으로 다시 계산: ${n}번 중 ${ok}번 ±5% 안 · 범위는 분기 수출이 다 들어왔을 때의 과거 오차라, 지금처럼 일부만 들어온 때는 더 넓게 봐야 함`;
   $('#brows').onclick = e => { const r = e.target.closest('.brow'); if (r) { selectCo(r.dataset.c); $('#company').scrollIntoView(); } };
-  $('#brows').onkeydown = e => { if (e.key === 'Enter') e.target.closest('.brow')?.click(); };
+  $('#brows').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.brow')) { e.preventDefault(); e.target.closest('.brow').click(); } };
 }
 
 function renderSignals() {
@@ -588,7 +589,7 @@ function renderNews() {
   const items = N.items.filter(i => i.sec.includes('화장품') && i.d >= cut).filter(i => { const k = i.t.slice(0, 18); if (keys.has(k)) return false; keys.add(k); return true; });
   const isNew = i => seen && i.d > seen;
   const li = i => `<li class="${isNew(i) ? 'new' : ''}"><time datetime="${i.d}">${i.d.slice(5, 10).replace('-', '.')} ${i.d.slice(11, 16)}</time><div><a href="${esc(i.link)}" target="_blank" rel="noopener">${esc(i.t)}</a>${i.cs.length ? `<span class="tag">${esc(N.names[i.cs[0]] || i.cs[0])}</span>` : ''}</div></li>`;
-  const draw = f => { const L = f === 'all' ? items : f === 'new' ? items.filter(isNew) : items.filter(i => i.cs.length); $('#newsList').innerHTML = L.length ? L.slice(0, 24).map(li).join('') : '<li><span></span><span style="color:var(--mute)">해당하는 기사가 없습니다.</span></li>'; };
+  const draw = f => { const L = f === 'all' ? items : f === 'new' ? items.filter(isNew) : items.filter(i => i.cs.length); $('#newsList').innerHTML = L.length ? L.slice(0, 24).map(li).join('') : `<li><span></span><span style="color:var(--mute)">${items.length ? (f === 'new' ? '지난 방문 뒤 새로 들어온 기사가 없습니다.' : '이 조건에 맞는 기사가 없습니다.') : '기사 자료가 아직 없습니다.'}</span></li>`; };
   $('#ntabs').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#ntabs button').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.f); };
   draw($('#ntabs [aria-pressed=true]').dataset.f);
   $('#newsLede').textContent = `최근 7일 화장품 기사 ${items.length}건${seen ? `, 지난번(${seen.replace('T', ' ')}) 뒤 새로 ${items.filter(isNew).length}건` : ''}. 같은 제목 앞부분은 하나만 남겼습니다.`;

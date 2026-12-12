@@ -23,7 +23,7 @@
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
   // 범스보드 — 탐방 노트 링크. 배포본(github.io)은 범스보드 공개 사이트, 이 컴퓨터에서는 로컬 서버
   const DASH = location.hostname.endsWith('github.io') ? '../beoms-dashboard' : 'http://127.0.0.1:8765';
-  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews()) : render()));
+  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews(), renderChips()) : render()));
   const st = pg.state;
   let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null;
 
@@ -50,8 +50,25 @@
     if (xs.length < 2) return `<svg class="cs-spark" width="${w}" height="${h}"></svg>`;
     const lo = Math.min(...xs.map(p => p[1])), hi = Math.max(...xs.map(p => p[1]));
     const X = i => 1 + i / (v.length - 1) * (w - 2), Y = y => h - 2 - (hi > lo ? (y - lo) / (hi - lo) : 0.5) * (h - 4);
-    return `<svg class="cs-spark ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${xs.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/></svg>`;
+    return `<svg aria-hidden="true" class="cs-spark ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${xs.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/></svg>`;
   }
+
+  // ---------- 고른 조건(chip) · 빈 칸 ----------
+  const CLEAR = { sector: 'all', q: '', show: 'all', mk: 'all', nw: 'all', nt: '' };
+  const CHIPS = [['sector', null, '분야', () => st.sector], ['q', null, '검색', () => st.q.trim()], ['show', 'table', '보기', () => SHOWS.find(x => x[0] === st.show)?.[1]],
+    ['mk', 'mom', '분류', () => data.mom?.classes.find(c => c[0] === st.mk)?.[1]], ['nw', 'news', '뉴스', () => ({ stock: '종목', kw: '키워드' })[st.nw]], ['nt', 'nodes', '노드', () => st.nt]];
+  function renderChips() {
+    const el = $('fchips');
+    if (!el) return;
+    const on = CHIPS.filter(([k, part, , text]) => st[k] !== DEFAULTS[k] && (!part || has(part)) && text());
+    el.hidden = !on.length;
+    el.innerHTML = on.length ? `<span class="muted small">고른 조건</span>${on.map(([k, , label, text]) =>
+      `<button type="button" class="cs-sel" data-k="${k}" data-v="${DEFAULTS[k]}" aria-label="${label} ${U.esc(text())} 조건 빼기">${label} <b>${U.esc(text())}</b><i aria-hidden="true">×</i></button>`).join('')}
+      <button type="button" class="linkish" data-clear>초기화</button>` : '';
+  }
+  // 조건에 걸린 것이 없음(초기화 버튼)과 자료 자체가 없음을 나눠 말한다
+  const emptyNote = (total, what) => (total ? `조건에 맞는 ${what} 없음 <button type="button" class="linkish" data-clear>필터 초기화</button>` : `${what} 자료 없음`);
+  const emptyRow = (cols, total, what) => `<tr><td colspan="${cols}" class="muted empty">${emptyNote(total, what)}</td></tr>`;
 
   // ---------- 필터 ----------
   function renderFilters() {
@@ -60,7 +77,8 @@
       ${pg.seg('sector', [['all', '전체'], ...sectors.map(s => [s, s])])}
       ${has('table') || has('news') ? `<input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">` : ''}
       <span class="muted small">수출 통계 ${ymLabel(data.last_ym)}월까지 · 시군구 ${data.sgg_from ? `${ymLabel(data.sgg_from)}~${ymLabel(data.sgg_to)}` : '없음'} · 환율 ${data.fx_last.toLocaleString('ko-KR')}원</span>
-    </div>`;
+    </div><div class="frow cs-chips" id="fchips" hidden></div>`;
+    renderChips();
   }
 
   // ---------- 요점 ----------
@@ -104,7 +122,7 @@
   // export_watch.py 가 만든 표. 같은 내용이 확정치가 들어온 날 텔레그램으로 간다
   function bars(v, w = 104, h = 24) {
     const xs = v.map(x => (x == null ? 0 : x)), hi = Math.max(...xs, 1), bw = w / xs.length;
-    return `<svg class="cs-bars" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${xs.map((x, i) =>
+    return `<svg aria-hidden="true" class="cs-bars" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${xs.map((x, i) =>
       `<rect x="${(i * bw + 0.5).toFixed(1)}" y="${(h - x / hi * h).toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${(x / hi * h).toFixed(1)}"${i === xs.length - 1 ? ' class="last"' : ''}/>`).join('')}</svg>`;
   }
   function renderWatch() {
@@ -152,7 +170,7 @@
     $('news').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>섹터 데일리 뉴스 <small class="muted">관심 종목·섹터 키워드가 제목에 든 기사 · 네이버 뉴스 검색 · 최근 ${news.days}일 · ${U.timeLabel(news.built_at)} 수집</small></h3></summary>
       <div class="col-head">${pg.seg('nd', days.map(d => [d, `${dl(d)} ${news.items.filter(x => x.d.startsWith(d) && ok(x)).length}`]))} ${pg.seg('nw', [['all', '전체'], ['stock', '종목'], ['kw', '키워드']])}</div>
       <ul class="news-list">${list.slice(0, 120).map(x => `<li><span class="muted small">${x.d.slice(11, 16)}</span> <a href="${U.esc(x.link)}" target="_blank" rel="noopener">${U.esc(x.t)}</a> <span class="muted small">${U.esc(x.src)}</span>
-        ${x.cs.map(chip).join(' ')} ${x.ks.map(k => `<span class="news-k">${U.esc(k)}</span>`).join(' ')}</li>`).join('') || '<li class="muted">해당 없음</li>'}</ul>
+        ${x.cs.map(chip).join(' ')} ${x.ks.map(k => `<span class="news-k">${U.esc(k)}</span>`).join(' ')}</li>`).join('') || `<li class="muted">${emptyNote(news.items.length, '기사')}</li>`}</ul>
       <p class="muted small">제목과 링크만 싣습니다. 위 검색창(종목명·코드)과 분야 필터가 여기에도 걸립니다.</p></details>`;
   }
 
@@ -173,7 +191,7 @@
       <div class="tbl-wrap"><table class="tbl" data-nosort><thead><tr><th>종목</th><th>분류</th><th class="num">시총</th><th class="num">추정 1주</th><th class="num">추정 1개월</th><th class="num">주가 1주</th><th class="num">주가 1개월</th><th class="num">RSI</th><th class="num" title="외국인 / 기관 순매수 (억원)">수급 5일 (외/기)</th><th class="num">수급 20일 (외/기)</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td>${data.stocks.find(x => x.c === r.c) ? pick(r.c, r.n) : Stock.link({ c: r.c, n: r.n })}</td><td>${tag(r.k)}</td><td class="num">${r.mc ? U.eok(r.mc) : '–'}</td>
         <td class="num">${pctB(r.ew1, 1)}</td><td class="num">${pctB(r.em1, 1)}${r.fy ? ` <small class="muted">${String(r.fy).slice(2)}F</small>` : ''}</td><td class="num">${pctB(r.r1w, 1)}</td><td class="num">${pctB(r.r1m, 1)}</td><td class="num">${rsi(r.rsi)}</td>
-        <td class="num small">${fo(r.f5, r.o5)}</td><td class="num small">${fo(r.f20, r.o20)}</td></tr>`).join('') || '<tr><td colspan="10" class="muted empty">해당 없음</td></tr>'}</tbody></table></div>
+        <td class="num small">${fo(r.f5, r.o5)}</td><td class="num small">${fo(r.f20, r.o20)}</td></tr>`).join('') || emptyRow(10, m.rows.length, '종목')}</tbody></table></div>
       <p class="muted small">동행 상향 = 추정↑·주가↑, 추정 선행 = 추정↑인데 주가↓(아직 안 따라옴), 추정 하향 = 추정↓인데 주가↑(버팀), 동행 하향 = 추정↓·주가↓. RSI 30 이하 파랑, 70 이상 빨강. 수급은 수량 × 종가 어림.</p></details>`;
   }
 
@@ -185,7 +203,7 @@
     const line = (v, cls) => `<polyline class="${cls}" points="${v.map((x, i) => (x == null ? '' : `${X(i).toFixed(1)},${Y(x).toFixed(1)}`)).filter(Boolean).join(' ')}"/>`;
     const ticks = ms.map((m, i) => (m.endsWith('-01') ? `<text x="${X(i).toFixed(1)}" y="${H - 4}" text-anchor="middle">${m.slice(0, 4)}</text><line class="eu-grid" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="8" y2="${H - 18}"/>` : '')).join('');
     const ylab = [0.5, 1].map(f => `<text x="2" y="${(Y(hi * f) + 4).toFixed(1)}">${e.cur || '€'}${Math.round(hi * f / 1e6)}M</text>`).join('');
-    return `<svg class="eu-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${ticks}${ylab}${line(cn, 'cn')}${line(kr, 'kr')}</svg>`;
+    return `<svg class="eu-chart" role="img" aria-label="월별 수입액 선 그래프 — 한국과 중국. 최근 값은 옆 숫자와 표에 있음" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${ticks}${ylab}${line(cn, 'cn')}${line(kr, 'kr')}</svg>`;
   }
   function renderEU() {
     const us = st.im === 'us' && data.us, e = us ? data.us : data.eu;
@@ -245,7 +263,7 @@
     $('tour').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>방한 외래관광객 <small class="muted">한국관광공사 외래객 입국(KOSIS) · ${ymLabel(last)}월까지 · 화장품 면세·로드숍, 피부과·성형외과 의료관광의 수요</small></h3></summary>
       <dl class="eu-kpi tour-kpi"><dt>${+mm}월</dt><dd><b>${man(cur)}</b>명 <span class="muted">전년비</span> ${pctB(r(cur, py), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(cur, p19), 1)}</dd>
         <dt>${y0}년 누계</dt><dd>${man(ytd(t.total, y0))}명 <span class="muted">(1~${+mm}월) 전년비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, y1)), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, '2019')), 1)}</dd></dl>
-      <svg class="eu-chart cs-bars tour-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><text x="0" y="12">${man(hi)}</text>${bars}</svg>
+      <svg class="eu-chart cs-bars tour-chart" role="img" aria-label="월별 입국자 막대 그래프. 최근 값은 위 숫자와 아래 표에 있음" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><text x="0" y="12">${man(hi)}</text>${bars}</svg>
       <div class="tbl-wrap"><table class="tbl" data-nosort><thead><tr><th>국적</th><th class="num">${+mm}월</th><th class="num">전년비</th><th class="num">2019년 대비</th><th class="num">비중</th><th class="num">누계</th><th class="num">누계 전년비</th><th class="nosort">24개월</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="muted small">막대 = 월 입국자, 가로 선 = 2019년 같은 달. ${t.total_src === 'sum' ? '전체는 국적 줄의 합(대륙 소계 제외)입니다. ' : ''}매 수집마다 최근 13개월을 다시 받아 정정을 반영합니다.</p></details>`;
   }
@@ -287,7 +305,7 @@
     const P = 26, X = i => P + i / Math.max(labels.length - 1, 1) * (W - P - 8), Y = v => H - 18 - v / hi * (H - 28);
     const yr = labels.map((d, i) => (i && d.slice(0, 4) !== labels[i - 1].slice(0, 4) ? `<line class="eu-grid" x1="${X(i).toFixed(1)}" x2="${X(i).toFixed(1)}" y1="6" y2="${H - 18}"/><text x="${X(i).toFixed(1)}" y="${H - 4}" text-anchor="middle">${d.slice(0, 4)}</text>` : '')).join('');
     const ln = (x, k) => `<polyline style="stroke:${PAL[k % PAL.length]}" points="${x.v.map((v, i) => (v == null ? '' : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean).join(' ')}"><title>${U.esc(x.kw)}</title></polyline>`;
-    return `<svg class="eu-chart tr-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${yr}<text x="2" y="12">${fmt(hi)}</text>${series.map(ln).join('')}</svg>`;
+    return `<svg class="eu-chart tr-chart" role="img" aria-label="검색 관심도 주간 선 그래프 — ${U.esc(series.map(x => x.kw).join(', '))}" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${yr}<text x="2" y="12">${fmt(hi)}</text>${series.map(ln).join('')}</svg>`;
   }
   function renderTrends() {
     if (!trends?.groups?.length || (st.sector !== 'all' && st.sector !== '화장품' && st.sector !== '미용 의료·의료기기')) { $('trends').innerHTML = ''; return; }
@@ -623,7 +641,7 @@
           <td class="num" data-v="${f?.cover ?? ''}">${f?.cover != null && f.kind === 'sigungu' ? `${(f.cover * 100).toFixed(0)}%` : '<span class="muted">–</span>'}</td>
           <td>${verdictHtml(s.preview)}</td>
           <td class="num" data-v="${(s.calls?.n || 0) + (s.visits?.n || 0)}">${s.calls?.n ? `컨콜 ${s.calls.n}` : ''}${s.calls?.n && s.visits?.n ? ' · ' : ''}${s.visits?.n ? `탐방 ${s.visits.n}` : ''}</td></tr>`;
-      }).join('')}</tbody></table></div>`;
+      }).join('') || emptyRow(13, data.stocks.length, '종목')}</tbody></table></div>`;
   }
 
   // ---------- 예측 계산식 (프록시·가정을 바꾸면 다시 계산) ----------
@@ -803,6 +821,7 @@
         <button class="linkish" data-s="">닫기 ✕</button></div>
       ${s.fit ? `<p class="cs-memo">${fitTag(s)} ${U.esc(s.fit.why)}${s.fit.k === 'ok' ? '' : s.fit.k === 'none' ? '' : ' — 수출 숫자는 이 회사 매출을 설명하지 못하니 업황 참고로만 보세요.'}</p>` : ''}
       ${s.memo ? `<p class="cs-memo">${U.esc(s.memo)}</p>` : ''}
+      ${s.fin_note ? `<p class="cs-memo"><span class="pill">매출·영업이익</span> ${U.esc(s.fin_note)}</p>` : ''}
       <div class="cs-two">
         <div>${U.porTable(s.mc, s) || '<p class="muted small">영업이익 컨센서스가 없어 POR 을 계산하지 못합니다.</p>'}
           ${p ? `<div class="cs-prev"><b>수출로 본 ${p.q} 매출 추정 ${U.eok(p.est)}</b>${p.cns ? ` · 컨센서스 ${U.eok(p.cns)} 대비 ${pctB(p.diff)} ${p.verdict ? `<i class="cs-v ${p.verdict.replace(' ', '')}">${p.verdict}</i>` : ''}` : ' · 분기 컨센서스 없음'}
@@ -853,7 +872,7 @@
       <table class="tbl"><thead><tr><th>품목</th><th>시군구 (신고인 소재지)</th><th class="num">3개월 수출</th><th class="num">전년비</th><th class="num">늘어난 금액</th><th class="nosort">24개월</th><th>매핑된 종목</th></tr></thead>
       <tbody>${rows.map(x => `<tr><td>${U.esc(x.label)} <small class="muted">${x.hs6}</small></td><td>${U.esc(x.sgg)}</td><td class="num" data-v="${x.usd3}">${usd(x.usd3)}</td>
         <td class="num" data-v="${x.yoy3}">${pctB(x.yoy3, 0)}</td><td class="num" data-v="${x.inc}">${usd(x.inc)}</td><td>${spark(x.spark, 90, 22, 'up')}</td>
-        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : '<span class="muted">미매핑</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="muted empty">해당 없음</td></tr>'}</tbody></table></div>`;
+        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : '<span class="muted">미매핑</span>'}</td></tr>`).join('') || emptyRow(7, data.surge.length, '급등 흐름')}</tbody></table></div>`;
   }
 
   function renderCalls() {
@@ -864,9 +883,9 @@
     $('calls').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>컨콜 · 기업설명회 <small class="muted">종목 줄을 누르면 종목별로 모아 봅니다</small></h3></div>
       <div class="cs-cols3">
         <div><h4>기업설명회 공시 <small class="muted">DART 최근 60일</small></h4>${irs.map(x => `<p class="small"><span class="muted">${U.md(x.d)}</span> <button class="linkish cs-pick" data-s="${x.c}">${U.esc(x.n)}</button>
-          <a class="muted" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}" target="_blank" rel="noopener">공시 ↗</a></p>`).join('') || '<p class="muted small">없음</p>'}</div>
+          <a class="muted" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}" target="_blank" rel="noopener">공시 ↗</a></p>`).join('') || `<p class="muted small">${emptyNote(data.ir.length, '기업설명회 공시')}</p>`}</div>
         <div class="cs-span2"><h4>최근 컨콜 노트 <small class="muted">텔레그램에서 모은 글${calls?.public ? ' · 공개 채널 글은 제목·링크만' : ''}</small></h4>
-          ${all.map(n => `<p class="small"><span class="muted">${U.md(n.d)}</span> <button class="linkish cs-pick" data-s="${n.c}">${U.esc(n.n)}</button> ${U.esc(n.t)} <span class="muted">${U.esc(n.rooms[0] || '')}</span></p>`).join('') || '<p class="muted small">없음</p>'}</div>
+          ${all.map(n => `<p class="small"><span class="muted">${U.md(n.d)}</span> <button class="linkish cs-pick" data-s="${n.c}">${U.esc(n.n)}</button> ${U.esc(n.t)} <span class="muted">${U.esc(n.rooms[0] || '')}</span></p>`).join('') || `<p class="muted small">${calls ? emptyNote(Object.keys(calls.calls).length, '컨콜 노트') : '이 화면에서는 컨콜 노트를 볼 수 없음'}</p>`}</div>
       </div></div>`;
   }
 
@@ -882,7 +901,7 @@
     if (v == null) return noValue(r.nm[k]);
     const p = r.prev?.[k], wide = r.wide?.includes(k);
     const tip = [p != null ? `1년 전 ${fmtR(p, kind)}` : '', wide ? '기타 채권·채무 포함' : ''].filter(Boolean).join(' · ');
-    return `<td class="num" data-v="${v}"${tip ? ` title="${tip}"` : ''}>${v < 0 ? `<span class="down">${fmtR(v, kind)}</span>` : fmtR(v, kind)}${wide ? '<sup>†</sup>' : ''}</td>`;
+    return `<td class="num" data-v="${v}"${tip ? ` title="${tip}"` : ''}>${v < 0 ? `<span class="down">${fmtR(v, kind)}</span>` : fmtR(v, kind)}${wide ? '<sup>†</sup>' : ''}${tip ? `<span class="cs-sr"> (${tip})</span>` : ''}</td>`;
   }
   function ratioName(r, latest) {
     const s = data.stocks.find(x => x.c === r.c);
@@ -906,7 +925,7 @@
         <th class="num" title="DSO + DIO − DPO">CCC</th><th>주의</th></tr></thead>
       <tbody>${list.map(r => `<tr data-s="${r.c}" class="${st.s === r.c ? 'on' : ''}">${ratioName(r, latest)}${rCell(r, 'gross_margin')}
         ${r.m.op_amt == null ? noValue(r.nm.op_amt) : `<td class="num" data-v="${r.m.op_amt}"><span class="${r.m.op_amt < 0 ? 'down' : ''}">${U.eok(r.m.op_amt)}</span><small class="cs-sub">${r.m.op_margin == null ? 'N/M' : fmtR(r.m.op_margin)}</small></td>`}
-        ${rCell(r, 'ni_margin')}${rCell(r, 'roe')}${rCell(r, 'dso', 'days')}${rCell(r, 'dio', 'days')}${rCell(r, 'dpo', 'days')}${rCell(r, 'ccc', 'days')}${flagCell(r)}</tr>`).join('')}</tbody></table>
+        ${rCell(r, 'ni_margin')}${rCell(r, 'roe')}${rCell(r, 'dso', 'days')}${rCell(r, 'dio', 'days')}${rCell(r, 'dpo', 'days')}${rCell(r, 'ccc', 'days')}${flagCell(r)}</tr>`).join('') || emptyRow(10, ratios.rows.length, '종목')}</tbody></table>
       <p class="muted small cs-note">DART 정기보고서(정정 반영), 연결 기준 · 없으면 '별도'. ROE·DSO·DIO·DPO 는 1년 전 기말과 지금 기말의 평균 잔액, 일수는 365일. N/M = 분모가 0 이하, – = 공시에 그 계정이 없음,
         † = 매출채권·매입채무에 기타 채권·채무가 섞인 값. 숫자에 올리면 1년 전 값.</p>
       <p class="muted small cs-note">주의 기준: 자료 오류(자산 ≠ 부채 + 자본) · 적자(4개 분기 순손실) · 유동성 주의(유동비율 &lt; ${pc(th.current_ratio_min)}) · 레버리지 주의(부채비율 ≥ ${pc(th.debt_ratio_max)}) · 채권 악화(DSO 1년 새 +${th.dso_up_days}일 이상)
@@ -965,6 +984,7 @@
 
   document.querySelector('main').addEventListener('click', e => {
     if (e.target.closest('a')) return;
+    if (e.target.closest('[data-clear]')) return pg.set({ ...CLEAR });
     const k = e.target.closest('button[data-k]');
     if (k) return pg.set({ [k.dataset.k]: k.dataset.v });          // 종목 표의 보기 필터 (필터 줄 밖에 있다)
     const g = e.target.closest('[data-g]');
@@ -1014,6 +1034,7 @@
   });
   pg.bind($('filters'));
   U.initTheme($('theme'));
+  UI.drawer('stock');
 
   // ---------- 자리표시 · 자료 상태 · 알림 (ui.js) ----------
   // 자리표시 높이는 1280px 화면에서 잰 실제 칸 높이에 맞춘다 — 첫 화면에 보이는 칸이 밀리지 않게
