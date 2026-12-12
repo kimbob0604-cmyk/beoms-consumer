@@ -929,7 +929,7 @@
       <p class="muted small cs-note">DART 정기보고서(정정 반영), 연결 기준 · 없으면 '별도'. ROE·DSO·DIO·DPO 는 1년 전 기말과 지금 기말의 평균 잔액, 일수는 365일. N/M = 분모가 0 이하, – = 공시에 그 계정이 없음,
         † = 매출채권·매입채무에 기타 채권·채무가 섞인 값. 숫자에 올리면 1년 전 값.</p>
       <p class="muted small cs-note">주의 기준: 자료 오류(자산 ≠ 부채 + 자본) · 적자(4개 분기 순손실) · 유동성 주의(유동비율 &lt; ${pc(th.current_ratio_min)}) · 레버리지 주의(부채비율 ≥ ${pc(th.debt_ratio_max)}) · 채권 악화(DSO 1년 새 +${th.dso_up_days}일 이상)
-        · 재고 쌓임(재고 증가율 − 매출 증가율 ≥ ${pp(th.inv_over_rev_pp)}) · 마진 압박(매출총이익률 −${pp(th.gm_down_pp)} 이상) · 판관비 확대(${th.sga_stages.join('·')}: 매출총이익률 ±${pp(th.sga_gm_band_pp)} 안인데 영업이익률 −${pp(th.sga_opm_down_pp)} 이상).</p></div>`;
+        · 재고 쌓임(재고 증가율 − 매출 증가율 ≥ ${pp(th.inv_over_rev_pp)} 이면서 DIO +${th.inv_dio_up_days}일 이상) · 마진 압박(매출총이익률 −${pp(th.gm_down_pp)} 이상) · 판관비 확대(${th.sga_stages.join('·')}: 매출총이익률 ±${pp(th.sga_gm_band_pp)} 안인데 영업이익률 −${pp(th.sga_opm_down_pp)} 이상).</p></div>`;
   }
 
   const NODE_HEAD = [['gross_margin', '매출총이익률', 'pct'], ['op_margin', '영업이익률', 'pct'], ['dso', 'DSO', 'days'], ['dio', 'DIO', 'days'], ['dpo', 'DPO', 'days'], ['debt_ratio', '부채비율', 'pct0'], ['current_ratio', '유동비율', 'pct0'], ['roe', 'ROE', 'pct']];

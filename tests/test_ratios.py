@@ -139,7 +139,7 @@ class ComputeTest(unittest.TestCase):
 
 
 def pair(cur=None, prev=None, **extra):
-    base = {'gross_margin': 0.4, 'op_margin': 0.2, 'dso': 60.0, 'current_ratio': 2.0, 'debt_ratio': 0.5}
+    base = {'gross_margin': 0.4, 'op_margin': 0.2, 'dso': 60.0, 'dio': 90.0, 'current_ratio': 2.0, 'debt_ratio': 0.5}
     c = {'m': {**base, **(cur or {})}, 'loss': False, 'eq_neg': False, 'inv': 100, 'rev_ttm': 100, 'equation_gap': 0, 'assets': 1e12, **extra}
     p = {'m': {**base, **(prev or {})}, 'inv': 100, 'rev_ttm': 100}
     return c, p
@@ -166,8 +166,15 @@ class FlagTest(unittest.TestCase):
         self.assertEqual(keys(*pair({'dso': 70.0})), ['receivable'])
 
     def test_inventory_boundary(self):
-        self.assertEqual(keys(*pair(inv=109)), [])
-        self.assertEqual(keys(*pair(inv=111)), ['inventory'])
+        self.assertEqual(keys(*pair({'dio': 100.0}, inv=109)), [])
+        self.assertEqual(keys(*pair({'dio': 100.0}, inv=111)), ['inventory'])
+
+    def test_inventory_needs_dio_up_too(self):
+        self.assertEqual(keys(*pair({'dio': 99.9}, inv=130)), [])
+        self.assertEqual(keys(*pair({'dio': 100.0}, inv=130)), ['inventory'])
+        self.assertEqual(keys(*pair(inv=130)), [])                                  # 매출만 늦게 따라온 경우
+        self.assertEqual(keys(*pair({'dio': None}, inv=130)), [])                   # DIO 를 못 구하면 붙이지 않음
+        self.assertEqual(keys(*pair({'dio': 100.0}, {'dio': None}, inv=130)), [])
 
     def test_margin_boundary(self):
         self.assertEqual(keys(*pair({'gross_margin': 0.3701})), [])

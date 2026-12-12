@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from statistics import median
 
-FORMULA_VERSION = 'r1-2026-12-12'
+FORMULA_VERSION = 'r2-2026-12-12'
 DAYS = 365
 
 # 배지 기준 — 전부 조정 가능 (계획안 2026-12-12)
@@ -28,7 +28,8 @@ THRESHOLDS = {
     'current_ratio_min': 1.00,      # 유동비율이 이보다 낮으면 '유동성 주의'
     'debt_ratio_max': 2.00,         # 부채비율이 이 이상이면 '레버리지 주의'
     'dso_up_days': 10,              # DSO 가 1년 전보다 이 일수 이상 늘면 '채권 악화'
-    'inv_over_rev_pp': 0.10,        # 재고 증가율 − 매출 증가율(TTM) 이 이 이상이면 '재고 쌓임'
+    'inv_over_rev_pp': 0.10,        # '재고 쌓임': 재고 증가율 − 매출 증가율(TTM) 이 이 이상이고
+    'inv_dio_up_days': 10,          #   재고일수(DIO)도 1년 전보다 이 일수 이상 늘었을 때 (둘 다)
     'gm_down_pp': 0.03,             # 매출총이익률이 1년 전보다 이 이상 떨어지면 '마진 압박'
     'sga_gm_band_pp': 0.01,         # '판관비 확대': 매출총이익률 변화가 ±이 안인데
     'sga_opm_down_pp': 0.03,        #   영업이익률이 1년 전보다 이 이상 떨어지면
@@ -269,8 +270,9 @@ def flags(cur: dict, prev: dict, stage: str = '', th: dict = THRESHOLDS) -> list
     if d is not None and d >= th['dso_up_days']:
         add('receivable', '채권 악화', f"DSO {p['dso']:.0f}일 → {m['dso']:.0f}일")
     gi, gr = growth(cur.get('inv'), prev.get('inv')), growth(cur.get('rev_ttm'), prev.get('rev_ttm'))
-    if gi is not None and gr is not None and gi - gr >= th['inv_over_rev_pp']:
-        add('inventory', '재고 쌓임', f'재고 {gi * 100:+.0f}% vs 매출 {gr * 100:+.0f}% (1년 전 대비)')
+    d = diff('dio')
+    if gi is not None and gr is not None and d is not None and gi - gr >= th['inv_over_rev_pp'] and d >= th['inv_dio_up_days']:
+        add('inventory', '재고 쌓임', f"재고 {gi * 100:+.0f}% vs 매출 {gr * 100:+.0f}%, DIO {p['dio']:.0f}일 → {m['dio']:.0f}일")
     dg, do = diff('gross_margin'), diff('op_margin')
     if dg is not None and dg <= -th['gm_down_pp']:
         add('margin', '마진 압박', f'매출총이익률 {dg * 100:+.1f}%p (1년 전 대비)')
