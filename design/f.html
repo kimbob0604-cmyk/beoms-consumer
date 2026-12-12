@@ -11,6 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
 <script src="https://code.iconify.design/iconify-icon/2.3.0/iconify-icon.min.js" defer></script>
+<link rel="stylesheet" href="ui.css">
 <style>
 :root{
   --milk:#FCF5F6;--cream:#F6EBEE;--card:#FFFFFF;--ink:#2A2321;--ink2:#4A403C;--mute:#6F6460;--line:#EAE1DA;
@@ -46,6 +47,9 @@ section{padding:120px 0 0}
 .livepill{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);white-space:nowrap}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--live)}
 .dot.stale{background:#B9AEA9}
+main>.ui-banner{width:calc(100% - 64px);max-width:1176px;margin:14px auto 0}
+#brows>.sk{padding:14px 0}#rail>.sk{width:100%}#tape>.sk{flex-direction:row;gap:36px;width:max-content}#tape>.sk .sk-b{width:170px!important}
+@media (max-width:640px){main>.ui-banner{width:calc(100% - 36px)}#liveTxt{display:none}}
 
 /* 첫 화면 */
 .hero{position:relative;padding:72px 0 40px;overflow:hidden}
@@ -220,14 +224,14 @@ footer a{color:#fff}
   <nav aria-label="구역">
     <a href="#top">오늘</a><a href="#board">추정판</a><a href="#signals">지표</a><a href="#company">회사</a><a href="#shelf">매대</a><a href="#news">기사</a>
   </nav>
-  <div class="livepill" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="liveTxt">불러오는 중</span></div>
+  <div class="livepill"><span id="liveTxt"></span></div>
 </div></header>
 
 <main>
 <div class="hero" id="top"><div class="wrap hgrid">
   <div>
     <h1>이번 분기 화장품 매출을 <em>컨센서스보다</em> 먼저 읽는다</h1>
-    <p class="say" id="say">데이터를 불러오는 중입니다.</p>
+    <p class="say" id="say"></p>
   </div>
   <figure class="stage" id="stage" aria-label="아마존 미국 스킨케어 1위 제품">
     <div class="disc"></div>
@@ -301,6 +305,7 @@ footer a{color:#fff}
   <div><h4>원천</h4><ol id="srcList"></ol></div>
 </div></footer>
 
+<script src="ui.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -327,12 +332,41 @@ function spark(vals, w = 300, h = 56, color = 'var(--rose)') {
 }
 
 let D = {};
-async function load() {
-  const j = (u, opt) => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [C, N, S, A, W, E] = await Promise.all([j('data/consumer.json'), j('data/news.json'), j('local/shelf.json'), j('data/altdata.json'), j('data/beauty_trend.json'), j('data/trend_nowcast.json')]);
-  if (!C) { $('#say').textContent = '데이터(consumer.json)를 못 불러왔습니다.'; return; }
-  D = { C, N, S, A, W, E, tab: D.tab, sel: D.sel };
-  render();
+/* 자료 상태(ui.js): 정상·갱신 중·오류·오래됨, 오류·오래됨이면 위에 띠와 '다시 받기' */
+const health = UI.health({ place: el => $('.livepill').prepend(el), bannerIn: $('main'), onRetry: () => load(true) });
+const SKEL = { '#say': ['lines', 3, 15], '#n1': ['lines', 2], '#n2': ['lines', 2], '#n3': ['lines', 2], '#tape': ['chips', 5], '#brows': ['grid', 7, 5],
+  '#sig': ['cards', 3, 190], '#pick': ['chips', 6], '#steps': ['lines', 8, 26], '#rail': ['cards', 4, 260], '#newsList': ['lines', 8, 18] };
+let loading = false, again = false;
+async function load(manual) {
+  if (loading) { again = again || !!manual; return; }               // 도는 중에 누른 '다시 받기'는 끝나고 이어서
+  loading = true;
+  const first = !D.C, was = health.state;
+  health.busy();
+  if (first) for (const [sel, a] of Object.entries(SKEL)) UI.skeleton($(sel), ...a);
+  try {
+    const j = u => fetch(u, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    const [C, N, S, A, W, E] = await Promise.all([j('data/consumer.json'), j('data/news.json'), j('local/shelf.json'), j('data/altdata.json'), j('data/beauty_trend.json'), j('data/trend_nowcast.json')]);
+    if (!C) {
+      UI.settle(); health.fail();
+      if (first) $('#say').textContent = '데이터(consumer.json)를 못 불러왔습니다.';
+      if (manual || was !== 'error') UI.toast(first ? '자료를 불러오지 못했습니다' : '갱신에 실패했습니다', { kind: 'error', key: 'refresh' });
+      return;
+    }
+    const stamps = x => [x.N?.built_at, x.A?.updated_at, x.W?.built_at, x.C?.built_at].join('|');
+    const next = { C, N, S, A, W, E, tab: D.tab, sel: D.sel }, changed = first || stamps(next) !== stamps(D);
+    D = next;
+    try { render(); } finally { UI.settle(); }
+    health.ok(C.built_at);
+    if (!first && changed) UI.toast('새 자료로 갱신했습니다', { key: 'refresh' });
+    else if (manual) UI.toast(first ? '자료를 불러왔습니다' : '새 자료는 아직 없습니다', { key: 'refresh' });
+  } catch (e) {
+    UI.settle(); health.fail();
+    UI.toast('화면을 그리지 못했습니다', { kind: 'error', key: 'refresh' });
+    throw e;
+  } finally {
+    loading = false;
+    if (again) { again = false; load(true); }
+  }
 }
 
 function render() {
@@ -573,12 +607,13 @@ function renderSources() {
 
 /* 실시간: 10분마다 다시 받고, 1분마다 '몇 분 전'을 고침 */
 function live() {
+  if (!D.C) return;
   const stamp = [D.N?.built_at, D.A?.updated_at, D.W?.built_at, D.C.built_at].filter(Boolean).sort().at(-1);
   $('#liveTxt').innerHTML = `<span class="lt">갱신 </span>${ago(stamp)}`;
-  $('.livepill .dot').classList.toggle('stale', Date.now() - new Date(stamp).getTime() > 3 * 36e5);
+  if (health.state === 'ok') health.ok(D.C.built_at);     // 켜 둔 채 시간이 지나면 '오래됨'으로
 }
 setInterval(live, 6e4);
-setInterval(load, 10 * 6e4);
+setInterval(() => load(), 10 * 6e4);
 
 function motion() {
   const nav = $$('.mast nav a'), io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) nav.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });

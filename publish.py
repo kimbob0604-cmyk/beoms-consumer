@@ -4,7 +4,7 @@
 - 암호는 CONSUMER_PASS (이 폴더 .env — 본인이 직접 적는다). 지금은 .env 의 CONSUMER_PASS_FROM=STUDY_PASS 로 Study 사이트와 같은 암호를 쓴다. 없으면 아무것도 올리지 않고 0 으로 끝난다(잠그지 않은 데이터는 밖에 올리지 않는다).
 - 올리는 것: 탭 다섯 장, css(consumer.css + 범스보드 app.css), js(consumer.js·lock.js + 범스보드 util·plot·dartfmt·fund·stock),
   잠근 데이터 data/<이름>.enc + data/lock.json — consumer.json, consumer_calls.json(공개용 사본: 1:1 제외, 공개 채널은 제목·링크만),
-  trends.json, naver_trends.json, news.json. altdata.json(newsbot 집계)은 올리지 않는다(범스보드 시절과 같은 원칙).
+  trends.json, naver_trends.json, news.json, ratios.json. altdata.json(newsbot 집계)은 올리지 않는다(범스보드 시절과 같은 원칙).
 - 종목 패널 데이터는 올리지 않는다 — 배포본의 lock.js 가 범스보드 공개 사이트(../beoms-dashboard/data/…)에서 읽는다.
 - 잠금: 파일마다 AES-256-GCM, 열쇠 = PBKDF2-SHA256(암호, salt, 25만 번). salt 는 lock_salt.txt(비밀 아님 — 바뀌면 화면에서 암호를 다시 넣는다).
   IV 는 HMAC(열쇠, 경로 + 내용 해시) — 같은 내용이면 같은 암호문이라 바뀐 파일만 올라간다.
@@ -41,11 +41,11 @@ URL = f'https://kimbob0604-cmyk.github.io/{SITE_REPO}/'
 SALT = ROOT / 'lock_salt.txt'
 ITER = 250_000
 CHECK = b'beoms-consumer-ok'
-OWN_ASSETS = ('css/consumer.css', 'js/consumer.js', 'js/lock.js')
+OWN_ASSETS = ('css/consumer.css', 'css/ui.css', 'js/consumer.js', 'js/ui.js', 'js/lock.js')
 DASH_ASSETS = ('css/app.css', 'js/util.js', 'js/plot.js', 'js/dartfmt.js', 'js/fund.js', 'js/stock.js')
 # 이 폴더 data → 배포본 이름 (잠가서 <이름>.enc)
 FILES = {'consumer.json': 'consumer.json', 'consumer_calls_pub.json': 'consumer_calls.json', 'trends.json': 'trends.json',
-         'naver_trends.json': 'naver_trends.json', 'news.json': 'news.json'}
+         'naver_trends.json': 'naver_trends.json', 'news.json': 'news.json', 'ratios.json': 'ratios.json'}
 
 
 def _env_file() -> dict:

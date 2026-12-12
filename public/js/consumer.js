@@ -18,14 +18,14 @@
     scan: ['자동 탐색 후보', '이 종목의 분기 매출과 같이 움직인 수출 지역을 자동으로 찾은 것 — 같은 업황이라 우연히 맞았을 수 있다'] };
   const HEAT = [['US', '미국'], ['CN', '중국'], ['JP', '일본'], ['HK', '홍콩'], ['VN', '베트남'], ['TW', '대만'], ['RU', '러시아'], ['AE', 'UAE'], ['EU', 'EU 6국']];
   const SHOWS = [['all', '전체'], ['ok', '수출 연동 ✓', '회사 수출로 확인된 지역 흐름이 있는 종목'], ['flow', '지역 흐름 있는 종목', '대표 흐름이 회사 지역 흐름인 종목'], ['prev', '프리뷰 있는 종목'], ['gap', '수출↑ 시총↓', '회사 지역 흐름(매출의 10% 이상)의 3개월 전년비가 +15% 이상인데 시총은 3개월 -10% 이하'], ['notes', '컨콜·탐방 있는 종목']];
-  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US' };
+  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', nt: '' };
   const $ = id => document.getElementById(id);
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
   // 범스보드 — 탐방 노트 링크. 배포본(github.io)은 범스보드 공개 사이트, 이 컴퓨터에서는 로컬 서버
   const DASH = location.hostname.endsWith('github.io') ? '../beoms-dashboard' : 'http://127.0.0.1:8765';
-  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('news') && renderNews()) : render()));
+  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews()) : render()));
   const st = pg.state;
-  let data = null, calls = null, trends = null, alt = null, news = null, amz = null;
+  let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null;
 
   // ---------- 포맷 ----------
   const usd = v => (v == null ? '–' : Math.abs(v) >= 1e8 ? `${(v / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억$` : `${Math.round(v / 1e4).toLocaleString('ko-KR')}만$`);
@@ -870,10 +870,67 @@
       </div></div>`;
   }
 
+  // ---------- 재무비율 (data/ratios.json — build_ratios.py, 계산 정의는 ratios.py) ----------
+  const NM_WHY = new Set(['분모가 0 이하', '자본이 0 이하']);
+  const qKo = q => `${q.slice(0, 4)}년 ${q.slice(-1)}분기`;
+  const fmtR = (v, kind) => (kind === 'days' ? `${Math.round(v)}일` : `${(v * 100).toFixed(kind === 'pct0' ? 0 : 1)}%`);
+  function noValue(why = '자료 없음') {
+    return `<td class="num" data-v="" title="${why}"><span class="muted">${NM_WHY.has(why) ? 'N/M' : '–'}</span></td>`;
+  }
+  function rCell(r, k, kind = 'pct') {
+    const v = r.m[k];
+    if (v == null) return noValue(r.nm[k]);
+    const p = r.prev?.[k], wide = r.wide?.includes(k);
+    const tip = [p != null ? `1년 전 ${fmtR(p, kind)}` : '', wide ? '기타 채권·채무 포함' : ''].filter(Boolean).join(' · ');
+    return `<td class="num" data-v="${v}"${tip ? ` title="${tip}"` : ''}>${v < 0 ? `<span class="down">${fmtR(v, kind)}</span>` : fmtR(v, kind)}${wide ? '<sup>†</sup>' : ''}</td>`;
+  }
+  function ratioName(r, latest) {
+    const s = data.stocks.find(x => x.c === r.c);
+    const tag = (t, why) => ` <span class="cs-fit" title="${why}">${t}</span>`;
+    return `<td class="name-cell">${s ? Stock.link(s) : U.esc(r.n)}${r.fs === 'OFS' ? tag('별도', '연결재무제표가 없어 별도재무제표로 계산') : ''}${r.ccy ? tag(`${U.esc(r.ccy)}→원`, '원화가 아닌 재무제표 — 금액만 월평균 환율로 환산') : ''}${r.q !== latest ? tag(r.q, '가장 최근에 낸 분기가 다른 종목') : ''}</td>`;
+  }
+  const flagCell = r => {
+    const score = r.flags.length ? r.flags.length + (r.flags.some(f => f.k === 'error') ? 100 : 0) + (r.flags.some(f => f.k === 'loss') ? 10 : 0) : '';
+    return `<td class="cs-flags" data-v="${score}">${r.flags.map(f => `<span class="cs-flag ${f.k}" title="${U.esc(f.why)}">${f.label}</span>`).join('') || '<span class="muted">–</span>'}</td>`;
+  };
+  const latestQ = () => ratios.rows.map(r => r.q).sort().at(-1);
+
+  function renderRatios() {
+    const el = $('ratios');
+    if (!ratios?.rows?.length) { el.innerHTML = '<div class="card cs-chain"><p class="muted small">재무비율 자료가 아직 없습니다. python3 collect_dart_fs.py && python3 build_ratios.py</p></div>'; return; }
+    const q = st.q.trim().toLowerCase(), latest = latestQ(), th = ratios.thresholds, pc = v => `${Math.round(v * 100)}%`, pp = v => `${Math.round(v * 100)}%p`;
+    const list = ratios.rows.filter(r => inSector(r) && (!q || r.n.toLowerCase().includes(q) || r.c.includes(q)));
+    el.innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>재무비율 <span class="muted">${list.length}개 · 손익은 ${qKo(latest)}까지 4개 분기 합 · 열 제목을 누르면 정렬</span></h3></div>
+      <table class="tbl cs-tbl cs-ratio"><thead><tr><th>종목</th><th class="num">매출총이익률</th><th class="num" title="금액(억원)과 영업이익률. 정렬은 금액">영업이익 · 률</th><th class="num">순이익률</th>
+        <th class="num" title="지배주주 순이익 ÷ 평균 지배주주지분">ROE</th><th class="num" title="매출채권 회수 일수">DSO</th><th class="num" title="재고 보유 일수">DIO</th><th class="num" title="매입채무 지급 일수">DPO</th>
+        <th class="num" title="DSO + DIO − DPO">CCC</th><th>주의</th></tr></thead>
+      <tbody>${list.map(r => `<tr data-s="${r.c}" class="${st.s === r.c ? 'on' : ''}">${ratioName(r, latest)}${rCell(r, 'gross_margin')}
+        ${r.m.op_amt == null ? noValue(r.nm.op_amt) : `<td class="num" data-v="${r.m.op_amt}"><span class="${r.m.op_amt < 0 ? 'down' : ''}">${U.eok(r.m.op_amt)}</span><small class="cs-sub">${r.m.op_margin == null ? 'N/M' : fmtR(r.m.op_margin)}</small></td>`}
+        ${rCell(r, 'ni_margin')}${rCell(r, 'roe')}${rCell(r, 'dso', 'days')}${rCell(r, 'dio', 'days')}${rCell(r, 'dpo', 'days')}${rCell(r, 'ccc', 'days')}${flagCell(r)}</tr>`).join('')}</tbody></table>
+      <p class="muted small cs-note">DART 정기보고서(정정 반영), 연결 기준 · 없으면 '별도'. ROE·DSO·DIO·DPO 는 1년 전 기말과 지금 기말의 평균 잔액, 일수는 365일. N/M = 분모가 0 이하, – = 공시에 그 계정이 없음,
+        † = 매출채권·매입채무에 기타 채권·채무가 섞인 값. 숫자에 올리면 1년 전 값.</p>
+      <p class="muted small cs-note">주의 기준: 자료 오류(자산 ≠ 부채 + 자본) · 적자(4개 분기 순손실) · 유동성 주의(유동비율 &lt; ${pc(th.current_ratio_min)}) · 레버리지 주의(부채비율 ≥ ${pc(th.debt_ratio_max)}) · 채권 악화(DSO 1년 새 +${th.dso_up_days}일 이상)
+        · 재고 쌓임(재고 증가율 − 매출 증가율 ≥ ${pp(th.inv_over_rev_pp)}) · 마진 압박(매출총이익률 −${pp(th.gm_down_pp)} 이상) · 판관비 확대(${th.sga_stages.join('·')}: 매출총이익률 ±${pp(th.sga_gm_band_pp)} 안인데 영업이익률 −${pp(th.sga_opm_down_pp)} 이상).</p></div>`;
+  }
+
+  const NODE_HEAD = [['gross_margin', '매출총이익률', 'pct'], ['op_margin', '영업이익률', 'pct'], ['dso', 'DSO', 'days'], ['dio', 'DIO', 'days'], ['dpo', 'DPO', 'days'], ['debt_ratio', '부채비율', 'pct0'], ['current_ratio', '유동비율', 'pct0'], ['roe', 'ROE', 'pct']];
+  function renderNodes() {
+    const el = $('nodes');
+    if (!ratios?.nodes?.length || (st.sector !== 'all' && st.sector !== '화장품')) { el.innerHTML = ''; return; }
+    const node = ratios.nodes.find(n => n.stage === st.nt), latest = latestQ();
+    const head = `<tr><th>${node ? '종목' : '밸류체인 노드'}</th>${NODE_HEAD.map(([, l]) => `<th class="num">${l}</th>`).join('')}</tr>`;
+    const medCells = n => NODE_HEAD.map(([k, , kind]) => (n.med[k] == null ? noValue() : `<td class="num" data-v="${n.med[k]}">${fmtR(n.med[k], kind)}</td>`)).join('');
+    const body = node
+      ? ratios.rows.filter(r => r.sector === '화장품' && r.stage === node.stage).map(r => `<tr data-s="${r.c}" class="${st.s === r.c ? 'on' : ''}">${ratioName(r, latest)}${NODE_HEAD.map(([k, , kind]) => rCell(r, k, kind)).join('')}</tr>`).join('')
+      : ratios.nodes.map(n => `<tr><td class="name-cell"><button class="linkish cs-pick" data-k="nt" data-v="${n.stage}">${n.stage}</button> <small class="muted">${n.n}곳</small></td>${medCells(n)}</tr>`).join('');
+    el.innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>화장품 노드 비교 <span class="muted">${node ? `${node.stage} ${node.n}곳 · 맨 아래 줄은 중앙값` : '노드별 중앙값 · 노드를 누르면 회사별'}</span></h3>${pg.seg('nt', [['', '노드 비교'], ...ratios.nodes.map(n => [n.stage, n.stage])])}</div>
+      <table class="tbl cs-tbl cs-ratio ${node ? 'cs-node-co' : 'cs-node'}"><thead>${head}</thead><tbody>${body}</tbody>${node ? `<tfoot><tr class="cs-med"><td>중앙값</td>${medCells(node)}</tr></tfoot>` : ''}</table></div>`;
+  }
+
   const PARTS = [['brief', () => renderBrief()], ['watch', () => renderWatch()], ['mom', () => renderMom()], ['news', () => renderNews()],
     ['heat', () => renderHeat()], ['eu', () => renderEU()], ['tour', () => renderTour()], ['med', () => renderMed()], ['trends', () => renderTrends()],
     ['alt', () => renderAlt()], ['amz', () => renderAmz()], ['prelim', () => renderPrelim()], ['decomp', () => renderDecomp()], ['groups', () => renderGroups()], ['nowcast', () => renderNowcast()], ['chain', () => renderChain()], ['table', () => renderTable()],
-    ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
+    ['ratios', () => renderRatios()], ['nodes', () => renderNodes()], ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
   // 탭 링크에 분야 필터를 붙인다 (다른 탭으로 가도 같은 분야)
   function tabLinks() {
     const q = st.sector === 'all' ? '' : `?sector=${encodeURIComponent(st.sector)}`;
@@ -958,29 +1015,74 @@
   pg.bind($('filters'));
   U.initTheme($('theme'));
 
-  (async () => {
+  // ---------- 자리표시 · 자료 상태 · 알림 (ui.js) ----------
+  // 자리표시 높이는 1280px 화면에서 잰 실제 칸 높이에 맞춘다 — 첫 화면에 보이는 칸이 밀리지 않게
+  const SKEL = { filters: ['chips', 4], brief: ['card', 6, 243], prelim: ['table', 8, 5, 399], watch: ['cards', 8, 300], mom: ['table', 14, 6], news: ['card', 1], heat: ['table', 20, 10, 964],
+    decomp: ['chart', 220, 996], groups: ['cards', 8, 200], surge: ['table', 14, 6], eu: ['chart', 260, 853], tour: ['chart', 260, 862], med: ['chart', 260], trends: ['chart', 260], alt: ['chart', 260], amz: ['table', 14, 5],
+    nowcast: ['table', 18, 7, 975], chain: ['cards', 5, 320], table: ['table', 18, 8], ratios: ['table', 18, 10], nodes: ['table', 5, 9, 365], calls: ['cards', 3, 455] };
+  const health = UI.health({ place: el => $('asof').before(el), bannerIn: document.querySelector('main'), onRetry: () => (data ? refresh(true) : boot(true)) });
+  // 있으면 쓰는 파일 — 없거나 실패해도 그 칸만 비운다
+  const EXTRA = [['data/consumer_calls.json', x => { calls = x; }], ['data/news.json', x => { news = x; }],
+    ...(has('ratios') || has('nodes') ? [['data/ratios.json', x => { ratios = x; }]] : [])];
+  const optional = async url => { try { return await U.json(url); } catch (e) { return null; } };
+
+  async function boot(manual) {
+    health.busy();
+    for (const [id, a] of Object.entries(SKEL)) if (has(id)) UI.skeleton($(id), ...a);
+    $('msg').hidden = true;
     try {
       data = await U.json('data/consumer.json');
     } catch (e) {
-      $('msg').textContent = '소비재 데이터가 아직 없습니다. python3 collect_trade.py && python3 build_consumer.py';
+      UI.settle();
+      health.fail();
+      $('msg').hidden = false;
+      $('msg').textContent = '소비재 데이터를 불러오지 못했습니다. 처음이면 python3 collect_trade.py && python3 build_consumer.py';
+      if (manual) UI.toast('자료를 불러오지 못했습니다', { kind: 'error', key: 'refresh' });
       return;
     }
-    try { calls = await U.json('data/consumer_calls.json'); } catch (e) { calls = null; }
-    try { trends = await U.json('data/trends.json'); } catch (e) { trends = null; }
-    try { const nv = await U.json('data/naver_trends.json'); if (nv?.groups?.length) trends = { ...(trends || {}), groups: [...nv.groups, ...((trends || {}).groups || [])] }; } catch (e) { /* 데이터랩 권한 전 */ }
-    try { news = await U.json('data/news.json'); } catch (e) { news = null; }
-    try { alt = await U.json('data/altdata.json'); } catch (e) { alt = null; }     // 공개 사이트에는 없다 → 카드 숨김
-    try { amz = await U.json('data/amazon_top100.json'); } catch (e) { amz = null; } // 아마존 Top 100(NH) — 이 컴퓨터에서만
-    $('msg').hidden = true;
-    render();
+    for (const [url, set] of EXTRA) set(await optional(url));
+    trends = await optional('data/trends.json');
+    const nv = await optional('data/naver_trends.json');             // 데이터랩 권한 전에는 없다
+    if (nv?.groups?.length) trends = { ...(trends || {}), groups: [...nv.groups, ...((trends || {}).groups || [])] };
+    alt = await optional('data/altdata.json');                       // 공개 사이트에는 없다 → 카드 숨김
+    amz = await optional('data/amazon_top100.json');                 // 아마존 Top 100(NH) — 이 컴퓨터에서만
+    try { render(); } finally { UI.settle(); }
+    health.ok(data.built_at);
+    if (manual) UI.toast('자료를 불러왔습니다', { key: 'refresh' });
     const first = (st.s && has('detail') && !$('detail').hidden) ? 'detail' : (st.g && has('group-detail') && !$('group-detail').hidden) ? 'group-detail' : null;
     if (first) $(first).scrollIntoView({ block: 'start' });
-    // 1분마다(화면이 보일 때) 데이터·시세가 바뀌었으면 다시 그린다 (U.live, 2026-11-19)
-    U.live(['data/consumer.json', 'data/consumer_calls.json', 'data/news.json'], async () => {
-      data = await U.json('data/consumer.json');
-      try { calls = await U.json('data/consumer_calls.json'); } catch (e) { /* 그대로 */ }
-      try { news = await U.json('data/news.json'); } catch (e) { /* 그대로 */ }
-      render();
-    });
-  })();
+  }
+
+  // 새 자료가 왔는지 확인. consumer.json 을 못 받으면 '오류', 화면의 직전 숫자는 그대로 둔다
+  let refreshing = false, again = false;
+  async function refresh(manual) {
+    if (refreshing) { again = again || !!manual; return; }          // 도는 중에 누른 '다시 받기'는 끝나고 이어서
+    if (!data) return;
+    refreshing = true;
+    const was = health.state;
+    try {
+      if (manual) health.busy();
+      const next = await U.fresh('data/consumer.json');              // 바뀌었을 때만 새 객체
+      let changed = !!next;
+      if (next) data = next;
+      for (const [url, set] of EXTRA) {
+        try { const x = await U.fresh(url); if (x) { set(x); changed = true; } } catch (e) { /* 없는 파일 — 다음 차례에 */ }
+      }
+      if (changed) { health.busy(); render(); UI.toast('새 자료로 갱신했습니다', { key: 'refresh' }); }
+      else if (manual) UI.toast('새 자료는 아직 없습니다', { key: 'refresh' });
+      health.ok(data.built_at);
+    } catch (e) {
+      health.fail();
+      if (manual || was !== 'error') UI.toast('갱신에 실패했습니다', { kind: 'error', key: 'refresh' });
+    } finally {
+      refreshing = false;
+      if (again) { again = false; refresh(true); }
+    }
+  }
+
+  boot();
+  // 1분마다(화면이 보일 때): 자료는 refresh, 시세는 U.live (2026-11-19)
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  U.live([], () => { if (data) render(); });
 })();

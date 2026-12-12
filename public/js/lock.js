@@ -7,7 +7,7 @@
   const LOCKED = false;
   if (!LOCKED) return;
   const DASH = '../beoms-dashboard/';
-  const OWN = new Set(['consumer.json', 'consumer_calls.json', 'trends.json', 'naver_trends.json', 'news.json', 'altdata.json']);
+  const OWN = new Set(['consumer.json', 'consumer_calls.json', 'trends.json', 'naver_trends.json', 'news.json', 'ratios.json', 'altdata.json']);
   const orig = window.fetch.bind(window);
   const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   let keyP = null;
