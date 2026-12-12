@@ -18,12 +18,12 @@
     scan: ['자동 탐색 후보', '이 종목의 분기 매출과 같이 움직인 수출 지역을 자동으로 찾은 것 — 같은 업황이라 우연히 맞았을 수 있다'] };
   const HEAT = [['US', '미국'], ['CN', '중국'], ['JP', '일본'], ['HK', '홍콩'], ['VN', '베트남'], ['TW', '대만'], ['RU', '러시아'], ['AE', 'UAE'], ['EU', 'EU 6국']];
   const SHOWS = [['all', '전체'], ['ok', '수출 연동 ✓', '회사 수출로 확인된 지역 흐름이 있는 종목'], ['flow', '지역 흐름 있는 종목', '대표 흐름이 회사 지역 흐름인 종목'], ['prev', '프리뷰 있는 종목'], ['gap', '수출↑ 시총↓', '회사 지역 흐름(매출의 10% 이상)의 3개월 전년비가 +15% 이상인데 시총은 3개월 -10% 이하'], ['notes', '컨콜·탐방 있는 종목']];
-  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', nt: '' };
+  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', v: '' };
   const $ = id => document.getElementById(id);
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
   // 범스보드 — 탐방 노트 링크. 배포본(github.io)은 범스보드 공개 사이트, 이 컴퓨터에서는 로컬 서버
   const DASH = location.hostname.endsWith('github.io') ? '../beoms-dashboard' : 'http://127.0.0.1:8765';
-  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews(), renderChips()) : render()));
+  const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (searchView(), has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews(), renderChips(), applyFolds()) : render()));
   const st = pg.state;
   let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null;
 
@@ -54,9 +54,9 @@
   }
 
   // ---------- 고른 조건(chip) · 빈 칸 ----------
-  const CLEAR = { sector: 'all', q: '', show: 'all', mk: 'all', nw: 'all', nt: '' };
+  const CLEAR = { sector: 'all', q: '', show: 'all', mk: 'all', nw: 'all' };
   const CHIPS = [['sector', null, '분야', () => st.sector], ['q', null, '검색', () => st.q.trim()], ['show', 'table', '보기', () => SHOWS.find(x => x[0] === st.show)?.[1]],
-    ['mk', 'mom', '분류', () => data.mom?.classes.find(c => c[0] === st.mk)?.[1]], ['nw', 'news', '뉴스', () => ({ stock: '종목', kw: '키워드' })[st.nw]], ['nt', 'nodes', '노드', () => st.nt]];
+    ['mk', 'mom', '분류', () => data.mom?.classes.find(c => c[0] === st.mk)?.[1]], ['nw', 'news', '뉴스', () => ({ stock: '종목', kw: '키워드' })[st.nw]]];
   function renderChips() {
     const el = $('fchips');
     if (!el) return;
@@ -88,10 +88,10 @@
     const g1 = x => `<button class="linkish cs-pick" data-g="${x.id}">${U.esc(x.label)}</button> ${pctB(x.yoy3, 0)}`;
     const moves = data.groups.filter(g => inSector(g) && !g.mixed).flatMap(g => Object.entries(g.heat || {})
       .filter(([c, v]) => v[0] != null && v[1] >= 0.08 && c !== 'EU').map(([c, v]) => ({ g, c, y: v[0], w: v[1] })))
-      .sort((a, b) => Math.abs(b.y) * b.w * b.g.usd12 - Math.abs(a.y) * a.w * a.g.usd12).slice(0, 5);
+      .sort((a, b) => Math.abs(b.y) * b.w * b.g.usd12 - Math.abs(a.y) * a.w * a.g.usd12).slice(0, 3);
     const cname = c => (HEAT.find(h => h[0] === c) || [c, c])[1];
-    const up = ss.filter(gap).sort((a, b) => a.ret3 - b.ret3).slice(0, 5);
-    const dn = ss.filter(s => solid(s) && mainFlow(s).yoy3 <= -0.10 && s.ret3 >= 0.10).slice(0, 4);
+    const up = ss.filter(gap).sort((a, b) => a.ret3 - b.ret3).slice(0, 3);
+    const dn = ss.filter(s => solid(s) && mainFlow(s).yoy3 <= -0.10 && s.ret3 >= 0.10).slice(0, 3);
     // 분야 전체: 혼합 묶음을 뺀 수출 합의 3개월 전년비와 종목 시총 3개월 변화의 중앙값
     const secs = Object.keys(data.chains).filter(sec => st.sector === 'all' || st.sector === sec).map(sec => {
       const g = data.groups.filter(x => x.sector === sec && !x.mixed);
@@ -104,18 +104,26 @@
     const nb = data.nowcast, ncs = nb ? ss.filter(s => s.nc && s.nc.q === nb.q && s.nc.est != null) : [];
     const sv = s => `${pick(s.c, s.n)} <span class="muted">${own(s) ? '수출' : '업황'}</span> ${pctB(mainFlow(s).yoy3, 0)} <span class="muted">· 시총</span> ${pctB(s.ret3, 0)}`;
     const rows = [
-      ['분야', secs.join(' · ')],
-      gs.length ? ['강한 품목', gs.slice(0, 4).map(g1).join(' · ')] : null,
+      ['분야', secs.join('<br>')],
+      prelimLine(),
+      gs.length ? ['강한 품목', gs.slice(0, 3).map(g1).join(' · ')] : null,
       gs.length > 4 ? ['약한 품목', gs.slice(-3).reverse().map(g1).join(' · ')] : null,
       moves.length ? ['국가', moves.map(m => `${U.esc(m.g.label)} → ${cname(m.c)} ${pctB(m.y, 0)}`).join(' · ')] : null,
-      up.length ? ['수출↑ 시총↓', `${up.map(sv).join(' · ')} <span class="muted small">(회사 지역 흐름이 매출의 ${data.cover_min * 100}% 이상인 종목만 · 시총은 3개월 변화)</span>`] : null,
+      up.length ? ['수출↑ 시총↓', `${up.map(sv).join(' · ')} <span class="muted small">(시총은 3개월 변화)</span>`] : null,
       dn.length ? ['수출↓ 시총↑', dn.map(sv).join(' · ')] : null,
       ncs.length ? ['분기 매출 추정', `<a href="stocks.html${st.sector === 'all' ? '' : `?sector=${encodeURIComponent(st.sector)}`}">${nb.q.slice(2)} · ${ncs.length}곳 중 ${ncs.filter(s => s.nc.yoy >= 0).length}곳 증가</a> <span class="muted">(${+nb.last_ym.slice(5)}월 수출까지 · ${nb.progress.filter(p => p.done).length}/3개월)</span> · `
         + ncs.slice().sort((a, b) => b.nc.yoy - a.nc.yoy).slice(0, 3).map(s => `${pick(s.c, s.n)} ${pctB(s.nc.yoy, 0)}`).join(' · ')] : null,
       pv.length ? ['프리뷰', pv.map(s => `${pick(s.c, s.n)} ${s.preview.q.slice(2)} 추정 ${U.eok(s.preview.est)}${s.preview.cns ? ` <span class="muted">(컨센 대비</span> ${pctB(s.preview.diff, 0)}<span class="muted">)</span>` : ''} ${s.preview.verdict ? `<i class="cs-v ${s.preview.verdict.replace(' ', '')}">${s.preview.verdict}</i>` : ''}`).join(' · ')] : null,
     ].filter(Boolean);
-    $('brief').innerHTML = `<div class="card cs-brief"><h3>${ymLabel(data.last_ym)}월 요점 <small class="muted">숫자는 최근 3개월 전년비 · 규칙으로 뽑은 것이라 해석은 붙이지 않습니다</small></h3>
+    $('brief').innerHTML = `<div class="card cs-brief"><h3>${ymLabel(data.last_ym)}월 요점 <small class="muted">따로 적지 않은 숫자는 최근 3개월 전년비 · <a href="beauty.html">화장품 정리 ›</a></small></h3>
       <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+  }
+
+  function prelimLine() {
+    const p = data.prelim;
+    if (has('prelim') || !p?.groups?.length) return null;
+    const gs = p.groups.filter(g => g.sector && inSector(g));
+    return gs.length ? [`${+p.ym.slice(5)}월 잠정`, `${gs.map(g => `${U.esc(g.sector)} <span class="muted">${usd(g.usd)}</span> ${pctB(g.yoy, 0)}`).join(' · ')} <a class="muted small" href="export.html">표 ›</a>`] : null;
   }
 
   // ---------- 월간 확정치 (관심 품목 × 회사 지역) ----------
@@ -179,7 +187,7 @@
     const m = data.mom;
     if (!m?.rows?.length) { $('mom').innerHTML = ''; return; }
     const rows = m.rows.filter(r => inSector({ sector: r.sec || '미용 의료·의료기기' }) && (st.mk === 'all' || r.k === st.mk))
-      .sort((a, b) => (b.em1 ?? -9) - (a.em1 ?? -9) || (a.r1m ?? 0) - (b.r1m ?? 0));
+      .sort((a, b) => Math.abs(b.em1 ?? 0) - Math.abs(a.em1 ?? 0) || (a.r1m ?? 0) - (b.r1m ?? 0));      // 접힌 표에 크게 바뀐 곳이 먼저
     const cnt = Object.fromEntries(m.classes.map(([k]) => [k, m.rows.filter(r => r.k === k && inSector({ sector: r.sec || '미용 의료·의료기기' })).length]));
     const tag = k => (k ? `<span class="mom-k ${k}">${m.classes.find(c => c[0] === k)[1]}</span>` : '<span class="muted">추정 없음</span>');
     const fo = (f, o) => (f == null || o == null ? '–' : `${U.eok(f, true)} / ${U.eok(o, true)}`);
@@ -932,24 +940,43 @@
         · 재고 쌓임(재고 증가율 − 매출 증가율 ≥ ${pp(th.inv_over_rev_pp)} 이면서 DIO +${th.inv_dio_up_days}일 이상) · 마진 압박(매출총이익률 −${pp(th.gm_down_pp)} 이상) · 판관비 확대(${th.sga_stages.join('·')}: 매출총이익률 ±${pp(th.sga_gm_band_pp)} 안인데 영업이익률 −${pp(th.sga_opm_down_pp)} 이상).</p></div>`;
   }
 
-  const NODE_HEAD = [['gross_margin', '매출총이익률', 'pct'], ['op_margin', '영업이익률', 'pct'], ['dso', 'DSO', 'days'], ['dio', 'DIO', 'days'], ['dpo', 'DPO', 'days'], ['debt_ratio', '부채비율', 'pct0'], ['current_ratio', '유동비율', 'pct0'], ['roe', 'ROE', 'pct']];
-  function renderNodes() {
-    const el = $('nodes');
-    if (!ratios?.nodes?.length || (st.sector !== 'all' && st.sector !== '화장품')) { el.innerHTML = ''; return; }
-    const node = ratios.nodes.find(n => n.stage === st.nt), latest = latestQ();
-    const head = `<tr><th>${node ? '종목' : '밸류체인 노드'}</th>${NODE_HEAD.map(([, l]) => `<th class="num">${l}</th>`).join('')}</tr>`;
-    const medCells = n => NODE_HEAD.map(([k, , kind]) => (n.med[k] == null ? noValue() : `<td class="num" data-v="${n.med[k]}">${fmtR(n.med[k], kind)}</td>`)).join('');
-    const body = node
-      ? ratios.rows.filter(r => r.sector === '화장품' && r.stage === node.stage).map(r => `<tr data-s="${r.c}" class="${st.s === r.c ? 'on' : ''}">${ratioName(r, latest)}${NODE_HEAD.map(([k, , kind]) => rCell(r, k, kind)).join('')}</tr>`).join('')
-      : ratios.nodes.map(n => `<tr><td class="name-cell"><button class="linkish cs-pick" data-k="nt" data-v="${n.stage}">${n.stage}</button> <small class="muted">${n.n}곳</small></td>${medCells(n)}</tr>`).join('');
-    el.innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>화장품 노드 비교 <span class="muted">${node ? `${node.stage} ${node.n}곳 · 맨 아래 줄은 중앙값` : '노드별 중앙값 · 노드를 누르면 회사별'}</span></h3>${pg.seg('nt', [['', '노드 비교'], ...ratios.nodes.map(n => [n.stage, n.stage])])}</div>
-      <table class="tbl cs-tbl cs-ratio ${node ? 'cs-node-co' : 'cs-node'}"><thead>${head}</thead><tbody>${body}</tbody>${node ? `<tfoot><tr class="cs-med"><td>중앙값</td>${medCells(node)}</tr></tfoot>` : ''}</table></div>`;
+  // ---------- 긴 표·목록 접기 (CSS 가 순서로 가리므로 열 정렬을 바꿔도 맞는다) ----------
+  const FOLDS = [['watch', 'table', 8], ['mom', 'table', 10], ['news', '.news-list', 8], ['surge', 'table', 10], ['amz', 'table', 10], ['table', 'table', 20], ['groups', '.cs-groups', 8]];
+  const opened = new Set();
+  function applyFolds() {
+    for (const [id, sel, n] of FOLDS) {
+      if (!has(id)) continue;
+      ($(id).matches(sel) ? [$(id)] : [...$(id).querySelectorAll(sel)]).forEach((t, i) => {
+        const items = t.tagName === 'TABLE' ? t.tBodies[0]?.rows : t.children, key = `${id}:${i}`, box = t.closest('.tbl-wrap') || t;
+        if (box.nextElementSibling?.classList.contains('cs-more')) box.nextElementSibling.remove();
+        const long = items && items.length > n + 2, open = opened.has(key);
+        t.classList.remove('cs-fold-8', 'cs-fold-10', 'cs-fold-20');
+        if (!long) return;
+        if (!open) t.classList.add(`cs-fold-${n}`);
+        box.insertAdjacentHTML('afterend', `<button type="button" class="cs-more" data-more="${key}" aria-expanded="${open}">${open ? '접기' : `나머지 ${items.length - n}개 보기`}</button>`);
+      });
+    }
+  }
+  // ---------- 긴 화면은 보기를 나눠 한 번에 하나 (#views 가 있는 탭: 종목·해외 수요) ----------
+  const VIEW_SETS = [
+    [['est', '매출 추정', ['nowcast']], ['chain', '밸류체인', ['chain']], ['table', '수출·시총 표', ['table']], ['ratios', '재무비율', ['ratios']]],
+    [['import', '수입 통계', ['eu']], ['visit', '방한·의료 소비', ['tour', 'med']], ['search', '검색·채널', ['trends', 'alt', 'amz']]]];
+  const viewsHere = () => VIEW_SETS.find(set => has(set[0][2][0])) || [];
+  function applyViews() {
+    if (!has('views')) return;
+    const set = viewsHere(), cur = set.find(v => v[0] === st.v) || set[0];
+    $('views').innerHTML = `<div class="seg">${set.map(([k, l]) => `<button type="button" data-k="v" data-v="${k}" class="${k === cur[0] ? 'on' : ''}" aria-pressed="${k === cur[0]}">${l}</button>`).join('')}</div>`;
+    for (const [k, , ids] of set) for (const id of ids) if (has(id)) $(id).hidden = k !== cur[0];
+  }
+  // 종목 검색은 표에서만 거를 수 있다 — 다른 보기에서 글자를 넣으면 표로 옮긴다
+  function searchView() {
+    if (has('views') && has('table') && st.q.trim() && !['table', 'ratios'].includes(st.v)) { st.v = 'table'; pg.write(); applyViews(); }
   }
 
   const PARTS = [['brief', () => renderBrief()], ['watch', () => renderWatch()], ['mom', () => renderMom()], ['news', () => renderNews()],
     ['heat', () => renderHeat()], ['eu', () => renderEU()], ['tour', () => renderTour()], ['med', () => renderMed()], ['trends', () => renderTrends()],
     ['alt', () => renderAlt()], ['amz', () => renderAmz()], ['prelim', () => renderPrelim()], ['decomp', () => renderDecomp()], ['groups', () => renderGroups()], ['nowcast', () => renderNowcast()], ['chain', () => renderChain()], ['table', () => renderTable()],
-    ['ratios', () => renderRatios()], ['nodes', () => renderNodes()], ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
+    ['ratios', () => renderRatios()], ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
   // 탭 링크에 분야 필터를 붙인다 (다른 탭으로 가도 같은 분야)
   function tabLinks() {
     const q = st.sector === 'all' ? '' : `?sector=${encodeURIComponent(st.sector)}`;
@@ -966,6 +993,8 @@
   function render() {
     renderFilters();
     for (const [id, f] of PARTS) if (has(id)) f();
+    applyViews();
+    applyFolds();
     tabLinks();
     $('asof').textContent = `${U.timeLabel(data.built_at)} 정리`;
     $('foot').innerHTML = `<p><b>읽는 법</b> · 수출은 관세청 통관 기준(달러)입니다. 전국 통계는 품목(HS 10단위)·국가·중량까지, 시군구 통계는 품목(HS 6단위) 금액만 나옵니다.
@@ -985,6 +1014,8 @@
   document.querySelector('main').addEventListener('click', e => {
     if (e.target.closest('a')) return;
     if (e.target.closest('[data-clear]')) return pg.set({ ...CLEAR });
+    const more = e.target.closest('[data-more]');
+    if (more) { opened.has(more.dataset.more) ? opened.delete(more.dataset.more) : opened.add(more.dataset.more); return applyFolds(); }
     const k = e.target.closest('button[data-k]');
     if (k) return pg.set({ [k.dataset.k]: k.dataset.v });          // 종목 표의 보기 필터 (필터 줄 밖에 있다)
     const g = e.target.closest('[data-g]');
@@ -1040,15 +1071,16 @@
   // 자리표시 높이는 1280px 화면에서 잰 실제 칸 높이에 맞춘다 — 첫 화면에 보이는 칸이 밀리지 않게
   const SKEL = { filters: ['chips', 4], brief: ['card', 6, 243], prelim: ['table', 8, 5, 399], watch: ['cards', 8, 300], mom: ['table', 14, 6], news: ['card', 1], heat: ['table', 20, 10, 964],
     decomp: ['chart', 220, 996], groups: ['cards', 8, 200], surge: ['table', 14, 6], eu: ['chart', 260, 853], tour: ['chart', 260, 862], med: ['chart', 260], trends: ['chart', 260], alt: ['chart', 260], amz: ['table', 14, 5],
-    nowcast: ['table', 18, 7, 975], chain: ['cards', 5, 320], table: ['table', 18, 8], ratios: ['table', 18, 10], nodes: ['table', 5, 9, 365], calls: ['cards', 3, 455] };
+    nowcast: ['table', 18, 7, 975], chain: ['cards', 5, 320], table: ['table', 18, 8], ratios: ['table', 18, 10], calls: ['cards', 3, 455] };
   const health = UI.health({ place: el => $('asof').before(el), bannerIn: document.querySelector('main'), onRetry: () => (data ? refresh(true) : boot(true)) });
   // 있으면 쓰는 파일 — 없거나 실패해도 그 칸만 비운다
   const EXTRA = [['data/consumer_calls.json', x => { calls = x; }], ['data/news.json', x => { news = x; }],
-    ...(has('ratios') || has('nodes') ? [['data/ratios.json', x => { ratios = x; }]] : [])];
+    ...(has('ratios') ? [['data/ratios.json', x => { ratios = x; }]] : [])];
   const optional = async url => { try { return await U.json(url); } catch (e) { return null; } };
 
   async function boot(manual) {
     health.busy();
+    applyViews();
     for (const [id, a] of Object.entries(SKEL)) if (has(id)) UI.skeleton($(id), ...a);
     $('msg').hidden = true;
     try {

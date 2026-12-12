@@ -19,6 +19,7 @@
   <div class="brand">Beom's Consumer</div>
   <nav class="tabs">
     <a class="tab" href="./">오늘</a>
+    <a class="tab" href="beauty.html">화장품</a>
     <a class="tab" href="export.html">수출 업황</a>
     <a class="tab" href="demand.html">해외 수요</a>
     <a class="tab on" href="stocks.html">종목</a>
@@ -31,14 +32,14 @@
 </header>
 
 <main>
-  <div class="page-head"><h1>종목</h1><p>밸류체인 단계별 종목과 종목 표. 맨 위는 수출로 본 이번 분기 매출 추정판. 종목을 고르면 수출 흐름 → 분기 매출 어림 → 시총·POR, 프록시·가정을 바꿔 다시 계산. 아래쪽에 재무비율과 화장품 노드 비교.</p></div>
+  <div class="page-head"><h1>종목</h1><p>종목을 누르면 수출 흐름 → 분기 매출 어림 → 시총·POR 계산이 위에 열립니다.</p></div>
   <section class="filters" id="filters"></section>
+  <nav id="views" aria-label="보기 고르기"></nav>
   <section id="nowcast"></section>
   <section id="chain"></section>
   <section class="card cs-detail" id="detail" hidden></section>
   <section id="table"></section>
   <section id="ratios"></section>
-  <section id="nodes"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
 
