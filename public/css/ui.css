@@ -53,3 +53,49 @@
   .sk-b { animation: none; background: var(--ui-sk); }
   .ui-toast { animation: none; }
 }
+
+/* ── 공통 화면 형식: 모든 탭이 같은 머리말·카드·표를 쓴다 ──
+   상단 탭 = 화면 이동, 사이드 목차(.bt-jump) = 페이지 안 섹션 이동,
+   필터(.filters) = 그 화면의 보기 조건. 세 역할을 모양으로 구분한다. */
+body { line-height: 1.55; }
+.top { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(10px); }
+.top .tabs { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.top .tabs a { padding: 7px 13px; border-radius: 999px; text-decoration: none; font-weight: 600; white-space: nowrap; }
+.top .tabs a:hover { background: color-mix(in srgb, var(--ui-line) 45%, transparent); }
+.top .tabs a.on, .top .tabs a[aria-current="page"] { background: var(--ink, #3b2432); color: #fff; }
+.page-head { margin: 22px 0 14px; }
+.page-head h1 { font-size: 26px; line-height: 1.25; letter-spacing: -.02em; margin: 0 0 6px; }
+.card { border-radius: 16px; box-shadow: 0 1px 2px rgba(59,36,50,.05), 0 8px 24px rgba(59,36,50,.05); }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 14px; margin: 0 0 14px;
+  border: 1px solid var(--ui-line); border-radius: 16px; background: var(--ui-card); }
+.filters::before { content: "보기"; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--muted, #8a7a82); margin-right: 2px; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 10px; line-height: 1.45; }
+tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ui-line) 22%, transparent); }
+
+/* 화장품 홈페이지 느낌: 크림·로즈 그라데이션, 세리프 제목, 부드러운 카드 */
+.bt-hero { background: linear-gradient(135deg, #fdf6f1 0%, #f9e8ec 55%, #f3dde3 100%); border-radius: 20px; padding: 28px; }
+.bt h2, .bt-rank h2 { font-family: "Noto Serif KR", "Apple SD Gothic Neo", serif; letter-spacing: -.01em; }
+.bt-rank-col { background: var(--ui-card, #fff); border: 1px solid var(--ui-line); border-radius: 16px; padding: 16px; }
+.bt-rank-common { background: #fdf6f1; }
+
+/* 사이드 목차: 넓은 화면에서는 왼쪽 고정, 좁으면 상단 아래 가로 스크롤 */
+.bt-jump::before { content: "이 페이지 목차"; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--muted, #8a7a82); }
+@media (min-width: 1500px) {
+  .bt-jump { position: fixed; top: 128px; left: calc(50% - 770px); width: 148px; z-index: 30;
+    display: flex; flex-direction: column; gap: 2px; padding: 14px;
+    background: var(--ui-card, #fff); border: 1px solid var(--ui-line); border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(59,36,50,.06); }
+  .bt-jump a { padding: 7px 9px; border-radius: 9px; text-decoration: none; font-size: 13.5px; }
+  .bt-jump a:hover { background: #f9e8ec; }
+}
+@media (max-width: 1499px) {
+  .bt-jump { position: sticky; top: 54px; z-index: 35; display: flex; gap: 6px; align-items: center;
+    overflow-x: auto; padding: 8px 2px; background: color-mix(in srgb, var(--bg, #fbf7f4) 88%, transparent); backdrop-filter: blur(8px); }
+  .bt-jump a { padding: 6px 11px; border: 1px solid var(--ui-line); border-radius: 999px; background: var(--ui-card, #fff); text-decoration: none; white-space: nowrap; font-size: 13px; }
+}
+@media (max-width: 640px) {
+  .page-head h1 { font-size: 21px; }
+  .top .tabs a { padding: 6px 10px; font-size: 13.5px; }
+  .bt-hero { padding: 20px; border-radius: 16px; }
+}
