@@ -320,3 +320,11 @@ body.beauty .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:co
 @media(min-width:1500px){
   body.beauty .bt-jump{position:fixed!important;left:max(20px,calc(50vw - 772px))!important;top:148px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;width:150px!important;margin:0!important}
 }
+
+/* 스크린샷 2차 검증: 사이드바가 히어로와 겹치고 링크가 파랗던 문제 보정 */
+body.beauty{overflow-x:hidden}
+.bt-jump a{color:inherit;background:transparent;text-decoration:none}
+.bt-title{align-items:flex-start;justify-items:start}
+.bt-title h1{margin-left:0;margin-right:auto}
+#hero-chart:empty,#kpis:empty{height:auto;min-height:0}
+@media(min-width:1500px){body.beauty .bt-jump{left:max(20px,calc(50vw - 908px))!important}}
