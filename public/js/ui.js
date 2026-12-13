@@ -209,3 +209,17 @@
   mountBox();                              // 알림 영역은 미리 있어야 화면 낭독기가 첫 알림을 읽는다
   window.UI = { skeleton, settle, health, toast, drawer, STALE_HOURS };
 })();
+
+// 화장품 탭 전용: 실제품 사진·Amazon 부재·CatchMoments 우선순위 (데이터 오류와 무관하게 표시)
+(() => {
+  const run = () => {
+    if (!document.body.classList.contains('beauty')) return;
+    const rank = document.querySelector('.bt-rank');
+    if (!rank || document.querySelector('.bt-extras')) return;
+    const s = document.createElement('section');
+    s.className = 'bt-extras';
+    s.innerHTML = `<figure class="bt-photo"><img src="https://images.unsplash.com/photo-1741896135490-4062a3b21abf?fm=jpg&q=80&w=1200&auto=format&fit=crop" alt="조선미녀·SKIN1004 센텔라·Cos De BAHA 실제 스킨케어 제품 사진" loading="lazy"><figcaption><b>실제품 사진</b> · 조선미녀·SKIN1004·Cos De BAHA. 사진 <a href="https://unsplash.com/photos/9PnU-U7V6YE">Maria Lupan / Unsplash</a>(Unsplash 라이선스). 몰 상품 사진은 저작권 때문에 그대로 가져오지 않습니다.</figcaption></figure><article class="bt-note"><span class="tag">왜 Amazon이 없나</span><h3>Amazon 랭킹은 다른 파이프라인입니다</h3><p>위 4개 몰 랭킹은 CatchMoments 국내 채널 수집이라 Amazon이 없습니다. Amazon Top 100은 NH투자증권 리서치 PDF를 수동으로 넣는 amazon_top100.py가 따로 처리해 홈 데이터로 보내며, 새 PDF가 없으면 건너뜁니다.</p><p><a href="./">홈에서 Amazon Top 100 보기</a></p></article><article class="bt-note"><span class="tag">CatchMoments 역분석 우선순위</span><h3>필요한 기능, 순서대로</h3><ul><li><b>P0</b> 순위 변동(▲▼·신규)과 기획·증정 태그</li><li><b>P1</b> 브랜드 언급 모멘텀(30일 vs 직전 30일)과 채널 기여</li><li><b>P2</b> 뜨는 콘텐츠·크리에이터 도달 배수(협찬 라벨)</li><li><b>P3</b> 신규 광고 집행일수·이벤트 캘린더·주간 KPI</li></ul><p>이번 적용: 유리 렌즈, 실제품 사진, Amazon 부재 설명.</p></article>`;
+    rank.after(s);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
