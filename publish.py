@@ -2,14 +2,14 @@
 """Beom's Consumer 를 암호로 잠가 배포한다: GitHub 저장소 beoms-consumer 의 gh-pages → https://kimbob0604-cmyk.github.io/beoms-consumer/
 
 - 암호는 CONSUMER_PASS (이 폴더 .env — 본인이 직접 적는다). 지금은 .env 의 CONSUMER_PASS_FROM=STUDY_PASS 로 Study 사이트와 같은 암호를 쓴다. 없으면 아무것도 올리지 않고 0 으로 끝난다(잠그지 않은 데이터는 밖에 올리지 않는다).
-- 올리는 것: 탭 다섯 장, css(consumer.css + 범스보드 app.css), js(consumer.js·lock.js + 범스보드 util·plot·dartfmt·fund·stock),
-  잠근 데이터 data/<이름>.enc + data/lock.json — consumer.json, consumer_calls.json(공개용 사본: 1:1 제외, 공개 채널은 제목·링크만),
+- 올리는 것: 탭 다섯 장, css(consumer.css + 범스보드 app.css), js(consumer.js/lock.js + 범스보드 util/plot/dartfmt/fund/stock),
+  잠근 데이터 data/<이름>.enc + data/lock.json — consumer.json, consumer_calls.json(공개용 사본: 1:1 제외, 공개 채널은 제목/링크만),
   trends.json, naver_trends.json, news.json, ratios.json. altdata.json(newsbot 집계)은 올리지 않는다(범스보드 시절과 같은 원칙).
 - 종목 패널 데이터는 올리지 않는다 — 배포본의 lock.js 가 범스보드 공개 사이트(../beoms-dashboard/data/…)에서 읽는다.
 - 잠금: 파일마다 AES-256-GCM, 열쇠 = PBKDF2-SHA256(암호, salt, 25만 번). salt 는 lock_salt.txt(비밀 아님 — 바뀌면 화면에서 암호를 다시 넣는다).
   IV 는 HMAC(열쇠, 경로 + 내용 해시) — 같은 내용이면 같은 암호문이라 바뀐 파일만 올라간다.
 - 범스보드 publish.py 와 같은 방식: gh-pages 를 커밋 하나짜리로 새로 만들어 강제 푸시(히스토리 안 쌓임). 바뀐 게 없으면 건너뛴다.
-  run_daily.py 끝과 범스보드 live.py(컨콜·뉴스가 바뀌었을 때)가 부른다. 혼자 돌려도 된다:
+  run_daily.py 끝과 범스보드 live.py(컨콜/뉴스가 바뀌었을 때)가 부른다. 혼자 돌려도 된다:
 
   python3 publish.py            # 배포
   python3 publish.py --check    # 암호가 있는지, 올릴 파일만 확인
@@ -112,7 +112,7 @@ def stage(out: Path, pw: str) -> int:
     b64 = lambda b: base64.b64encode(b).decode()  # noqa: E731
     (out / 'data' / 'lock.json').write_text(json.dumps({'v': 1, 'kdf': 'PBKDF2-SHA256', 'iter': ITER, 'salt': b64(salt),
                                                         'check': b64(civ + AESGCM(key).encrypt(civ, CHECK, None))}))
-    # js·css 주소에 내용 해시(?v=…) — Pages 가 10분 캐시해서 배포 직후 옛 스크립트와 새 데이터가 섞이는 것을 막는다
+    # js/css 주소에 내용 해시(?v=…) — Pages 가 10분 캐시해서 배포 직후 옛 스크립트와 새 데이터가 섞이는 것을 막는다
     def ver(m):
         f = out / m.group(2)
         return f'{m.group(1)}{m.group(2)}?v={hashlib.sha1(f.read_bytes()).hexdigest()[:8]}"' if f.exists() else m.group(0)
@@ -218,7 +218,7 @@ def main() -> int:
     pw = password()
     if '--check' in sys.argv:
         files = [s for s in FILES if (DATA / s).exists()]
-        print(f'CONSUMER_PASS {"있음" if pw else "없음 (.env 에 CONSUMER_PASS=... 를 적어야 배포된다)"} · 올릴 데이터 {len(files)}개')
+        print(f'CONSUMER_PASS {"있음" if pw else "없음 (.env 에 CONSUMER_PASS=... 를 적어야 배포된다)"}, 올릴 데이터 {len(files)}개')
         return 0
     if not pw:
         print('CONSUMER_PASS 가 없어 배포를 건너뜀 (이 폴더 .env)')
