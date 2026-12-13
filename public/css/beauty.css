@@ -356,3 +356,6 @@ body.beauty .bt-jump{border:1px solid color-mix(in srgb,var(--glass-edge) 70%,tr
 @media(max-width:1000px){.bt-extras{grid-template-columns:1fr}}
 @media(prefers-reduced-transparency:reduce){body.beauty .top,body.beauty .bt-jump,.bt-metric,.bt-photo figcaption,.bt-rank-col{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}}
 @supports not (backdrop-filter:blur(1px)){body.beauty .top,body.beauty .bt-jump,.bt-photo figcaption{background:var(--bg)}}
+
+/* 헤더 블러는 고정 사이드바의 기준 박스를 만들어 사이드바를 가리므로 헤더만 블러 제외(반투명 유리감 유지) */
+body.beauty .top{backdrop-filter:none;-webkit-backdrop-filter:none}
