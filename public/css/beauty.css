@@ -262,3 +262,51 @@ body.beauty .top {
 @media (max-width: 760px) {
   .bt-tip { font-size: 13px; gap: 8px; }
 }
+
+/* ---------- 2026-12-13 재작업: 사이드바·프로모 브랜딩·미리보기 빈 상태 ----------
+   frontend-design / UI·UX / Figma 토큰 검증 반영. 데이터·기능은 건드리지 않는다. */
+body.beauty{--bt-blush:#f6c9d4;--bt-rose:#b83a5e;--bt-plum:#5b2340;--bt-glow:rgba(246,201,212,.55)}
+body.beauty[data-theme="dark"]{--bt-blush:#7a3550;--bt-rose:#f0a8bc;--bt-plum:#f3d9e2;--bt-glow:rgba(122,53,80,.5)}
+/* 헤더를 붙여 스크롤 중에도 목차·검색·다크 토글이 사라지지 않게 */
+body.beauty .top{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.bt-jump a{min-height:40px;display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;transition:background .18s,color .18s,transform .18s}
+.bt-jump a:hover{background:var(--bt-glow);color:var(--bt-plum);transform:translateY(-1px)}
+.bt-jump a:focus-visible,.bt-rank a:focus-visible,.bt button:focus-visible{outline:3px solid var(--bt-rose);outline-offset:2px}
+/* 넓은 화면: 상단 목차를 왼쪽 사이드바로 (1920px 미리보기에서 보이게 1500px부터) */
+@media(min-width:1500px){
+  body.beauty .bt-jump{position:fixed;left:max(20px,calc(50vw - 760px));top:148px;z-index:35;display:flex;flex-direction:column;align-items:stretch;gap:4px;width:148px;padding:14px 10px;border:1px solid var(--bt-glow);border-radius:20px;background:color-mix(in srgb,var(--bg) 82%,transparent);box-shadow:0 18px 44px rgba(91,35,64,.14);backdrop-filter:blur(16px)}
+  body.beauty .bt-jump::before{content:"이 페이지";padding:2px 12px 8px;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--bt-rose)}
+  body.beauty .bt-jump a{justify-content:flex-start;font-weight:650}
+}
+/* 히어로: 딱딱한 보고서 상자 -> 화장품 프로모 무드 (크림 스와이프·블러시 글로우·비대칭 모서리) */
+.bt-hero{position:relative;overflow:hidden;border-radius:30px 30px 30px 10px;background:radial-gradient(560px 300px at 88% -10%,var(--bt-glow),transparent 62%),radial-gradient(420px 260px at -6% 108%,rgba(246,222,196,.65),transparent 60%),linear-gradient(118deg,color-mix(in srgb,var(--bt-blush) 34%,var(--bg)),var(--bg) 58%);box-shadow:inset 0 0 0 1px var(--bt-glow),0 24px 54px rgba(91,35,64,.10)}
+.bt-title::before{content:"K-BEAUTY · 수출과 채널 수요";display:inline-flex;margin-bottom:12px;padding:5px 11px;border-radius:999px;background:var(--bt-plum);color:#fff7f9;font-size:11px;font-weight:800;letter-spacing:.13em}
+body.beauty[data-theme="dark"] .bt-title::before{background:var(--bt-blush);color:#2b1220}
+.bt h1{letter-spacing:-.035em;text-wrap:balance}
+.bt-swipe{transform:rotate(-4deg) scale(1.18);filter:drop-shadow(0 10px 18px rgba(184,58,94,.22))}
+.bt-metric{background:color-mix(in srgb,var(--bg) 72%,transparent);border-radius:16px;backdrop-filter:blur(8px)}
+/* 데이터가 없는 브랜치 미리보기: 빈 핑크 상자로 보이지 않게 */
+.bt-interp:empty::after{content:"수출은 늘고, 채널 랭킹은 갈립니다. 데이터가 도착하면 결론·차트·비교표가 이 자리에 채워집니다.";display:block;max-width:34em;font-size:19px;line-height:1.55;font-weight:650;color:var(--bt-plum)}
+#hero-chart:empty::after,#kpis:empty::after{content:"미리보기 · 데이터 연결 대기 중";display:grid;place-items:center;min-height:150px;border:1.5px dashed var(--bt-rose);border-radius:18px;color:var(--bt-rose);font-weight:750;background:color-mix(in srgb,var(--bt-blush) 18%,transparent)}
+#msg{padding:14px 18px;border:1px solid var(--bt-glow);border-radius:16px;background:color-mix(in srgb,var(--bt-blush) 20%,var(--bg));font-weight:650}
+/* 제품 랭킹: 채널별 색·순위 배지·호버로 프로모 카드처럼 */
+.bt-rank-col{border-radius:22px!important;box-shadow:0 14px 34px rgba(91,35,64,.08);transition:transform .2s,box-shadow .2s}
+.bt-rank-col:hover{transform:translateY(-4px);box-shadow:0 22px 44px rgba(91,35,64,.14)}
+.bt-rank-col:nth-child(1){border-top:5px solid #7a9a2e!important}
+.bt-rank-col:nth-child(2){border-top:5px solid #2e8b8b!important}
+.bt-rank-col:nth-child(3){border-top:5px solid #232323!important}
+.bt-rank-col:nth-child(4){border-top:5px solid #e8b90f!important}
+.bt-rank-col ol li{padding:7px 8px;border-radius:12px;line-height:1.45}
+.bt-rank-col ol li:nth-child(-n+3){background:color-mix(in srgb,var(--bt-blush) 22%,transparent);font-weight:700}
+.bt-rank-col ol li:hover{background:color-mix(in srgb,var(--bt-blush) 34%,transparent)}
+.bt-rank-common{border-radius:999px!important;padding:10px 16px!important;background:var(--bt-plum)!important;color:#fff7f9!important;line-height:1.5}
+.bt-rank-common b,.bt-rank-common strong{color:#ffd9e4!important}
+/* 표·카드 상태감 */
+.bt-tbl tbody tr{transition:background .15s}
+.bt-tbl tbody tr:hover{background:color-mix(in srgb,var(--bt-blush) 16%,transparent)}
+.bt-stage{border-radius:18px;transition:transform .18s,box-shadow .18s}
+.bt-stage:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(91,35,64,.12)}
+::selection{background:var(--bt-blush);color:var(--bt-plum)}
+@media(max-width:900px){.bt-rank-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){.bt-rank-grid{grid-template-columns:minmax(0,1fr)!important}.bt-rank-common{border-radius:18px!important}}
+@media(prefers-reduced-motion:reduce){.bt-jump a,.bt-rank-col,.bt-stage{transition:none}.bt-rank-col:hover,.bt-stage:hover,.bt-jump a:hover{transform:none}}
