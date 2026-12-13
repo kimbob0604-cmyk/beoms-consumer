@@ -1,5 +1,5 @@
 /* Beom's Consumer 전용 스타일 — 2026-11-26 범스보드 public/css/app.css 의 소비재 탭 부분을 옮겼다.
-   공용 스타일(카드·표·탭·종목 패널)은 범스보드 app.css 를 serve.py 가 그대로 내준다(먼저 읽힘). */
+   공용 스타일(카드/표/탭/종목 패널)은 범스보드 app.css 를 serve.py 가 그대로 내준다(먼저 읽힘). */
 /* ---------- 소비재 탭 ---------- */
 .cs-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 14px; }
 .cs-g { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px 10px; text-align: left; cursor: pointer; font: inherit; color: inherit; border: 1px solid transparent; }
@@ -45,11 +45,11 @@
 @media (max-width: 900px) { .cs-two, .cs-cols3 { grid-template-columns: minmax(0, 1fr); } .cs-span2 { grid-column: auto; } .cs-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 #detail, #chain, #group-detail, .cs-detail { scroll-margin-top: 130px; }
 .cs-past { margin: 8px 0 0; line-height: 1.6; } .cs-past b.up { color: var(--up); } .cs-past b.down { color: var(--down); }
-/* 소비재 탭: 요점 · 품목×국가 표 */
+/* 소비재 탭: 요점, 품목×국가 표 */
 .cs-brief { padding: 14px 20px 10px; margin-bottom: 14px; }
 .cs-brief h3 { margin: 0 0 8px; font-size: 16px; font-weight: 800; } .cs-brief h3 small { font-size: 12px; font-weight: 500; margin-left: 6px; }
 .cs-brief dl { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 6px 10px; margin: 0; font-size: 13px; line-height: 1.7; }
-.cs-brief dt { color: var(--muted); font-size: 12px; padding-top: 1px; } .cs-brief dd { margin: 0; }
+.cs-brief dt { color: var(--sub); font-size: 12px; padding-top: 1px; } .cs-brief dd { margin: 0; }
 .cs-brief b.up { color: var(--up); } .cs-brief b.down { color: var(--down); }
 .cs-heat { width: 100%; border-collapse: separate; border-spacing: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .cs-heat th { font-weight: 600; color: var(--muted); padding: 4px 6px; white-space: nowrap; } .cs-heat tbody th { text-align: left; }
@@ -57,6 +57,13 @@
 .cs-heat td b { display: block; font-weight: 700; color: var(--text); } .cs-heat td small { display: block; font-size: 10px; color: var(--sub); line-height: 1.1; min-height: 11px; }
 details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-chain > summary::-webkit-details-marker { display: none; }
 .cs-tbl b.up { color: var(--up); } .cs-tbl b.down { color: var(--down); }
+.cs-fold-8 > tbody > tr:nth-child(n+9), ul.cs-fold-8 > li:nth-child(n+9),
+.cs-fold-10 > tbody > tr:nth-child(n+11),
+.cs-fold-20 > tbody > tr:nth-child(n+21),
+.cs-groups.cs-fold-8 > :nth-child(n+9) { display: none; }
+.cs-more { display: block; width: 100%; margin: 8px 0 14px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--sub); font: inherit; font-size: 13px; cursor: pointer; }
+.cs-more:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
+#views { margin-bottom: 14px; }
 #table .col-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 /* 소비재 탭: 예측 계산식 */
 .cs-calc { margin: 12px 0 4px; padding: 12px 14px 8px; border: 1px solid var(--line); border-radius: 12px; }
@@ -95,7 +102,7 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 .eu-chart text { font-size: 10px; fill: var(--muted); } .eu-grid { stroke: var(--line); }
 .eu-tables { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
 @media (max-width: 900px) { .eu-top, .eu-tables { grid-template-columns: 1fr; } }
-/* 구글 트렌드·대체데이터 카드 (consumer.js renderTrends·renderAlt) */
+/* 구글 트렌드/대체데이터 카드 (consumer.js renderTrends/renderAlt) */
 .tr-chart polyline { stroke-width: 1.8; }
 .alt-ms { display: inline-block; margin-right: 8px; white-space: nowrap; font-size: 12.5px; }
 .alt-ms small.up { color: var(--up); } .alt-ms small.down { color: var(--down); }
@@ -136,6 +143,8 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 .dc-lines { margin: 6px 0 0; padding-left: 16px; font-size: 12.5px; color: var(--sub); } .dc-lines li { margin: 1px 0; }
 
 /* 수출로 본 분기 매출 추정판 (2026-12-07) */
+.cs-nc { padding: 16px 20px 6px; margin-bottom: 14px; }
+@media (max-width: 760px) { .cs-nc { padding: 14px 14px 4px; } }
 .cs-nc-lead { margin: 4px 0 12px; font-size: 16px; line-height: 1.5; } .cs-nc-lead .up, .cs-nc-lead b.up { color: var(--up); } .cs-nc-lead .down { color: var(--down); }
 .cs-nc-top { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.2fr); gap: 18px; align-items: end; margin-bottom: 12px; }
 @media (max-width: 760px) { .cs-nc-top { grid-template-columns: 1fr; } }
@@ -150,7 +159,7 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 .cs-nc-tbl td .pill { white-space: nowrap; } .cs-nc-tbl td .up { color: var(--up); } .cs-nc-tbl td .down { color: var(--down); }
 .cs-nc-how { margin-top: 10px; font-size: 12.5px; line-height: 1.65; } .cs-nc-how summary { cursor: pointer; color: var(--sub); } .cs-nc-how p { margin: 6px 0; }
 
-/* 재무비율 · 노드 비교 (2026-12-12) */
+/* 재무비율, 노드 비교 (2026-12-12) */
 .cs-ratio td.num, .cs-ratio th.num { white-space: nowrap; }
 .cs-ratio .down { color: var(--down); }
 .cs-ratio sup { color: var(--muted); }
@@ -162,7 +171,7 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 .cs-node tbody tr { cursor: default; }
 .cs-med td { border-top: 2px solid var(--line); font-weight: 800; background: var(--hover); }
 .cs-note { margin: 8px 2px 0; line-height: 1.6; }
-/* 고른 조건 · 풀이 정지점 · 낭독기 전용 글 (2026-12-12) */
+/* 고른 조건, 풀이 정지점, 낭독기 전용 글 (2026-12-12) */
 .cs-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .cs-chips[hidden] { display: none; }
 .cs-sel { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 8px 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--chip); color: var(--sub); font: inherit; font-size: 12px; cursor: pointer; }
 .cs-sel b { color: var(--text); } .cs-sel i { font-style: normal; font-size: 14px; line-height: 1; color: var(--muted); }
@@ -173,7 +182,7 @@ details.cs-chain > summary { cursor: pointer; list-style: none; } details.cs-cha
 /* 좁은 화면: 긴 보기 버튼 묶음은 화면을 밀지 않고 그 안에서 옆으로 민다 (2026-12-12) */
 @media (max-width: 900px) {
   main .col-head, main .col-head > * { min-width: 0; max-width: 100%; }
-  main .tbl-wrap > .col-head { position: sticky; left: 0; }   /* 표를 옆으로 밀어도 제목·보기 버튼은 남는다 */
+  main .tbl-wrap > .col-head { position: sticky; left: 0; }   /* 표를 옆으로 밀어도 제목/보기 버튼은 남는다 */
   main .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
   main .seg button { flex: none; white-space: nowrap; }
 }
