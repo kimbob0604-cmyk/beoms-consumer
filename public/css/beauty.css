@@ -328,3 +328,31 @@ body.beauty{overflow-x:hidden}
 .bt-title h1{margin-left:0;margin-right:auto}
 #hero-chart:empty,#kpis:empty{height:auto;min-height:0}
 @media(min-width:1500px){body.beauty .bt-jump{left:max(20px,calc(50vw - 908px))!important}}
+
+/* ---------- Apple Liquid Glass 렌즈 효과 (HIG Materials 검증) ----------
+   원칙: 유리는 기능 레이어(헤더·사이드바·검색·토글)에만, 콘텐츠 카드는 regular 소재로 절제.
+   특징: 반투명+블러/채도, 가장자리 스페큘러 하이라이트, 렌징 느낌의 inset 굴절선, 배경색 투과, 다크 적응. */
+body.beauty{--glass-bg:color-mix(in srgb,var(--bg) 58%,transparent);--glass-edge:rgba(255,255,255,.75);--glass-shade:rgba(91,35,64,.18)}
+:root[data-theme="dark"] body.beauty{--glass-bg:color-mix(in srgb,var(--bg) 52%,transparent);--glass-edge:rgba(255,255,255,.28);--glass-shade:rgba(0,0,0,.45)}
+body.beauty .top,body.beauty .bt-jump,.bt-metric,.bt-photo figcaption{
+  background:linear-gradient(135deg,color-mix(in srgb,#fff 34%,transparent),transparent 42%),var(--glass-bg);
+  backdrop-filter:blur(18px) saturate(1.65) brightness(1.04);-webkit-backdrop-filter:blur(18px) saturate(1.65) brightness(1.04);
+  box-shadow:inset 0 1px 0 var(--glass-edge),inset 1px 0 0 color-mix(in srgb,var(--glass-edge) 55%,transparent),inset 0 -1px 0 var(--glass-shade),0 18px 42px rgba(91,35,64,.13)}
+body.beauty .bt-jump{border:1px solid color-mix(in srgb,var(--glass-edge) 70%,transparent);border-radius:24px}
+.bt-jump a{position:relative;overflow:hidden}
+.bt-jump a::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.5) 48%,transparent 62%);transform:translateX(-120%);transition:transform .5s ease;pointer-events:none}
+.bt-jump a:hover::after{transform:translateX(120%)}
+/* 콘텐츠 카드는 투명 유리를 남용하지 않고 regular 소재(얇은 유리감+가독성)만 */
+.bt-rank-col{background:linear-gradient(160deg,color-mix(in srgb,#fff 42%,transparent),transparent 46%),color-mix(in srgb,var(--bg) 88%,transparent)!important;backdrop-filter:blur(10px) saturate(1.25);box-shadow:inset 0 1px 0 var(--glass-edge),0 16px 36px rgba(91,35,64,.10)}
+.bt-hero{box-shadow:inset 0 1px 0 var(--glass-edge),inset 0 -18px 34px rgba(246,201,212,.28),0 26px 56px rgba(91,35,64,.12)}
+/* 실제품 사진(합법 출처) + Amazon 부재 설명 + CatchMoments 우선순위 스트립 */
+.bt-extras{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:16px;margin:18px 0}
+.bt-photo{position:relative;margin:0;border-radius:24px;overflow:hidden;min-height:260px;box-shadow:0 18px 40px rgba(91,35,64,.16)}
+.bt-photo img{width:100%;height:100%;object-fit:cover;display:block;aspect-ratio:4/3}
+.bt-photo figcaption{position:absolute;left:12px;right:12px;bottom:12px;padding:10px 14px;border-radius:16px;font-size:12.5px;line-height:1.5}
+.bt-note{border:1px solid var(--bt-glow);border-radius:24px;padding:18px;background:color-mix(in srgb,var(--bt-blush) 16%,var(--bg));line-height:1.6}
+.bt-note h3{margin:0 0 8px;font-size:16px}.bt-note p,.bt-note li{font-size:13.5px}.bt-note ul{margin:8px 0;padding-left:18px}
+.bt-note .tag{display:inline-block;padding:2px 8px;border-radius:999px;background:var(--bt-plum);color:#fff7f9;font-size:11px;font-weight:800;letter-spacing:.06em}
+@media(max-width:1000px){.bt-extras{grid-template-columns:1fr}}
+@media(prefers-reduced-transparency:reduce){body.beauty .top,body.beauty .bt-jump,.bt-metric,.bt-photo figcaption,.bt-rank-col{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}}
+@supports not (backdrop-filter:blur(1px)){body.beauty .top,body.beauty .bt-jump,.bt-photo figcaption{background:var(--bg)}}
