@@ -4,26 +4,32 @@
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>화장품 · Beom's Consumer</title>
+<title>화장품, Beom's Consumer</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<!-- 세리프는 대표 제목에만 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/consumer.css">
 <link rel="stylesheet" href="css/ui.css">
+<link rel="stylesheet" href="css/beauty.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 </head>
-<body>
+<body class="beauty">
 <header class="top">
-  <div class="brand">Beom's Consumer</div>
+  <div class="brand"><span class="bt-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Beom's Consumer</div>
   <nav class="tabs">
     <a class="tab" href="./">오늘</a>
-    <a class="tab on" href="beauty.html">화장품</a>
+    <a class="tab on" href="beauty.html" aria-current="page">화장품</a>
     <a class="tab" href="export.html">수출 업황</a>
     <a class="tab" href="demand.html">해외 수요</a>
     <a class="tab" href="stocks.html">종목</a>
     <a class="tab" href="calls.html">컨콜</a>
+  </nav>
+  <nav class="bt-jump" aria-label="이 화면 안에서 이동">
+    <a href="#answers">결론</a><a href="#charts">차트</a><a href="#demand">비교표</a><a href="#sources">근거와 출처</a>
   </nav>
   <div class="top-right">
     <span class="muted small" id="asof"></span>
@@ -32,17 +38,29 @@
 </header>
 
 <main class="bt">
-  <div class="page-head"><h1>화장품</h1><p id="basis">수요 → 어디의 매출 → 다음 분기 순서로 봅니다.</p></div>
+  <section class="bt-hero" id="hero" aria-labelledby="hero-title">
+    <div class="bt-lead">
+      <div class="bt-title"><h1 id="hero-title">화장품</h1><span class="bt-swipe" aria-hidden="true"></span></div>
+      <p class="bt-interp" id="interp"></p>
+      <figure class="bt-fig">
+        <div class="bt-plot" id="hero-chart"></div>
+        <figcaption id="hero-cap"></figcaption>
+      </figure>
+    </div>
+    <dl class="bt-metrics" id="kpis"></dl>
+  </section>
+  <section class="bt-chain" id="chain" aria-label="밸류체인"></section>
+  <section class="bt-firmsec" id="firms"></section>
   <section id="answers"></section>
+  <section id="charts"></section>
   <section id="demand"></section>
-  <section id="chain"></section>
-  <section id="firms"></section>
+  <section id="sources"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
 
 <footer id="foot"></footer>
 
-<!-- util·plot·dartfmt·fund·stock 은 범스보드 public/js 의 것 (serve.py 가 내준다) — 종목 이름을 누르면 범스보드와 같은 패널 -->
+<!-- util·plot·dartfmt·fund·stock 은 범스보드 public/js 의 것 (serve.py 가 내준다). 종목 이름을 누르면 범스보드와 같은 패널 -->
 <script src="js/lock.js"></script>   <!-- 배포본에서만 잠금 (publish.py) -->
 <script src="js/util.js"></script>
 <script src="js/plot.js"></script>

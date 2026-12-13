@@ -1,4 +1,4 @@
-"""화장품 탭(build_beauty.py)의 규칙 — 숫자가 바뀌면 문장이 따라 바뀌는지, 섞인 회사·중복 회사가 빠지는지."""
+"""화장품 탭(build_beauty.py)의 규칙 — 숫자가 바뀌면 문장이 따라 바뀌는지, 섞인 회사/중복 회사가 빠지는지."""
 
 import sqlite3
 import unittest
@@ -63,9 +63,9 @@ class Answers(unittest.TestCase):
                 'dest': [{'n': '미국', 'yoy': 0.4}, {'n': '홍콩', 'yoy': 0.02}], 'cats': [], 'share': []}
 
     def test_demand_wording_follows_the_numbers(self):
-        self.assertEqual(B.demand_answer(self.demand(0.41, 0.70))['a'], '늘고 있음 · 빨라지는 중')
-        self.assertEqual(B.demand_answer(self.demand(0.41, 0.53))['a'], '늘고 있음 · 속도는 전달과 비슷')
-        self.assertEqual(B.demand_answer(self.demand(0.41, 0.20))['a'], '늘고 있음 · 느려지는 중')
+        self.assertEqual(B.demand_answer(self.demand(0.41, 0.70))['a'], '늘고 있음, 빨라지는 중')
+        self.assertEqual(B.demand_answer(self.demand(0.41, 0.53))['a'], '늘고 있음, 속도는 전달과 비슷')
+        self.assertEqual(B.demand_answer(self.demand(0.41, 0.20))['a'], '늘고 있음, 느려지는 중')
         self.assertEqual(B.demand_answer(self.demand(0.10, -0.05))['a'], '줄고 있음')
         self.assertEqual(B.demand_answer(self.demand(0.41, None))['a'], '늘고 있음')
 
@@ -81,6 +81,17 @@ class Answers(unittest.TestCase):
         qs = [f'{y}Q{q}' for y in range(2021, 2027) for q in range(1, 5)]
         export = {q: ((i % 8) - 4) / 10 + i / 100 for i, q in enumerate(qs)}
         self.assertIn('확인되지 않는다', B.lead_note(export, [('ODM', dict(export))]))
+
+
+class ScreenText(unittest.TestCase):
+    def test_label_changes_punctuation_only(self):
+        out = B.label({'a': ['ODM\u00b7OEM \u00b7 +41% \u2014 늘었다', 0.409, None], 'b': '원료\u00b7소재'})
+        self.assertEqual(out, {'a': ['ODM/OEM, +41%, 늘었다', 0.409, None], 'b': '원료/소재'})
+
+    def test_monthly_series_sums_finished_goods_only(self):
+        groups = [{'id': 'skin', 'usd': [1, 2, 3]}, {'id': 'color', 'usd': [10, None, 30]}, {'id': 'device', 'usd': [500, 500, 500]}]
+        s = B.monthly_series(groups, ['2026-08', '2026-09', '2026-10'])
+        self.assertEqual(s, {'months': ['2026-08', '2026-09', '2026-10'], 'usd': [11, None, 33]})
 
 
 if __name__ == '__main__':

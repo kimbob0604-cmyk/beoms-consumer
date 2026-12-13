@@ -2,11 +2,11 @@
 """화장품 탭 자료 — public/data/beauty.json.
 
 세 가지만 답한다: 수요는 늘고 있나 / 그 수요가 밸류체인 어디의 매출로 잡히나 / 다음 분기는 컨센서스와 다른가.
-문장은 손으로 쓰지 않고 아래 규칙이 숫자에서 만든다(다음 달 숫자가 바뀌면 문장도 바뀐다). 노드의 '하는 일·반응하는 구조'만
+문장은 손으로 쓰지 않고 아래 규칙이 숫자에서 만든다(다음 달 숫자가 바뀌면 문장도 바뀐다). 노드의 '하는 일/반응하는 구조'만
 고정 설명이며, 데이터로 검증한 것이 아니라고 화면에 적는다. 자료가 없으면 없다고 적고 채우지 않는다.
 
-입력(모두 읽기만): public/data/consumer.json, public/data/ratios.json, db/trade.db(DART 가동률·매출처·판매채널, Comtrade, KOSIS),
-범스보드 db/fund.db(사업부별 매출 — 콜마·LG생활건강·아모레의 화장품 부문, 판관비 항목)
+입력(모두 읽기만): public/data/consumer.json, public/data/ratios.json, db/trade.db(DART 가동률/매출처/판매채널, Comtrade, KOSIS),
+범스보드 db/fund.db(사업부별 매출 — 콜마/LG생활건강/아모레의 화장품 부문, 판관비 항목)
 
     python3 build_beauty.py
 """
@@ -21,31 +21,31 @@ import dash
 
 ROOT = dash.ROOT
 DATA = ROOT / 'public' / 'data'
-STAGES = ['원료·소재', '용기·부자재', 'ODM·OEM', '브랜드', '유통·플랫폼']          # 만드는 순서 — 먼저 움직인다는 뜻이 아니다
-CATS = ['skin', 'color', 'mask', 'hair', 'cleanse']                              # 화장품 완제품 수출 (기기·용기 제외)
+STAGES = ['원료/소재', '용기/부자재', 'ODM/OEM', '브랜드', '유통/플랫폼']          # 만드는 순서 — 먼저 움직인다는 뜻이 아니다
+CATS = ['skin', 'color', 'mask', 'hair', 'cleanse']                              # 화장품 완제품 수출 (기기/용기 제외)
 # 여러 사업이 섞인 회사: 화장품 부문 매출만 쓴다 (fund.db seg:rev 의 label 안에 든 글자)
-SEGMENT = {'161890': ('화장품', '화장품 부문만 (제약·패키징 뺌)'), '051900': ('Beauty', 'Beauty 부문만 (생활용품·음료 뺌)'),
+SEGMENT = {'161890': ('화장품', '화장품 부문만 (제약/패키징 뺌)'), '051900': ('Beauty', 'Beauty 부문만 (생활용품/음료 뺌)'),
            '090430': ('화장품', '화장품 사업부문만')}
-# 노드 합계·중앙값에서 빼는 회사와 이유
+# 노드 합계/중앙값에서 빼는 회사와 이유
 EXCLUDE = {'086450': '제약이 대부분이라 화장품 매출만 따로 떼지 못함', '018250': '올해 3분기 화장품 부문 값이 없음 (생활용품 혼재)',
            '950140': '코스메카코리아 연결 매출에 이미 들어 있음'}
 REPORTERS = [('JP', '일본'), ('UK', '영국'), ('CA', '캐나다'), ('AU', '호주')]
-FAST, GAP = 0.05, 0.05          # 가속·둔화, 쏠림을 말하는 문턱 (5%p)
+FAST, GAP = 0.05, 0.05          # 가속/둔화, 쏠림을 말하는 문턱 (5%p)
 
 NODE_TEXT = {
-    '원료·소재': {'role': '자외선 차단·기능성 원료를 만들어 ODM·브랜드에 댄다', 'driver': 'ODM 생산량, 새 원료 채택',
+    '원료/소재': {'role': '자외선 차단/기능성 원료를 만들어 ODM/브랜드에 댄다', 'driver': 'ODM 생산량, 새 원료 채택',
               'react': 'ODM 생산이 늘면 원료 발주가 늘어난다', 'next': '4분기 원료 매출이 ODM 만큼 따라오는지',
               'missing': '원료 단가, 고객 비중, 회사별 화장품 원료 매출 비중'},
-    '용기·부자재': {'role': '펌프·튜브·견본 용기를 만든다', 'driver': '신제품·리뉴얼 수, ODM 생산량',
+    '용기/부자재': {'role': '펌프/튜브/견본 용기를 만든다', 'driver': '신제품/리뉴얼 수, ODM 생산량',
                'react': '신제품이 나오면 용기 발주가 먼저 필요해진다', 'next': '가동률과 수출 경로 비중',
                'missing': '용기 단가, 신제품 수, 연우만의 매출(콜마 패키징 부문으로만 공시)'},
-    'ODM·OEM': {'role': '브랜드가 맡긴 제품을 개발해 만든다', 'driver': '고객 브랜드의 발주, 수출 물량',
-                'react': '고객 브랜드가 잘 팔리면 발주가 늘고 가동률이 오른다', 'next': '가동률·증설 계획, 상위 고객 비중',
-                'missing': '수주잔고, 증설 계획, 코스맥스·코스메카의 고객 비중, 코스맥스 가동률(공시에 비율이 없음)'},
+    'ODM/OEM': {'role': '브랜드가 맡긴 제품을 개발해 만든다', 'driver': '고객 브랜드의 발주, 수출 물량',
+                'react': '고객 브랜드가 잘 팔리면 발주가 늘고 가동률이 오른다', 'next': '가동률/증설 계획, 상위 고객 비중',
+                'missing': '수주잔고, 증설 계획, 코스맥스/코스메카의 고객 비중, 코스맥스 가동률(공시에 비율이 없음)'},
     '브랜드': {'role': '제품을 기획해 자기 이름으로 판다', 'driver': '해외 채널 확대, 마케팅 지출',
-            'react': '수출·채널 판매가 매출에 잡히고, 마케팅비와 재고가 이익을 가른다', 'next': '재고일수, 광고비·판매수수료 비율, 채널 비중',
-            'missing': '에이피알·에이블씨엔씨 밖의 광고비·수수료, 나라별 매출, 국내 유통점 판매량'},
-    '유통·플랫폼': {'role': '브랜드 제품을 사서 해외 바이어에게 도매·소매한다', 'driver': '해외 바이어의 재고 보충 주문',
+            'react': '수출/채널 판매가 매출에 잡히고, 마케팅비와 재고가 이익을 가른다', 'next': '재고일수, 광고비/판매수수료 비율, 채널 비중',
+            'missing': '에이피알/에이블씨엔씨 밖의 광고비/수수료, 나라별 매출, 국내 유통점 판매량'},
+    '유통/플랫폼': {'role': '브랜드 제품을 사서 해외 바이어에게 도매/소매한다', 'driver': '해외 바이어의 재고 보충 주문',
                'react': '바이어가 재고를 채울 때 늘고, 재고를 줄일 때 함께 준다', 'next': '지역별 매출, 바이어 재고 조정 신호',
                'missing': '해외 소매점 재고, 면세점 매출, 올리브영(비상장)'},
 }
@@ -74,7 +74,7 @@ def year_ago(q):
 
 # ---------- 회사별 분기 매출 (섞인 회사는 화장품 부문) ----------
 def segment_quarters(con, code, word):
-    """fund.db 의 사업부 누적 매출(1~3·6·9·12월) → 분기 매출 {q: 억원}. 같은 기간은 가장 나중 보고서 값(정정·재편 반영).
+    """fund.db 의 사업부 누적 매출(1~3/6/9/12월) → 분기 매출 {q: 억원}. 같은 기간은 가장 나중 보고서 값(정정/재편 반영).
     앞 누적이 뒤 누적보다 나중에 다시 나뉘었으면(LG생활건강 2025: 연간은 재편 전, 3분기 누적은 재편 후) 그 분기는 만들지 않는다."""
     hist = {}
     for start, end, value, rcept in con.execute(
@@ -95,7 +95,7 @@ def segment_quarters(con, code, word):
 
 
 def restated(con, code, rq):
-    """1년 전 분기 매출이 올해 보고서에서 정정됐으면 그 값을 쓴다 (에이블씨엔씨 2025Q3). 크게 어긋나는 값(단위·기준이 다름)은 무시."""
+    """1년 전 분기 매출이 올해 보고서에서 정정됐으면 그 값을 쓴다 (에이블씨엔씨 2025Q3). 크게 어긋나는 값(단위/기준이 다름)은 무시."""
     if not rq:
         return rq
     q = year_ago(max(rq))
@@ -117,7 +117,7 @@ def revenue(stock, seg):
 
 
 def node_stats(firms, q):
-    """노드 합계·중앙값 전년비. 그 분기와 1년 전이 다 있고 EXCLUDE 가 아닌 회사만."""
+    """노드 합계/중앙값 전년비. 그 분기와 1년 전이 다 있고 EXCLUDE 가 아닌 회사만."""
     use = [f for f in firms if f['c'] not in EXCLUDE and f['rev'].get(q) and f['rev'].get(year_ago(q))]
     if not use:
         return None
@@ -160,6 +160,16 @@ def month_yoy(groups, months, ym):
         xs = [g['usd'][months.index(m)] for g in groups if g['id'] in CATS]
         return sum(xs) if xs and all(x is not None for x in xs) else None
     return yoy(total(ym), total(f'{int(ym[:4]) - 1}{ym[4:]}'))
+
+
+def monthly_series(groups, months, n=36):
+    """대표 차트용 월별 화장품 완제품 수출(확정치, 달러). 다섯 품목 중 하나라도 비면 그 달은 None."""
+    ids = [g for g in groups if g['id'] in CATS]
+    tot = []
+    for i in range(len(months)):
+        xs = [g['usd'][i] for g in ids]
+        tot.append(sum(xs) if xs and all(x is not None for x in xs) else None)
+    return {'months': months[-n:], 'usd': tot[-n:]}
 
 
 def import_share(con, reporter):
@@ -211,7 +221,7 @@ def demand(data, con):
     last3 = yoy(tot, tot0)
     if prelim and prelim['ym'] <= data['last_ym']:
         prelim = None                                       # 확정치가 이미 나온 달의 잠정치는 쓰지 않는다
-    return {'last_ym': data['last_ym'], 'final': {'usd': tot, 'yoy': last3}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'share': share,
+    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'], 'final': {'usd': tot, 'yoy': last3}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'share': share,
             'online': kosis_yoy(con, 'DT_1KE10071', 'online:계'), 'xborder': kosis_yoy(con, 'DT_1KE10081', 'xborder:합계:계'),
             'xborder_cn': kosis_yoy(con, 'DT_1KE10081', 'xborder:중국:계')}
 
@@ -223,7 +233,7 @@ def demand_answer(d):
     now = pre['yoy'] if pre else last3
     before = pre.get('prev') if pre else None
     move = None if before is None else ('빨라지는 중' if pre['yoy'] - before >= FAST else '느려지는 중' if pre['yoy'] - before <= -FAST else '속도는 전달과 비슷')
-    head = ('줄고 있음' if now < 0 else '늘고 있음') + (f' · {move}' if move and now >= 0 else '')
+    head = ('줄고 있음' if now < 0 else '늘고 있음') + (f', {move}' if move and now >= 0 else '')
     base = pre.get('base') if pre else None
     note = ', '.join(x for x in (f'전달 {pct(before)}' if pre and before is not None else '',
                                  f"1년 전 같은 달이 {pct(base)}로 낮았음" if base is not None and base < 0.1 else '') if x)
@@ -233,7 +243,7 @@ def demand_answer(d):
     if vol:
         c = vol[0]
         lead = '물량' if c['kg'] > c['price'] else '단가'
-        why.append(f"가장 큰 품목(기초·메이크업)은 물량 {pct(c['kg'])} · 단가 {pct(c['price'])} — {lead}이 끄는 증가")
+        why.append(f"가장 큰 품목(기초/메이크업)은 물량 {pct(c['kg'])}, 단가 {pct(c['price'])} — {lead}이 끄는 증가")
     regions = [x for x in d['dest'] if x['n'] != '그 밖' and x['yoy'] is not None]
     fast = [x for x in regions if x['yoy'] >= 0.15]
     slow = [x for x in regions if x['yoy'] < 0.15]
@@ -286,7 +296,7 @@ def channel(con, code, label='온라인'):
 
 
 def cum_ratios(fund, code, q):
-    """그 해 1분기부터 q 까지 누적의 (광고+판매수수료)·매출총이익·영업이익 ÷ 매출. 올해와 1년 전."""
+    """그 해 1분기부터 q 까지 누적의 (광고+판매수수료)/매출총이익/영업이익 ÷ 매출. 올해와 1년 전."""
     month = int(q[-1]) * 3
 
     def cum(year):
@@ -306,6 +316,17 @@ def cum_ratios(fund, code, q):
     return {'now': cum(y), 'prev': cum(y - 1)}
 
 
+def label(x):
+    """화면에 나가는 글의 문장 부호: 가운데 점(U+00B7)은 쉼표나 빗금으로, 긴 줄표는 쉼표로. 값과 숫자는 건드리지 않는다."""
+    if isinstance(x, str):
+        return x.replace(' \u00b7 ', ', ').replace('\u00b7', '/').replace(' \u2014 ', ', ')
+    if isinstance(x, list):
+        return [label(v) for v in x]
+    if isinstance(x, dict):
+        return {k: label(v) for k, v in x.items()}
+    return x
+
+
 def line(k, t):
     return {'k': k, 't': t}
 
@@ -316,7 +337,7 @@ def node_lines(stage, st, ctx):
     firms, con, fund, q, export = ctx['firms'], ctx['con'], ctx['fund'], ctx['q'], ctx['export']
     by = {f['c']: f for f in ctx['all']}
     if st and export is not None:
-        if stage == '원료·소재':
+        if stage == '원료/소재':
             odm = ctx['odm']
             if odm and st['sum'] - odm['sum'] <= -GAP:
                 out.append(line('warn', f"ODM({pct(odm['sum'])})보다 느리게 늘었다 — 원료까지 같은 속도는 아니다"))
@@ -329,12 +350,12 @@ def node_lines(stage, st, ctx):
                                 f"{st['n']}곳 중 {st['down']}곳은 감소"))
     if st and st['n'] < 5 and st['top_share'] and st['top_share'] >= 0.8 and abs(st['sum'] - st['rest']) >= GAP:
         out.append(line('warn', f"{st['n']}곳 합계라 {st['top']} 한 곳에 좌우된다 — 늘어난 매출의 {st['top_share'] * 100:.0f}%, 빼면 {pct(st['rest'])}"))
-    if stage == '원료·소재':
+    if stage == '원료/소재':
         all_rows = util_rows(con, '052260')
         rows = [(l, v) for p, l, v in all_rows if p == all_rows[-1][0]] if all_rows else []
         if rows:
-            out.append(line('info', '현대바이오랜드 가동률 ' + ' · '.join(f"{l.replace('공장', '')} {v:.0f}%" for l, v in rows)))
-    if stage == '용기·부자재':
+            out.append(line('info', '현대바이오랜드 가동률 ' + ', '.join(f"{l.replace('공장', '')} {v:.0f}%" for l, v in rows)))
+    if stage == '용기/부자재':
         rows = con.execute("select col, v from dart_util where code='251970' and period=(select max(period) from dart_util where code='251970')").fetchall()
         now = next((v for c, v in rows if '분기' in c), None)
         last = next((v for c, v in rows if str(int(q[:4]) - 1) in c), None)
@@ -344,12 +365,12 @@ def node_lines(stage, st, ctx):
         y = latest_util(con, '161890', '펌프류')
         if y and y['v'] < 0.5:
             out.append(line('warn', f"콜마 자회사 연우의 펌프 라인 가동률은 {y['v'] * 100:.0f}% — 용기 수요가 모두에게 가지는 않는다"))
-    if stage == 'ODM·OEM':
+    if stage == 'ODM/OEM':
         u = latest_util(con, '161890', '한국콜마')
         if u:
             tail = f", 1년 전 {u['prev'] * 100:.0f}%" if u['prev'] else ''
             hot = u['v'] >= 0.8 and ctx['trend'] and ctx['trend'][-1] > ctx['trend'][-2]
-            out.append(line('up' if hot else 'info', f"콜마 국내 가동률 {u['v'] * 100:.0f}%{tail}" + (' — 높은 가동에서 매출이 빨라진 구간, 증설·단가를 볼 때' if hot else '')))
+            out.append(line('up' if hot else 'info', f"콜마 국내 가동률 {u['v'] * 100:.0f}%{tail}" + (' — 높은 가동에서 매출이 빨라진 구간, 증설/단가를 볼 때' if hot else '')))
         for code, name in (('161890', '콜마 상위 5곳'), ('352480', '씨앤씨 상위 3곳')):
             b = buyer(con, code)
             if b and b['prev'] is not None:
@@ -368,7 +389,7 @@ def node_lines(stage, st, ctx):
         now, was = c['now'], c['prev']
         if now and was and now['ad'] - was['ad'] >= 0.02:
             held = now['opm'] - was['opm'] >= -0.01
-            out.append(line('info' if held else 'warn', f"에이피알 1~{int(q[-1]) * 3}월: 광고비·판매수수료가 매출의 {was['ad'] * 100:.0f}% → {now['ad'] * 100:.0f}%, "
+            out.append(line('info' if held else 'warn', f"에이피알 1~{int(q[-1]) * 3}월: 광고비/판매수수료가 매출의 {was['ad'] * 100:.0f}% → {now['ad'] * 100:.0f}%, "
                                                        f"영업이익률 {was['opm'] * 100:.1f}% → {now['opm'] * 100:.1f}% — "
                                                        + ('마케팅을 크게 늘리고도 이익률은 지켰다' if held else '늘린 비용이 이익률을 깎았다')))
         if apr['dio'] and apr['dio_prev'] and apr['dio'] - apr['dio_prev'] >= 10:
@@ -376,7 +397,7 @@ def node_lines(stage, st, ctx):
         ch = channel(con, '278470')
         if ch and len(ch) == 3:
             out.append(line('info', f"에이피알 온라인 비중 {ch[2] * 100:.0f}% → {ch[0] * 100:.0f}% (2년 전 → 올해) — 오프라인 유통을 타는 쪽으로 옮겨감"))
-    if stage == '유통·플랫폼':
+    if stage == '유통/플랫폼':
         s = by.get('257720')
         y = yoy(s['rev'].get(q), s['rev'].get(year_ago(q))) if s else None
         if y is not None and export is not None:
@@ -400,7 +421,7 @@ def corr(a, b):
 
 
 def lead_note(export_q, series):
-    """수출 전년비가 노드 매출 전년비를 앞서는지: 시차 0·1·2분기 상관. 같은 분기가 가장 높으면 '선행 확인 안 됨'."""
+    """수출 전년비가 노드 매출 전년비를 앞서는지: 시차 0/1/2분기 상관. 같은 분기가 가장 높으면 '선행 확인 안 됨'."""
     out = []
     for name, s in series:
         rs = []
@@ -412,10 +433,10 @@ def lead_note(export_q, series):
     if not out:
         return None
     same = all(rs[0] >= max(rs[1:]) for _, rs in out)
-    nums = ', '.join(f"{n} {rs[0]:.2f}·{rs[1]:.2f}·{rs[2]:.2f}" for n, rs in out)
+    nums = ', '.join(f"{n} {rs[0]:.2f} / {rs[1]:.2f} / {rs[2]:.2f}" for n, rs in out)
     head = ('분기 자료로는 수출이 먼저 움직이는지 확인되지 않는다 — 같은 분기끼리의 상관이 가장 높다' if same
             else '일부 노드에서 시차를 둔 상관이 더 높다 — 표본이 작아 선행이라고 말하기엔 이르다')
-    return f'{head} (상관계수, 시차 0·1·2분기: {nums} · 연결 매출 기준)'
+    return f'{head} (상관계수, 시차 0/1/2분기: {nums}, 연결 매출 기준)'
 
 
 def history(firms, last):
@@ -445,7 +466,7 @@ def next_answer(firms, nowcast):
     if not over and not under:
         a = f'추정 있는 {len(have)}곳 모두 오차 안 — 다르다고 말할 근거 없음'
     else:
-        a = ' · '.join(x for x in (f"컨센서스 위: {', '.join(f['n'] for f in over)}" if over else '',
+        a = ', '.join(x for x in (f"컨센서스 위: {', '.join(f['n'] for f in over)}" if over else '',
                                    f"아래: {', '.join(f['n'] for f in under)}" if under else '') if x)
     big = sorted(have, key=lambda f: -abs(f['nc']['gap']))[:3]
     why = [f"{q[2:4]}년 {q[-1]}분기 매출 추정이 있는 곳은 화장품 {len(firms)}곳 중 {len(have)}곳. 회사별 과거 오차(±{min(map(own, have)) * 100:.0f}~{max(map(own, have)) * 100:.0f}%) 안은 차이로 보지 않음",
@@ -471,7 +492,7 @@ def build():
         rev, basis = revenue(s, segment_quarters(fund, s['c'], SEGMENT[s['c']][0]) if s['c'] in SEGMENT else {})
         nc = s.get('nc') or {}
         cns = (s.get('cnsq') or {}).get(nc.get('q') or '', [None])[0]
-        firms.append({'c': s['c'], 'n': s['n'], 'stage': s['stage'], 'mc': s.get('mc'), 'por': (s.get('gx') or {}).get('por'), 'rev': rev, 'full': s.get('rq') or {},
+        firms.append({'c': s['c'], 'n': s['n'], 'stage': label(s['stage']), 'mc': s.get('mc'), 'por': (s.get('gx') or {}).get('por'), 'rev': rev, 'full': s.get('rq') or {},
                       'basis': basis, 'excluded': EXCLUDE.get(s['c']), 'opm': m.get('op_margin'), 'gm': m.get('gross_margin'), 'gm_prev': p.get('gross_margin'),
                       'dio': m.get('dio'), 'dio_prev': p.get('dio'), 'flags': r.get('flags') or [],
                       'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns), 'mae': (nc.get('mix') or {}).get('mae')} if nc.get('est') is not None else None})
@@ -487,7 +508,7 @@ def build():
     for stage in STAGES:
         mine = [f for f in firms if f['stage'] == stage]
         st = stats[stage]
-        ctx = {'firms': mine, 'all': firms, 'con': con, 'fund': fund, 'q': q, 'export': export, 'odm': stats['ODM·OEM'],
+        ctx = {'firms': mine, 'all': firms, 'con': con, 'fund': fund, 'q': q, 'export': export, 'odm': stats['ODM/OEM'],
                'trend': [trends[stage][k] for k in sorted(trends[stage])], 'demand': d}
         same = [f for f in mine if not f['excluded'] and f['rev'].get(q) and f['rev'].get(year_ago(q))]
         opm = [f['opm'] for f in same if f['opm'] is not None]
@@ -499,17 +520,17 @@ def build():
 
     ahead = [n for n in nodes if n['stat'] and export is not None and n['stat']['sum'] >= export - GAP]
     behind = [n for n in nodes if n['stat'] and export is not None and n['stat']['sum'] < export - GAP]
-    names = lambda ns: '·'.join(n['stage'].split('·')[0] for n in ns)
+    names = lambda ns: '/'.join(n['stage'].split('/')[0] for n in ns)
     brand = stats['브랜드']
-    who = {'a': (' · '.join(x for x in (f'{names(ahead)}은 수출만큼' if ahead else '', f'{names(behind)}는 뒤처짐' if behind else '') if x)) or '자료 없음',
-           'why': [f"{q[2:4]}년 {q[-1]}분기 매출 전년비(합계): " + ', '.join(f"{n['stage'].split('·')[0]} {pct(n['stat']['sum'])}" for n in nodes if n['stat'])
+    who = {'a': (', '.join(x for x in (f'{names(ahead)}은 수출만큼' if ahead else '', f'{names(behind)}는 뒤처짐' if behind else '') if x)) or '자료 없음',
+           'why': [f"{q[2:4]}년 {q[-1]}분기 매출 전년비(합계): " + ', '.join(f"{n['stage'].split('/')[0]} {pct(n['stat']['sum'])}" for n in nodes if n['stat'])
                    + f" / 같은 분기 화장품 완제품 수출 {pct(export)}"]}
     if brand and brand['top_share'] and brand['sum'] - brand['med'] >= GAP:
         who['why'].append(f"브랜드는 {brand['top']} 쏠림: 합계 {pct(brand['sum'])}, 중앙값 {pct(brand['med'])}, {brand['top']} 빼면 {pct(brand['rest'])}")
     for stage, st in stats.items():
         if st and st['n'] < 5 and st['top_share'] and st['top_share'] >= 0.8 and st['sum'] - st['rest'] >= GAP:
-            who['why'].append(f"{stage.split('·')[0]}은 {st['n']}곳뿐 — {st['top']} 빼면 {pct(st['rest'])}")
-    note = lead_note(export_q, [('ODM', trends['ODM·OEM']), ('브랜드', trends['브랜드'])])
+            who['why'].append(f"{stage.split('/')[0]}은 {st['n']}곳뿐 — {st['top']} 빼면 {pct(st['rest'])}")
+    note = lead_note(export_q, [('ODM', trends['ODM/OEM']), ('브랜드', trends['브랜드'])])
 
     for f in firms:
         f['q'] = max(f['rev']) if f['rev'] else None
@@ -518,20 +539,20 @@ def build():
             del f[k]
     order = {st: i for i, st in enumerate(STAGES)}
     firms.sort(key=lambda f: (order.get(f['stage'], 9), -(f['mc'] or 0)))
-    return {'built_at': datetime.now().isoformat(timespec='seconds'), 'q': q, 'export_yoy': export, 'demand': d,
+    return label({'built_at': datetime.now().isoformat(timespec='seconds'), 'q': q, 'export_yoy': export, 'demand': d,
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
-            'nodes': nodes, 'lead': note, 'firms': firms}
+            'nodes': nodes, 'lead': note, 'firms': firms})
 
 
 def main():
     if not (DATA / 'consumer.json').exists() or not (DATA / 'ratios.json').exists():
-        print('consumer.json·ratios.json 이 먼저 있어야 함 (build_consumer.py, build_ratios.py)')
+        print('consumer.json, ratios.json 이 먼저 있어야 함 (build_consumer.py, build_ratios.py)')
         return 4
     out = build()
     (DATA / 'beauty.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
-    print(f"beauty.json: {out['q']} · 노드 {len(out['nodes'])} · 회사 {len(out['firms'])}")
+    print(f"beauty.json: {out['q']}, 노드 {len(out['nodes'])}, 회사 {len(out['firms'])}")
     for a in out['answers']:
         print(f"  {a['q']} → {a['a']}")
     return 0

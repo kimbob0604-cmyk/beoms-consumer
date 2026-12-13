@@ -41,7 +41,7 @@ URL = f'https://kimbob0604-cmyk.github.io/{SITE_REPO}/'
 SALT = ROOT / 'lock_salt.txt'
 ITER = 250_000
 CHECK = b'beoms-consumer-ok'
-OWN_ASSETS = ('css/consumer.css', 'css/ui.css', 'js/consumer.js', 'js/beauty.js', 'js/ui.js', 'js/lock.js')
+OWN_ASSETS = ('css/consumer.css', 'css/beauty.css', 'css/ui.css', 'js/consumer.js', 'js/beauty.js', 'js/ui.js', 'js/lock.js')
 DASH_ASSETS = ('css/app.css', 'js/util.js', 'js/plot.js', 'js/dartfmt.js', 'js/fund.js', 'js/stock.js')
 # 이 폴더 data → 배포본 이름 (잠가서 <이름>.enc)
 FILES = {'consumer.json': 'consumer.json', 'consumer_calls_pub.json': 'consumer_calls.json', 'trends.json': 'trends.json',
