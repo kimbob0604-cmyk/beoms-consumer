@@ -310,3 +310,13 @@ body.beauty[data-theme="dark"] .bt-title::before{background:var(--bt-blush);colo
 @media(max-width:900px){.bt-rank-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:560px){.bt-rank-grid{grid-template-columns:minmax(0,1fr)!important}.bt-rank-common{border-radius:18px!important}}
 @media(prefers-reduced-motion:reduce){.bt-jump a,.bt-rank-col,.bt-stage{transition:none}.bt-rank-col:hover,.bt-stage:hover,.bt-jump a:hover{transform:none}}
+
+/* 미리보기 스크린샷 검증 보정: 기존 초광폭 규칙(!important)에 덮인 사이드바를 1500px부터 고정 */
+body.beauty .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:color-mix(in srgb,var(--bg) 94%,transparent)}
+:root[data-theme="dark"] body.beauty{--bt-blush:#7a3550;--bt-rose:#f0a8bc;--bt-plum:#f3d9e2;--bt-glow:rgba(122,53,80,.5)}
+.bt-title{text-align:left}
+.bt-title h1{text-align:left}
+#hero-chart:empty::after,#kpis:empty::after{min-height:104px}
+@media(min-width:1500px){
+  body.beauty .bt-jump{position:fixed!important;left:max(20px,calc(50vw - 772px))!important;top:148px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;width:150px!important;margin:0!important}
+}
