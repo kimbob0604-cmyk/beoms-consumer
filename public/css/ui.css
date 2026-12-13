@@ -81,7 +81,7 @@ tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ui-line) 22%, tr
 
 /* 사이드 목차: 넓은 화면에서는 왼쪽 고정, 좁으면 상단 아래 가로 스크롤 */
 .bt-jump::before { content: "이 페이지 목차"; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--muted, #8a7a82); }
-@media (min-width: 1750px) {
+@media (min-width: 2100px) {
   .bt-jump { position: fixed; top: 128px; left: calc(50% - 770px); width: 148px; z-index: 30;
     display: flex; flex-direction: column; gap: 2px; padding: 14px;
     background: var(--ui-card, #fff); border: 1px solid var(--ui-line); border-radius: 16px;
@@ -89,7 +89,7 @@ tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ui-line) 22%, tr
   .bt-jump a { padding: 7px 9px; border-radius: 9px; text-decoration: none; font-size: 13.5px; }
   .bt-jump a:hover { background: #f9e8ec; }
 }
-@media (max-width: 1749px) {
+@media (max-width: 2099px) {
   .bt-jump { position: sticky; top: 54px; z-index: 35; display: flex; gap: 6px; align-items: center;
     overflow-x: auto; padding: 8px 2px; background: color-mix(in srgb, var(--bg, #fbf7f4) 88%, transparent); backdrop-filter: blur(8px); }
   .bt-jump a { padding: 6px 11px; border: 1px solid var(--ui-line); border-radius: 999px; background: var(--ui-card, #fff); text-decoration: none; white-space: nowrap; font-size: 13px; }
