@@ -40,7 +40,36 @@
 <main class="bt">
   <section class="bt-hero" id="hero" aria-labelledby="hero-title">
     <div class="bt-lead">
-      <div class="bt-title"><h1 id="hero-title">화장품</h1><span class="bt-swipe" aria-hidden="true"></span></div>
+      <div class="bt-title"><h1 id="hero-title">화장품</h1><svg class="bt-swipe" viewBox="0 0 160 36" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="swg" x1="0" x2="1" y1="0" y2="0"><stop class="c1" offset="0" stop-opacity=".95"/><stop class="c1" offset=".58" stop-opacity=".8"/><stop class="c1" offset="1" stop-opacity=".05"/></linearGradient>
+          <filter id="swf" x="-15%" y="-45%" width="130%" height="190%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency=".03 .14" numOctaves="2" seed="5" result="flow"/>
+            <feDisplacementMap in="SourceGraphic" in2="flow" scale="5" xChannelSelector="R" yChannelSelector="G" result="smear"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".014 .34" numOctaves="2" seed="9" result="lines"/>
+            <feColorMatrix in="lines" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 .12" result="streak"/>
+            <feComposite in="smear" in2="streak" operator="in" result="brushed"/>
+            <feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="1" seed="2" result="grit"/>
+            <feColorMatrix in="grit" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -.48" result="specks"/>
+            <feComposite in="specks" in2="brushed" operator="atop" result="grained"/>
+            <feGaussianBlur in="grained" stdDeviation=".55"/>
+          </filter>
+          <filter id="swb" x="-30%" y="-90%" width="160%" height="280%"><feGaussianBlur stdDeviation="2.6"/></filter>
+          <filter id="swh" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation=".45"/></filter>
+          <filter id="swg2" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="1.3"/></filter>
+        </defs>
+        <path class="shadow" filter="url(#swb)" opacity=".34" stroke="none" d="M11 30C24 20 58 24 98 16C120 12 138 11 148 12C134 18 110 21 86 27C56 35 22 38 11 30Z"/>
+        <g filter="url(#swf)">
+          <path fill="url(#swg)" d="M6 25C5 15 17 8 33 9C55 10 78 13 105 8C126 4 147 3 156 6C146 9 153 11 139 13C149 16 131 19 117 19C101 21 91 22 75 27C55 33 35 35 22 33C11 32 7 30 6 25Z"/>
+          <ellipse class="dab" cx="26" cy="22" rx="19" ry="11" transform="rotate(-14 26 22)"/>
+        </g>
+        <g filter="url(#swg2)">
+          <path class="vein" fill="none" stroke-width="2.6" stroke-linecap="round" opacity=".42" d="M16 29C36 31 58 26 79 21C96 17 112 17 130 14"/>
+          <path class="vein" fill="none" stroke-width="1.4" stroke-linecap="round" opacity=".3" d="M36 16C56 18 80 17 104 12"/>
+          <path class="shine" stroke-width="5.5" opacity=".62" d="M15 21C24 13 40 16 62 16C84 16 100 12 128 8"/>
+        </g>
+        <path class="shine" filter="url(#swh)" stroke-width="1.3" opacity=".75" d="M19 18C27 13 40 14 54 15"/>
+      </svg></div>
       <p class="bt-interp" id="interp"></p>
       <figure class="bt-fig">
         <div class="bt-plot" id="hero-chart"></div>

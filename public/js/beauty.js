@@ -39,7 +39,7 @@
     const max = niceMax(Math.max(...cur.concat(prev).filter(v => v != null)) / 1e8 * 1.04);
     const x = i => L + (W - L - R) * i / n, bw = Math.max(3, (W - L - R) / n - (W < 500 ? 2 : 4));
     const y = v => T + (H - T - B) * (1 - v / 1e8 / max);
-    let g = [0, max / 2, max].map(v => `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v * 1e8)}" y2="${y(v * 1e8)}"/><text class="tick" x="${L - 8}" y="${y(v * 1e8) + 4.5}" text-anchor="end">${v ? `${v}억$` : '0'}</text>`).join('');
+    let g = [0, max / 2, max].map(v => `${v < max ? `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v * 1e8)}" y2="${y(v * 1e8)}"/>` : ''}<text class="tick" x="${L - 8}" y="${y(v * 1e8) + 4.5}" text-anchor="end">${v ? `${v}억$` : '0'}</text>`).join('');
     g += cur.map((v, i) => (v == null ? '' : bar(x(i) + 1, y(v), bw, H - B - y(v), i >= n - 3 ? 'bar now' : 'bar'))).join('');
     const pts = prev.map((v, i) => (v == null ? null : `${x(i) + 1 + bw / 2},${y(v)}`)).filter(Boolean).join(' ');
     g += `<polyline class="halo" points="${pts}"/><polyline class="ago" points="${pts}"/>`;
@@ -112,18 +112,24 @@
 
   // ---------- 밸류체인: 원료와 용기가 나란히 제조로 들어간다 ----------
   function renderChain() {
+    // 막대 눈금은 다섯 단계와 수출이 함께 쓴다 (화면 표시용 비율)
+    const top = Math.max(...data.nodes.map(n => Math.abs(n.stat?.sum ?? 0)), Math.abs(data.export_yoy ?? 0)) * 1.08 || 1;
+    const at = v => `${(Math.abs(v) / top * 100).toFixed(1)}%`;
+    const bar = s => `<span class="bt-bar" aria-hidden="true">${s ? `<i style="width:${at(s.sum)}"></i>` : ''}${data.export_yoy != null ? `<em style="left:${at(data.export_yoy)}"></em>` : ''}</span>`;
     const node = (n, i) => {
       const s = n.stat;
-      return `<button type="button" class="bt-stage s${i}" data-stage="${esc(n.stage)}" aria-pressed="${sel === n.stage}">
+      const tone = !s ? '' : s.sum < 0 ? ' neg' : s.sum >= data.export_yoy ? ' over' : '';
+      return `<button type="button" class="bt-stage s${i}${tone}" data-stage="${esc(n.stage)}" aria-pressed="${sel === n.stage}">
         <span class="bt-stage-name"><i aria-hidden="true"></i>${esc(n.stage)}</span>
         <span class="bt-stage-big">${s ? pct(s.sum) : none}</span>
+        ${bar(s)}
         <span class="bt-stage-sub">${s ? `${s.n}곳, 중앙값 ${pctText(s.med)}` : '합계를 낼 값 없음'}</span>
         <span class="bt-stage-sub">${n.opm != null ? `영업이익률 ${fixed(n.opm * 100)}%` : '영업이익률 –'}</span>
       </button>`;
     };
     const [a, b, c, d, e] = data.nodes.map(node);
     const arrow = '<span class="bt-arrow" aria-hidden="true"></span>';
-    $('chain').innerHTML = `<div class="bt-sechead"><h2>밸류체인</h2><p>${qLabel()} 매출 전년비. 같은 분기 화장품 수출 ${pctText(data.export_yoy)}. 단계를 누르면 아래 표와 차트가 바뀝니다.</p></div>
+    $('chain').innerHTML = `<div class="bt-sechead"><h2>밸류체인</h2><p>${qLabel()} 매출 전년비. 세로 눈금은 같은 분기 화장품 수출 ${pctText(data.export_yoy)}, 넘은 단계는 진한 막대. 단계를 누르면 아래가 바뀝니다.</p></div>
       <div class="bt-rail">
         <div class="bt-supply"><div class="bt-pair">${a}<span class="bt-plus" aria-hidden="true">+</span>${b}</div><p>원료와 용기는 나란히 제조로 들어갑니다</p></div>
         ${arrow}${c}${arrow}${d}${arrow}${e}
