@@ -46,6 +46,7 @@ STEPS = [
     ('네이버 트렌드', ['collect_naver_trends.py'], None, ''),
     # 화장품 브랜드 일간 검색(네이버 API HUB)·위키백과 조회수 — 하루 한 번, 트렌드→매출 추정의 지표
     ('화장품 일간 지표', ['collect_beauty_daily.py'], (0,), '화장품 일간 지표(네이버 검색·위키백과) 일부 실패 — 직전 값 유지'),
+    ('제품 랭킹', ['collect_product_rankings.py'], (0,), '제품 랭킹 수집 실패 — 직전 값 유지'),
     # 관심 종목·키워드 기사 제목(네이버 뉴스 검색). 장중에는 범스보드 live.py 가 15분마다 따로 부른다
     ('섹터 뉴스', ['collect_news.py'], (0, 4), '섹터 뉴스(네이버 검색) 일부 실패'),
     # newsbot 의 Amazon·TikTok·Reddit 집계(하루 한 번, 공개 배포 안 함)
