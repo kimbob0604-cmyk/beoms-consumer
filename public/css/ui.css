@@ -99,3 +99,12 @@ tbody tr:nth-child(even) { background: color-mix(in srgb, var(--ui-line) 22%, tr
   .top .tabs a { padding: 6px 10px; font-size: 13.5px; }
   .bt-hero { padding: 20px; border-radius: 16px; }
 }
+
+/* GPT·Gemini 디자인 검토 반영 (2026-12-13): 내비게이션 3계층 분리 */
+.top .tabs a { border-radius: 0; border-bottom: 2px solid transparent; padding: 10px 12px; }
+.top .tabs a.on, .top .tabs a[aria-current="page"] { background: transparent; color: inherit; border-bottom-color: #3b2432; }
+.bt-jump a { background: #f9e8ec; border-color: transparent; }
+.filters button, .filters select, .filters input { height: 32px; border-radius: 999px; }
+.bt-hero { padding: 22px 28px; }
+.bt-rank-col li b { font-family: "Noto Serif KR", serif; font-size: 15px; }
+.bt-rank-col li { font-variant-numeric: tabular-nums; }
