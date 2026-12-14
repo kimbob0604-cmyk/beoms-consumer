@@ -93,7 +93,8 @@ window.Cover = (() => {
 
   // ---------- 제품 사진: 공개 사용 근거를 확보하지 못해 이 컴퓨터에서만 그린다 ----------
   const shot = cover.querySelector('.cover-shot');
-  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  // ?cover=text 는 이 컴퓨터에서 공개 화면과 같은 '사진 없는 표지'를 미리 보는 스위치
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && new URLSearchParams(location.search).get('cover') !== 'text') {
     shot.dataset.cut = shot.dataset.cutHold;
     // 사진의 실제 픽셀보다 크게 그리지 않는다 (고해상도 화면에서 흐려지지 않게)
     const fit = () => { const i = shot.querySelector('img'); if (i?.naturalHeight) i.style.maxHeight = `${i.naturalHeight / devicePixelRatio}px`; };
@@ -107,6 +108,12 @@ window.Cover = (() => {
   };
 
   const target = x => x?.kind === '잠정치' ? 'prelim' : 'decomp';
+  // 사진 없는 표지의 주인공: 국가와 지역 순위. 막대 길이는 1위 대비 금액이고 움직이지 않는다
+  const rank = at => {
+    const max = Math.max(...at.top.map(r => r.usd));
+    return `<div class="cover-rank"><p>${esc(at.period)} 집계, 공개된 국가와 지역 수출액 순</p><ol>${at.top.map(r =>
+      `<li><span class="n">${esc(r.n)}</span><b>${eok(r.usd)}</b><span class="y">전년비 ${pct(r.yoy, 0)}</span><i style="width:${max > 0 ? (r.usd / max * 100).toFixed(1) : 0}%"></i></li>`).join('')}</ol></div>`;
+  };
   function head(d) {
     const x = C.latest(d);
     const go = cover.querySelector('.cover-go');
@@ -117,8 +124,8 @@ window.Cover = (() => {
     const who = a ? `<p class="cover-ans"><span>${esc(at.period)} 집계, 공개된 국가와 지역 중 수출액 최대</span> <b>${esc(a.n)}</b> ${eok(a.usd)}, 전년비 ${pct(a.yoy, 0)}<span>${rest.map(r => `${esc(r.n)} ${eok(r.usd)} ${pct(r.yoy, 0)}`).join(', ')}</span></p>`
       : '<p class="cover-ans">나라별 값이 자료에 없습니다</p>';
     const mom = x.mom == null ? '전월 비교 불가' : `전월비 ${pct(x.mom)}`;
-    $('cover-num').innerHTML = `${who}<p>${x.ym.slice(0, 4)}년 ${month(x.ym)} 화장품 전체 수출, ${x.kind}</p><strong>${eok(x.usd)}</strong><span class="d">전년비 ${pct(x.yoy)}, ${mom}</span>
-      <small>${esc(x.source)}. ${x.before != null ? `전월비는 ${x.kind === '잠정치' ? '이번 발표에 실린 ' : ''}${month(C.prevYm(x.ym))} ${eok(x.before)} 대비. ` : ''}${x.kind === '잠정치' && x.final ? `확정치는 ${month(x.final)}까지.` : ''}</small>`;
+    $('cover-num').innerHTML = `${who}${a ? rank(at) : ''}<div class="cover-total"><p>${x.ym.slice(0, 4)}년 ${month(x.ym)} 화장품 전체 수출, ${x.kind}</p><strong>${eok(x.usd)}</strong><span class="d">전년비 ${pct(x.yoy)}, ${mom}</span>
+      <small>${esc(x.source)}. ${x.before != null ? `전월비는 ${x.kind === '잠정치' ? '이번 발표에 실린 ' : ''}${month(C.prevYm(x.ym))} ${eok(x.before)} 대비. ` : ''}${x.kind === '잠정치' && x.final ? `확정치는 ${month(x.final)}까지.` : ''}</small></div>`;
   }
 
   function next(d) {

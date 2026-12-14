@@ -104,5 +104,18 @@ class MixedPartTest(unittest.TestCase):
         self.assertEqual(out['cosmetic']['regions'], ['서울:송파구'])
 
 
+class NoPhotoCoverTest(unittest.TestCase):
+    def test_rank_replaces_photo(self):
+        css = (ROOT / 'public' / 'css' / 'cover.css').read_text(encoding='utf-8')
+        self.assertIn('.cover-rank { display: none; }', css)               # 사진이 있으면 순위 목록은 감춘다
+        self.assertIn('.cover.no-shot .cover-rank { display: block; }', css)
+        self.assertGreater(css.index('.cover.no-shot::after'), css.index('.cover::after'))   # 뒤에 있어야 이긴다
+        for part in ("get('cover') !== 'text'", 'cover-rank', 'cover-total'):
+            self.assertIn(part, JS)
+        rank = css[css.index('.cover-rank p'):]
+        self.assertNotIn('animation', rank)                                # 순위와 막대는 움직이지 않는다
+        self.assertNotIn('transition', rank)
+
+
 if __name__ == '__main__':
     unittest.main()

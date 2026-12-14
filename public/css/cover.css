@@ -27,10 +27,8 @@ body .cover :focus-visible { outline: 2px solid var(--on-field); outline-offset:
   animation: cover-reveal .9s var(--ease) backwards; }
 /* Mask Reveal: 사진이 들어올 때 한 번. 다른 곳에는 쓰지 않는다 */
 @keyframes cover-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(-50% -80% -50% -80%); } }
-/* 사진을 싣지 않는 곳(공개 주소): 한 단으로 */
-.cover.no-shot { grid-template-columns: minmax(0, 1fr); }
-.cover.no-shot .cover-art, .cover.no-shot .cover-note { display: none; }
-.cover.no-shot .cover-copy, .cover.no-shot .cover-next { width: 100%; max-width: 46rem; margin-inline: auto; }
+/* 순위 목록은 사진 없는 표지에서만 */
+.cover-rank { display: none; }
 
 /* 둘째 박자: 이어지는 자료 안내. 바탕색 카드라 색면 위에서도 대비가 같다 */
 .cover-next { display: none; grid-column: 1; grid-row: 2; align-self: start; z-index: 1; margin: 0 0 40px; padding: 20px 22px 12px; border-radius: 18px; background: var(--bg); color: var(--text); }
@@ -103,7 +101,7 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 }
 @media (max-width: 420px) {
   body.has-cover .top { height: auto; min-height: 56px; flex-wrap: wrap; }
-  body.has-cover .top .top-right { min-width: 0; flex: 1 1 110px; }
+  body.has-cover .top .top-right { min-width: 0; flex: 1 1 110px; flex-wrap: nowrap; justify-content: flex-end; }
   body.has-cover .top .gsearch { min-width: 0; }
   body.has-cover .top .gsearch input { min-width: 0; height: 44px; }
   body.has-cover .top .icon-btn { flex-shrink: 0; }
@@ -113,4 +111,31 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) { .cover-next { margin-top: 8svh; margin-bottom: 0; } }
+}
+
+/* 사진 없는 표지 (공개 주소, 또는 로컬의 ?cover=text): 국가 순위가 사진 자리를 대신하는 한 화면.
+   머무는 제품이 없으므로 둘째 장면과 안내 카드도 없다. 위 규칙보다 뒤에 두어야 한다 */
+.cover.no-shot { display: block; background: var(--field); }
+.cover.no-shot::after { content: none; }
+.cover.no-shot .cover-art, .cover.no-shot .cover-note, .cover.no-shot .cover-next, .cover.no-shot .cover-ans { display: none; }
+.cover.no-shot .cover-copy { min-height: min(var(--first), 760px); }
+.cover.no-shot h1 { max-width: none; }
+.cover { word-break: keep-all; }
+.cover.no-shot .cover-num { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); column-gap: 64px; align-items: end; margin-top: 32px; }
+.cover.no-shot .cover-num > .cs-err { grid-column: 1 / -1; }
+.cover.no-shot .cover-rank { display: block; }
+.cover-rank p { margin: 0 0 6px; }
+.cover-rank ol { margin: 0; padding: 0; list-style: none; }
+.cover-rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; column-gap: 16px; padding: 14px 0 0; font-variant-numeric: tabular-nums; }
+.cover-rank .n { font-size: clamp(24px, 3vw, 40px); font-weight: 800; letter-spacing: -.03em; }
+.cover-rank b { font-size: clamp(20px, 2.4vw, 32px); }
+.cover-rank .y { min-width: 7.5em; text-align: right; font-size: 14px; font-weight: 600; }
+.cover-rank i { grid-column: 1 / -1; height: 10px; margin-top: 8px; border-radius: 999px; background: var(--on-field); }
+.cover-rank li:not(:first-child) i { opacity: .55; }
+@media (max-width: 760px) {
+  .cover.no-shot .cover-copy { min-height: 0; padding-bottom: 28px; }
+  .cover.no-shot .cover-num { display: block; min-height: 0; margin-top: 18px; }
+  .cover.no-shot .cover-total { margin-top: 28px; }
+  .cover-rank li { column-gap: 10px; padding-top: 12px; }
+  .cover-rank .y { min-width: 0; font-size: 12px; }
 }
