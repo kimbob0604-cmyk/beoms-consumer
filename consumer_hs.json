@@ -218,6 +218,7 @@
       "id": "implant",
       "sector": "미용 의료·의료기기",
       "label": "치과 임플란트",
+      "hidden": true,
       "hs6": [
         "902129"
       ],

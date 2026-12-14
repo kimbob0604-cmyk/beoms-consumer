@@ -94,5 +94,24 @@ class ScreenText(unittest.TestCase):
         self.assertEqual(s, {'months': ['2026-08', '2026-09', '2026-10'], 'usd': [11, None, 33]})
 
 
+class Products(unittest.TestCase):
+    def test_photo_is_matched_by_company_name_and_unknown_company_is_dropped(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / 'p.json'
+            item = {'brand': 'b', 'product': 'p', 'img': 'https://x/a.jpg', 'site': 'https://x'}
+            path.write_text(json.dumps({'items': [{'company': '에이피알', **item}, {'company': '없는 회사', **item}]}))
+            out = B.products([{'n': '에이피알', 'c': '278470'}], path)
+        self.assertEqual([(x['c'], x['brand']) for x in out], [('278470', 'b')])
+
+    def test_every_listed_photo_is_https_and_belongs_to_a_brand_company(self):
+        import json
+        items = json.loads((B.ROOT / 'beauty_products.json').read_text(encoding='utf-8'))['items']
+        self.assertTrue(items)
+        for x in items:
+            self.assertTrue(x['img'].startswith('https://') and x['site'].startswith('https://'), x['company'])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

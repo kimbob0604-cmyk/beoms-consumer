@@ -1,11 +1,11 @@
-// 화면 상태 공통: 자리표시(skeleton) · 자료 상태(정상/갱신 중/오류/오래됨)와 경고 띠 · 알림(toast). 2026-12-12
+// 화면 상태 공통: 자리표시(skeleton), 자료 상태(정상/갱신 중/오류/오래됨)와 경고 띠, 알림(toast). 2026-12-12
 // 본판(public/*.html)과 견본 F(design/f.html — design/ui.js 는 이 파일을 가리키는 링크)가 같이 쓴다. 색은 ui.css 가 각 화면의 변수에 잇는다.
 (() => {
   const STALE_HOURS = 48;   // 자료가 이보다 오래되면 '오래됨'. 매일 갱신(월~토)의 가장 긴 공백 토 12:10 → 월 07:10 = 43시간
   const LABEL = { ok: '정상', busy: '갱신 중', error: '오류', stale: '오래됨' };
   const when = at => String(at).replace('T', ' ').slice(5, 16);
 
-  // ---------- 자리표시: 실제 카드·표 모양의 회색 블록 ----------
+  // ---------- 자리표시: 실제 카드, 표 모양의 회색 블록 ----------
   const bar = (w, h) => `<i class="sk-b" style="width:${w};height:${h}px"></i>`;
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
   const grid = (rows, cols) => `<div class="sk-tbl" style="--cols:${cols}">${many(rows * cols, i => bar(i % cols ? '62%' : '84%', 13))}</div>`;
@@ -33,7 +33,7 @@
   }
 
   // ---------- 자료 상태 표시 + 경고 띠 ----------
-  // place(badge) 로 표시를 붙이고, bannerIn 맨 앞에 띠를 둔다. 띠는 오류·오래됨일 때만 보인다
+  // place(badge) 로 표시를 붙이고, bannerIn 맨 앞에 띠를 둔다. 띠는 오류, 오래됨일 때만 보인다
   function health({ place, bannerIn, onRetry, staleHours = STALE_HOURS }) {
     const badge = document.createElement('span');
     badge.className = 'ui-status';
@@ -101,8 +101,8 @@
     return close;
   }
 
-  // ---------- 풀이(title): 키보드·손가락으로도 보이게 ----------
-  // 마우스는 브라우저 기본 풀이를 그대로 쓴다. 머리글·배지는 Tab 으로 닿고, 손가락으로 누르면 같은 글이 뜬다. Esc·다른 곳 누르기면 닫힌다
+  // ---------- 풀이(title): 키보드, 손가락으로도 보이게 ----------
+  // 마우스는 브라우저 기본 풀이를 그대로 쓴다. 머리글, 배지는 Tab 으로 닿고, 손가락으로 누르면 같은 글이 뜬다. Esc, 다른 곳 누르기면 닫힌다
   const BADGE = '.cs-flag[title], .cs-fit[title], .pill[title], [data-tip][title]';
   const FOCUS = `th[title], ${BADGE}`;                    // 숫자 칸(td)은 Tab 정지점이 너무 많아져 뺀다
   const SORTABLE = 'table.tbl:not([data-nosort]) thead th:not(.nosort)';
@@ -151,7 +151,7 @@
   }, true);
   addEventListener('scroll', placeTip, true);
 
-  // ---------- 다시 그려질 때마다: 버튼 묶음의 눌림 상태, 풀이·정렬 머리글의 Tab 순서 ----------
+  // ---------- 다시 그려질 때마다: 버튼 묶음의 눌림 상태, 풀이, 정렬 머리글의 Tab 순서 ----------
   function mark() {
     document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
     document.querySelectorAll(`${FOCUS}, ${SORTABLE}`).forEach(el => { if (!el.closest('a, button')) el.tabIndex = 0; });

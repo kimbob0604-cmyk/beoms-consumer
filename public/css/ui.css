@@ -1,4 +1,4 @@
-/* 화면 상태 공통(ui.js): 자리표시 · 상태 표시 · 경고 띠 · 알림. 색은 각 화면의 변수를 그대로 잇는다 (본판 app.css / 견본 F) */
+/* 화면 상태 공통(ui.js): 자리표시, 상태 표시, 경고 띠, 알림. 색은 각 화면의 변수를 그대로 잇는다 (본판 app.css / 견본 F) */
 :root {
   --ui-card: var(--card, #fff); --ui-text: var(--text, var(--ink, #191f28)); --ui-line: var(--line, #e9ebee);
   --ui-sk: var(--chip, var(--cream, #f2f4f6)); --ui-r: var(--r, 16px);
@@ -26,7 +26,7 @@
 .ui-status[data-state="error"] i { background: var(--ui-err); }
 .ui-status[data-state="stale"] i { background: var(--ui-warn); }
 
-/* 경고 띠: 오류·오래됨일 때만 */
+/* 경고 띠: 오류, 오래됨일 때만 */
 .ui-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin: 0 0 14px; padding: 11px 14px;
   border: 1px solid color-mix(in srgb, var(--ui-warn) 55%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ui-warn) 12%, var(--ui-card)); color: var(--ui-text); font-size: 13px; }
 .ui-banner[hidden] { display: none; }
@@ -43,7 +43,7 @@
 .ui-toast button:hover { background: var(--ui-sk); }
 @keyframes ui-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
-/* 풀이 상자(키보드·손가락) */
+/* 풀이 상자(키보드, 손가락) */
 .ui-tip { position: fixed; z-index: 70; max-width: min(300px, calc(100vw - 16px)); padding: 7px 11px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-card); color: var(--ui-text);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: 12px; font-weight: 500; line-height: 1.5; white-space: normal; text-align: left; }
 .ui-tip[hidden] { display: none; }

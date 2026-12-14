@@ -22,7 +22,6 @@
   "미용 의료·의료기기": [
    "톡신·필러·스킨부스터",
    "미용 의료기기",
-   "치과 임플란트",
    "창상·렌즈"
   ]
  },
@@ -2695,102 +2694,6 @@
      "id": "n-skin",
      "kind": "national",
      "group": "skin",
-     "basis": "national",
-     "nature": "mixed"
-    }
-   ],
-   "reviewed": false
-  },
-  {
-   "code": "145720",
-   "name": "덴티움",
-   "sector": "미용 의료·의료기기",
-   "stage": "치과 임플란트",
-   "groups": [
-    "implant"
-   ],
-   "memo": "중국·베트남 현지 생산 별도",
-   "hq": "41:수원시",
-   "hq_addr": "경기도 수원시 영통구 창룡대로 256번길 76(이의동) 덴티움지식산업센터",
-   "flows": [
-    {
-     "id": "c-implant",
-     "kind": "sigungu",
-     "group": "implant",
-     "regions": [
-      "41:수원시"
-     ],
-     "basis": "channel",
-     "nature": "company"
-    },
-    {
-     "id": "n-implant",
-     "kind": "national",
-     "group": "implant",
-     "basis": "national",
-     "nature": "mixed"
-    }
-   ],
-   "reviewed": false
-  },
-  {
-   "code": "039840",
-   "name": "디오",
-   "sector": "미용 의료·의료기기",
-   "stage": "치과 임플란트",
-   "groups": [
-    "implant"
-   ],
-   "memo": "",
-   "hq": "26:해운대구",
-   "hq_addr": "부산광역시 해운대구 센텀서로 66",
-   "flows": [
-    {
-     "id": "c-implant",
-     "kind": "sigungu",
-     "group": "implant",
-     "regions": [
-      "26:해운대구"
-     ],
-     "basis": "channel",
-     "nature": "company"
-    },
-    {
-     "id": "n-implant",
-     "kind": "national",
-     "group": "implant",
-     "basis": "national",
-     "nature": "mixed"
-    }
-   ],
-   "reviewed": false
-  },
-  {
-   "code": "261200",
-   "name": "덴티스",
-   "sector": "미용 의료·의료기기",
-   "stage": "치과 임플란트",
-   "groups": [
-    "implant"
-   ],
-   "memo": "",
-   "hq": "27:달서구",
-   "hq_addr": "대구광역시 달서구 성서서로 99 덴티스",
-   "flows": [
-    {
-     "id": "c-implant",
-     "kind": "sigungu",
-     "group": "implant",
-     "regions": [
-      "27:달서구"
-     ],
-     "basis": "channel",
-     "nature": "company"
-    },
-    {
-     "id": "n-implant",
-     "kind": "national",
-     "group": "implant",
      "basis": "national",
      "nature": "mixed"
     }

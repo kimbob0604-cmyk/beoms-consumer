@@ -475,6 +475,21 @@ def next_answer(firms, nowcast):
     return {'a': a, 'why': why, 'band': band}
 
 
+def products(firms, path=ROOT / 'beauty_products.json'):
+    """대표 제품 사진 주소. 회사 이름이 표에 없으면 빼고 알린다(다른 회사의 사진이 붙지 않게)."""
+    if not path.exists():
+        return []
+    codes = {f['n']: f['c'] for f in firms}
+    out = []
+    for x in json.loads(path.read_text(encoding='utf-8'))['items']:
+        if x['company'] not in codes:
+            print(f"  제품 사진: 표에 없는 회사 {x['company']}")
+            continue
+        out.append({'c': codes[x['company']], 'brand': x['brand'], 'product': x['product'], 'img': x['img'], 'site': x['site'],
+                    'tone': x.get('tone', '#e6e3ea')})
+    return out
+
+
 def build():
     data = json.loads((DATA / 'consumer.json').read_text())
     ratios = json.loads((DATA / 'ratios.json').read_text())
@@ -490,9 +505,11 @@ def build():
         m, p = r.get('m') or {}, r.get('prev') or {}
         s = {**s, 'rq': restated(fund, s['c'], s.get('rq') or {})}
         rev, basis = revenue(s, segment_quarters(fund, s['c'], SEGMENT[s['c']][0]) if s['c'] in SEGMENT else {})
-        nc = s.get('nc') or {}
+        nc, por = s.get('nc') or {}, (s.get('gx') or {}).get('por')
         cns = (s.get('cnsq') or {}).get(nc.get('q') or '', [None])[0]
-        firms.append({'c': s['c'], 'n': s['n'], 'stage': label(s['stage']), 'mc': s.get('mc'), 'por': (s.get('gx') or {}).get('por'), 'rev': rev, 'full': s.get('rq') or {},
+        firms.append({'c': s['c'], 'n': s['n'], 'stage': label(s['stage']),
+                      # p, ch 가 있으면 화면(util.js)이 실시간 시세로 시총을 맞춘다. op1(내년 영업이익)로 POR 도 같이 움직인다
+                      'mc': s.get('mc'), 'p': s.get('p'), 'ch': s.get('ch'), 'por': por, 'op1': s['mc'] / por if por and s.get('mc') else None, 'rev': rev, 'full': s.get('rq') or {},
                       'basis': basis, 'excluded': EXCLUDE.get(s['c']), 'opm': m.get('op_margin'), 'gm': m.get('gross_margin'), 'gm_prev': p.get('gross_margin'),
                       'dio': m.get('dio'), 'dio_prev': p.get('dio'), 'flags': r.get('flags') or [],
                       'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns), 'mae': (nc.get('mix') or {}).get('mae')} if nc.get('est') is not None else None})
@@ -543,7 +560,7 @@ def build():
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
-            'nodes': nodes, 'lead': note, 'firms': firms})
+            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms)})
 
 
 def main():

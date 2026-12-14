@@ -32,6 +32,17 @@ class AssetTest(unittest.TestCase):
         for name, sub in (('ui.js', 'js'), ('ui.css', 'css')):
             self.assertEqual((ROOT / 'design' / name).resolve(), (ROOT / 'public' / sub / name).resolve())
 
+    def test_no_middle_dot_in_page_sources(self):
+        """화면 파일에 가운데점을 쓰지 않는다. 자료에서 오는 것은 dots.js 가 쉼표로 바꾼다.
+        consumer.js 는 옛 문구가 많아 dots.js 에 맡긴다"""
+        pub = ROOT / 'public'
+        for f in [*pub.glob('*.html'), *pub.glob('css/*.css'), *pub.glob('js/*.js')]:
+            if f.name != 'consumer.js':
+                self.assertNotRegex(f.read_text(encoding='utf-8'), '[\u00B7\u318D\u30FB\u2027]', f.name)
+        for page in pub.glob('*.html'):
+            order = re.findall(r'src="js/([a-z]+)\.js"', page.read_text(encoding='utf-8'))
+            self.assertLess(order.index('dots'), order.index('util'), page.name)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=1)

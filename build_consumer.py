@@ -35,6 +35,7 @@ import momentum as MOM
 import tourism as TOUR
 import us_trade as UST
 import export_watch as W
+import scope as SCOPE
 import amazon_top100 as AMZ    # NH 아마존 Top 100 PDF (2026-11-30)
 import collect_motie as MO     # 산업부 월 수출입 동향 잠정치 (2026-12-01)
 import export_decomp as ED     # 최근 24개월 월별 분해 차트 (2026-12-01)
@@ -199,7 +200,7 @@ def tail(v, n):
 def group_cards(t: Trade) -> list:
     out = []
     for g in t.hs['groups']:
-        if g.get('sgg_only'):          # 전국 합이 의미 없는 묶음(지역 흐름에만 쓴다)
+        if g.get('sgg_only') or g.get('hidden'):          # 전국 합이 의미 없는 묶음(지역 흐름에만 쓴다)
             continue
         usd, kg = t.national(g['id'])
         price = [u / k if u and k else None for u, k in zip(usd, kg)]
@@ -617,7 +618,7 @@ def surges(t: Trade, assets: dict) -> list:
     out = []
     fac = json.loads(FACTORIES.read_text(encoding='utf-8')) if FACTORIES.exists() else {}
     for g in t.hs['groups']:
-        if g.get('mixed') or g.get('sgg_mixed'):
+        if g.get('mixed') or g.get('sgg_mixed') or g.get('hidden'):
             continue
         for hs6 in g['hs6']:
             for (sido, name), v in t.sgg_rows(hs6).items():
@@ -732,7 +733,7 @@ def build(conn, tconn, hconn=None, nc_conn=None, fsconn=None) -> tuple:
         s['calls'] = {'n': len(calls.get(s['c'], [])), 'last': calls[s['c']][0]['d'] if calls.get(s['c']) else None}
         s['visits'] = vis.get(s['c'])
     sm = sorted(t.sgg_months())
-    watch = W.build(tconn)
+    watch = SCOPE.watch(W.build(tconn))
     info, _ = market_info(conn, d)
     for c in watch['cats']:
         for it in c['items']:
@@ -741,7 +742,7 @@ def build(conn, tconn, hconn=None, nc_conn=None, fsconn=None) -> tuple:
         'date': d, 'built_at': datetime.now().isoformat(timespec='seconds'), 'last_ym': t.months[-1], 'months': t.months,
         'sgg_from': sm[0] if sm else None, 'sgg_to': sm[-1] if sm else None,
         'fx_last': round(fx[t.months[-1]], 1), 'fx': [round(fx[m], 1) for m in t.months], 'chains': assets['chains'], 'groups': group_cards(t), 'stocks': stocks,
-        'surge': surges(t, assets), 'ir': ir_filings(conn, codes, d), 'watch': watch, 'prelim': prelim_part(tconn), 'decomp': decomp_part(tconn), 'eu': EUT.build(tconn), 'tour': TOUR.build(tconn), 'med': MED.build(tconn), 'us': UST.build(tconn),
+        'surge': surges(t, assets), 'ir': ir_filings(conn, codes, d), 'watch': watch, 'prelim': prelim_part(tconn), 'decomp': decomp_part(tconn), 'eu': EUT.build(tconn), 'tour': TOUR.build(tconn), 'med': SCOPE.med(MED.build(tconn)), 'us': UST.build(tconn),
         'mom': MOM.build(conn, {**{s['c']: s['n'] for s in stocks}, **{it['c']: it['n'] for c in watch['cats'] for it in c['items'] if it['c']}},
                          {s['c']: s['sector'] for s in stocks}),
         'r_ok': K.R_OK, 'band': K.BAND, 'cover_min': K.COVER_MIN, 'cover_max': K.COVER_MAX, 'mae_ok': K.MAE_OK,

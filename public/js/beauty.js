@@ -148,7 +148,7 @@
       <td class="bt-stagecell ${shade(f.stage)}"><i aria-hidden="true"></i>${esc(SHORT[f.stage] || f.stage)}</td>
       ${num(f.yoy, `${f.basis ? `<span class="cs-fit" title="${esc(f.basis)}">부문</span>` : ''}${f.q && f.q !== data.q ? `<span class="cs-fit">${f.q}</span>` : ''}${mini(f.yoy)}${pct(f.yoy)}`, ' bt-yoy')}
       ${num(f.mc, f.mc ? comma(f.mc) : none)}
-      ${num(f.por, f.por ? fixed(f.por) : none)}
+      ${num(f.por, f.por ? fixed(f.op1 && f.mc ? f.mc / f.op1 : f.por) : none)}
       ${num(f.opm, f.opm == null ? none : `${fixed(f.opm * 100)}%`)}
       ${num(f.nc?.est, f.nc ? comma(f.nc.est) : none)}
       ${num(f.nc?.gap, f.nc?.gap == null ? none : pct(f.nc.gap))}
@@ -270,4 +270,5 @@
   }
   boot();
   setInterval(() => { if (!document.hidden && data) refresh(); }, 60000);
+  U.live([], () => { if (data) render(); });                                       // 시세가 바뀌면 시총과 POR 을 다시 그린다 (1분마다, 탭으로 돌아올 때)
 })();

@@ -23,6 +23,7 @@ import requests
 
 import dash  # noqa: F401  (범스보드 모듈 경로 — dash.py)
 import config  # noqa: F401
+import scope as SCOPE
 from earn_alert import watch_codes
 
 ROOT = Path(__file__).resolve().parent
@@ -38,7 +39,7 @@ def endpoint() -> tuple:
     return URL, {'X-Naver-Client-Id': os.environ.get('NAVER_CLIENT_ID', ''), 'X-Naver-Client-Secret': os.environ.get('NAVER_CLIENT_SECRET', '')}
 KEYWORDS = {'화장품': ['화장품 수출', 'K뷰티', '화장품 ODM', '올리브영'],
             '식음료': ['라면 수출', 'K푸드 수출', '음식료 원가'],
-            '미용 의료·의료기기': ['미용의료기기', '톡신 수출', '스킨부스터', '임플란트 수출', '의료관광']}
+            '미용 의료·의료기기': ['미용의료기기', '톡신 수출', '스킨부스터', '의료관광']}
 # 화장품 입점·행사 이벤트 후보(docs/cosmetics-plan.md 2.1·F 일정칸) — 7일 창과 따로 db/trade.db news_event 에 쌓는다.
 # 손으로 확정해 beauty_events.json 으로 옮기는 건 6단계. 제목에 낱말이 모두 있어야 걸린다('얼타뷰티 입점' → '얼타 입점')
 EVENT_KEYWORDS = ['얼타 입점', '세포라 입점', '코스트코 입점', '월마트 입점', '타깃 입점', '메가와리', '프라임데이 뷰티',
@@ -120,6 +121,7 @@ def collect(log=print) -> int:
     fail = 0
     jobs = [('c', c, n, sec.get(c, '미용 의료·의료기기')) for c, n in watch_codes().items() if n] + \
            [('k', None, k, sc) for sc, ks in KEYWORDS.items() for k in ks]
+    jobs = [j for j in jobs if not (j[0] == 'c' and j[2] in SCOPE.NAMES)]
     for kind, code, q, sc in jobs:
         try:
             got = search(s, f'"{q}"' if kind == 'c' else q)
@@ -149,7 +151,8 @@ def collect(log=print) -> int:
         seen.add(key)
         out.append(it)
     out.sort(key=lambda x: x['d'], reverse=True)
-    names = {c: n for c, n in watch_codes().items()}
+    names = {c: n for c, n in watch_codes().items() if n not in SCOPE.NAMES}
+    out = SCOPE.news(out, names)
     OUT.write_text(json.dumps({'built_at': datetime.now().isoformat(timespec='seconds'), 'days': DAYS, 'names': names, 'items': out},
                               ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     try:
