@@ -5,13 +5,14 @@
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-template-rows: auto auto;
   column-gap: 40px; padding: 0 max(40px, calc(50vw - 680px));
   color: var(--on-field); background: var(--field); }
-.cover-copy { grid-column: 1; grid-row: 1; min-height: min(var(--first), 860px); display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
+.cover-copy { min-width: 0; overflow-wrap: anywhere; grid-column: 1; grid-row: 1; min-height: min(var(--first), 860px); display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
 .cover h1 { margin: 0; max-width: 11em; font-size: clamp(32px, 3.6vw, 48px); line-height: 1.18; letter-spacing: -.035em; }
 .cover-num { min-height: 300px; margin: 18px 0 0; }
 .cover-num p { margin: 0; font-size: 15px; font-weight: 500; }
 .cover-num .cover-ans { margin: 0 0 22px; font-size: clamp(19px, 2vw, 25px); font-weight: 500; line-height: 1.45; letter-spacing: -.02em; }
 .cover-ans b { font-weight: 800; }
 .cover-ans span { display: block; margin-top: 4px; font-size: 14px; letter-spacing: 0; }
+.cover-num strong, .cover-num .d { font-variant-numeric: tabular-nums; }
 .cover-num strong { display: block; margin: 4px 0 2px; font-size: clamp(52px, 7vw, 100px); line-height: 1.02; letter-spacing: -.05em; }
 .cover-num .d { font-size: 19px; font-weight: 700; }
 .cover-num small { display: block; max-width: 40em; margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--on-field); }
@@ -21,14 +22,15 @@ body .cover :focus-visible { outline: 2px solid var(--on-field); outline-offset:
 
 /* 제품은 머문다 (sticky) */
 .cover-art { grid-column: 2; grid-row: 1 / 3; align-self: start; position: sticky; top: 64px; height: var(--first); max-height: 924px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.cover-art .cover-shot { height: 88%; display: flex; align-items: center; justify-content: center; }
+.cover-art .cover-shot { min-width: 0; max-width: 100%; height: 88%; display: flex; align-items: center; justify-content: center; }
 .cover-art .st-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 34px 34px color-mix(in srgb, var(--field) 45%, #2a1420 55%));
   animation: cover-reveal .9s var(--ease) backwards; }
 /* Mask Reveal: 사진이 들어올 때 한 번. 다른 곳에는 쓰지 않는다 */
 @keyframes cover-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(-50% -80% -50% -80%); } }
 /* 사진을 싣지 않는 곳(공개 주소): 한 단으로 */
 .cover.no-shot { grid-template-columns: minmax(0, 1fr); }
-.cover.no-shot .cover-art { display: none; }
+.cover.no-shot .cover-art, .cover.no-shot .cover-note { display: none; }
+.cover.no-shot .cover-copy, .cover.no-shot .cover-next { width: 100%; max-width: 46rem; margin-inline: auto; }
 
 /* 둘째 박자: 이어지는 자료 안내. 바탕색 카드라 색면 위에서도 대비가 같다 */
 .cover-next { display: none; grid-column: 1; grid-row: 2; align-self: start; z-index: 1; margin: 0 0 40px; padding: 20px 22px 12px; border-radius: 18px; background: var(--bg); color: var(--text); }
@@ -37,7 +39,7 @@ body .cover :focus-visible { outline: 2px solid var(--on-field); outline-offset:
 .cover-next li + li { border-top: 1px solid var(--line); }
 .cover-next a { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; min-height: 48px; color: inherit; text-decoration: none; }
 .cover-next a span { color: var(--muted); font-size: 14px; }
-.cover-next a b { font-size: 16px; }
+.cover-next a b { overflow-wrap: anywhere; font-size: 16px; }
 body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-offset: -2px; }
 
 /* 머무는 장면은 스크롤 연동을 지원하고 움직임을 줄이지 않은 화면에서만. 나머지는 한 화면짜리 표지다 */
@@ -66,10 +68,10 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 
 /* 지역 지표 표. 행 머리는 회사 이름 */
 .has-cover main table.tbl tbody th[scope="row"] { font-size: inherit; font-weight: 600; color: var(--text); background: none; border-top: 1px solid var(--line); text-align: left; }
-.cs-firms small { display: block; font-size: 11px; font-weight: 500; }
+.cs-firms small { display: block; font-size: 12px; font-weight: 500; }
 .cs-firms th[scope="row"] small { max-width: 17em; white-space: normal; }
 .cs-firms td.cs-long { white-space: normal; max-width: 22em; }
-.cs-firms .cs-pick { min-height: 44px; text-align: left; font-weight: 700; }
+.cs-firms .cs-pick { min-width: 44px; min-height: 44px; text-align: left; font-weight: 700; }
 .cs-warn { color: var(--up); font-weight: 700; }
 .cs-scope { max-width: 70em; }
 .cs-err { padding: 14px 0; font-size: 14px; font-weight: 600; }
@@ -80,10 +82,10 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
   /* 좁은 화면은 한 줄: 답과 숫자, 그 아래 제품. 머무는 제품 위로 글이 지나가지 않게 */
   .cover { --first: calc(100vh - 56px - 58px); --first: calc(100svh - 56px - 58px); display: block; padding: 0 18px; }
   .cover-copy { min-height: 0; padding: 16px 0 0; }
-  .cover h1 { font-size: 30px; }
+  .cover h1 { font-size: 32px; }
   .cover-num { min-height: 220px; margin-top: 12px; }
   .cover-num .cover-ans { margin-bottom: 16px; font-size: 18px; }
-  .cover-num strong { font-size: 56px; }
+  .cover-num strong { font-size: clamp(44px, 15vw, 56px); }
   .cover-num .d { font-size: 17px; }
   .cover-go { margin-top: 16px; }
   .cover-art { top: 6svh; height: 46svh; margin-top: 12px; }
@@ -95,7 +97,19 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
   .has-cover main .cs-firms th, .has-cover main .cs-firms td { padding-left: 4px; padding-right: 4px; white-space: normal; }
   .has-cover main .cs-firms th:first-child { padding-left: 0; }
   .cs-firms th[scope="row"] small { max-width: 9em; }
-  .cs-firms thead th { font-size: 11px; line-height: 1.3; }
+  .has-cover main table.cs-firms thead th { font-size: 12px; line-height: 1.3; }
+  .cs-firms .cs-pick { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .cs-firms th[scope="row"] { overflow-wrap: anywhere; }
+}
+@media (max-width: 420px) {
+  body.has-cover .top { height: auto; min-height: 56px; flex-wrap: wrap; }
+  body.has-cover .top .top-right { min-width: 0; flex: 1 1 110px; }
+  body.has-cover .top .gsearch { min-width: 0; }
+  body.has-cover .top .gsearch input { min-width: 0; height: 44px; }
+  body.has-cover .top .icon-btn { flex-shrink: 0; }
+  .has-cover main table.cs-firms { table-layout: fixed; }
+  .has-cover main table.cs-firms th:first-child { width: 34%; }
+  .has-cover main table.cs-firms .num { overflow-wrap: anywhere; }
 }
 @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) { .cover-next { margin-top: 8svh; margin-bottom: 0; } }

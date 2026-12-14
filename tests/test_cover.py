@@ -18,7 +18,7 @@ JS = (ROOT / 'public' / 'js' / 'cover.js').read_text(encoding='utf-8')
 
 class CoverTest(unittest.TestCase):
     def test_first_beat(self):
-        for part in ('class="cover"', '어느 나라가 더 사는가', 'id="cover-num"', '자료로 바로',
+        for part in ('class="cover"', '어디로 수출이 많았나', 'id="cover-num"', '자료로 바로',
                      'data-cut-hold="메디큐브 PDRN 핑크 펩타이드 세럼"'):
             self.assertIn(part, HTML)
         products = json.loads((ROOT / 'beauty_products.json').read_text(encoding='utf-8'))['items']
@@ -53,8 +53,8 @@ const ctx = { window: {}, document: { getElementById: () => null, querySelector:
 ctx.window.window = ctx.window;
 vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), Object.assign(ctx, ctx.window, { window: ctx }));
 const C = ctx.Cover;
-const prelim = prev => ({ last_ym: '2026-11', decomp: { last: '2026-10' }, prelim: { ym: '2026-11', released: '2026-12-01',
-  groups: [{ id: '화장품', usd: 120, yoy: 0.5, prev, countries: [{ n: '중국', usd: 10, yoy: 0.1 }, { n: '미국', usd: 30, yoy: 1 }], span: '1~25일' }] } });
+const prelim = prev => ({ last_ym: '2026-11', decomp: { last: '2026-10' }, prelim: { ym: '2026-11', released: '2026-12-01', url: 'release',
+  groups: [{ id: '화장품', usd: 120, yoy: 0.5, prev: prev.map(v => ({ released: '2026-12-01', url: 'release', ...v })), countries: [{ n: '중국', usd: 10, yoy: 0.1 }, { n: '미국', usd: 30, yoy: 1 }], span: '1~25일' }] } });
 const flow = (o) => ({ id: 'a', kind: 'sigungu', group: 'skin', regions: ['경기:화성시'], label: '기초 — 화성시', usd: Array(15).fill(10), cover: 1.2, cover_q: ['2025Q4', '2026Q3'], ...o });
 const stock = (c, f, mc) => ({ c, n: c, mc, main: f.id, flows: [f] });
 const d = { stocks: [stock('가', flow({}), 2), stock('나', flow({ id: 'c-all', excluded: ['미용기기'], cosmetic: flow({ usd: Array(15).fill(7), parts: ['기초'] }) }), 3),
@@ -62,6 +62,9 @@ const d = { stocks: [stock('가', flow({}), 2), stock('나', flow({ id: 'c-all',
 const f = C.firms(d);
 console.log(JSON.stringify({
   order: C.latest(prelim([{ ym: '2026-09', usd: 50 }, { ym: '2026-10', usd: 100 }])).mom,
+  stale: C.latest(prelim([{ ym: '2026-10', usd: 100, url: 'older' }])).mom,
+  absent: C.column({ names: ['a', 'b'], values: { a: [null], b: [5] } }, 0),
+  dropped: C.column({ required: ['a', 'b'], names: ['b'], values: { b: [5] } }, 0),
   noPrev: C.latest(prelim([{ ym: '2026-09', usd: 50 }])).mom,
   place: C.places(prelim([])).top[0].n,
   prev: [C.prevYm('2026-01'), C.prevYm('2026-11')],
@@ -77,7 +80,8 @@ class CoverLogicTest(unittest.TestCase):
         out = subprocess.run(['node', '-e', LOGIC, str(ROOT / 'public' / 'js' / 'cover.js')], capture_output=True, text=True, check=True)
         r = json.loads(out.stdout)
         self.assertAlmostEqual(r['order'], 0.2)                      # 목록 순서와 무관하게 바로 앞 달
-        self.assertIsNone(r['noPrev'])                               # 바로 앞 달이 없으면 전월비 없음
+        for key in ('stale', 'absent', 'dropped', 'noPrev'):
+            self.assertIsNone(r[key], key)                               # 바로 앞 달이 없으면 전월비 없음
         self.assertEqual(r['place'], '미국')
         self.assertEqual(r['prev'], ['2025-12', '2026-10'])
         self.assertIsNone(r['gap'])

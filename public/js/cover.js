@@ -3,30 +3,31 @@
 // Morph 는 필터, 정렬에만 쓰기로 했는데 이 탭에는 보이는 필터와 정렬이 없어 넣지 않았다.
 window.Cover = (() => {
   const COSMETIC = new Set(['skin', 'color', 'mask', 'hair', 'cleanse']);    // 산업부 '화장품' 범위
-  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const pct = (v, n = 1) => (v == null ? null : `${v > 0 ? '+' : ''}${(v * 100).toFixed(n)}%`);
-  const eok = v => (v == null ? '–' : `${(v / 1e8).toFixed(1)}억$`);
   const prevYm = ym => { const [y, m] = ym.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
   const month = ym => `${+ym.slice(5)}월`;
-  const full = ym => `${ym.slice(0, 4)}년 ${month(ym)}`;
   // 하나라도 비면 합계를 내지 않는다
   const total = v => (v.length && v.every(x => x != null) ? v.reduce((a, b) => a + b, 0) : null);
   const panel = (d, word) => d.decomp?.panels?.find(p => p.title.startsWith('화장품') && p.title.includes(word));
-  const column = (p, i) => total(p.names.filter(k => p.values[k].some(v => v != null)).map(k => p.values[k][i]));
+  const column = (p, i) => {
+    const required = p.required ?? p.names;
+    if (i < 0 || required.some(k => !p.names.includes(k) || p.values[k]?.[i] == null)) return null;
+    return total(p.names.map(k => p.values[k]?.[i]).filter(v => v != null));
+  };
 
   // 핵심 숫자: 잠정치가 확정치보다 새 달이면 잠정치, 아니면 확정치. 전월비는 바로 앞 달이 있을 때만
   function latest(d) {
     const done = d.decomp?.last;
     const g = d.prelim?.groups?.find(x => x.id === '화장품');
     if (g && g.usd != null && (!done || d.prelim.ym > done)) {
-      const before = g.prev?.find(p => p.ym === prevYm(d.prelim.ym))?.usd ?? null;
+      const before = g.prev?.find(p => p.ym === prevYm(d.prelim.ym)
+        && p.released && p.released === d.prelim.released && p.url && p.url === d.prelim.url)?.usd ?? null;
       return { ym: d.prelim.ym, kind: '잠정치', usd: g.usd, yoy: g.yoy, before, mom: before ? g.usd / before - 1 : null,
         source: `산업부 수출입 동향, ${d.prelim.released || '발표일 자료 없음'} 발표`, final: done || null };
     }
     const p = panel(d, '품목');
-    if (!p) return null;
-    const i = d.decomp.months.indexOf(done), usd = column(p, i), before = i > 0 ? column(p, i - 1) : null;
-    return { ym: done, kind: '확정치', usd, yoy: usd == null ? null : p.yoy[i], before, mom: usd != null && before ? usd / before - 1 : null,
+    if (!p || !done) return null;
+    const i = d.decomp.months.indexOf(done), usd = column(p, i), before = i > 0 && d.decomp.months[i - 1] === prevYm(done) ? column(p, i - 1) : null;
+    return { ym: done, kind: '확정치', usd, yoy: usd == null || (i >= 12 && column(p, i - 12) == null) ? null : p.yoy[i], before, mom: usd != null && before ? usd / before - 1 : null,
       source: `관세청 통관 확정치, ${d.decomp.collected ? `${d.decomp.collected.slice(0, 10)} 수집` : '수집일 자료 없음'} (발표일은 자료에 없음)`, final: done };
   }
 
@@ -41,7 +42,7 @@ window.Cover = (() => {
     }
     const p = panel(d, '나라'), i = d.decomp.months.indexOf(x.ym);
     if (!p || column(p, i) == null) return null;
-    const top = p.names.filter(k => k !== '그 밖').map(k => ({ n: k, usd: p.values[k][i], yoy: i >= 12 && p.values[k][i - 12] ? p.values[k][i] / p.values[k][i - 12] - 1 : null }))
+    const top = p.names.filter(k => k !== '그 밖' && p.values[k]?.[i] != null).map(k => ({ n: k, usd: p.values[k][i], yoy: i >= 12 && p.values[k][i - 12] ? p.values[k][i] / p.values[k][i - 12] - 1 : null }))
       .sort((a, b) => b.usd - a.usd).slice(0, 3);
     return { top, period: `${month(x.ym)} 1일~말일` };
   }
@@ -67,15 +68,16 @@ window.Cover = (() => {
       if (!v) { mixed.push({ c: s.c, n: s.n, label: f.label }); continue; }
       const i = last(v.usd), regions = v.regions || f.regions || [];
       const first = regions[0]?.split(':').pop() ?? (f.label.split('— ')[1] || '');
+      const basis = ({ factory: '공장', hq: '본사', channel: '신고 경로' })[f.basis] || '관련 지역';
       const label = f.cosmetic ? `회사 흐름 화장품 합: ${(v.parts || []).join(' + ')}` : f.label;     // 뺀 품목이 이름에 남지 않게
-      rows.push({ c: s.c, n: s.n, mc: s.mc, label, note, regions, usd: v.usd, i, value: i < 0 ? null : v.usd[i], yoy: i < 0 ? null : yoy3(v.usd, i),
+      rows.push({ c: s.c, n: s.n, mc: s.mc, label, basis, note, regions, usd: v.usd, i, value: i < 0 ? null : v.usd[i], yoy: i < 0 ? null : yoy3(v.usd, i),
         cover: v.cover ?? null, coverQ: v.cover_q || null, short: regions.length > 1 ? `${first} 외 ${regions.length - 1}곳` : first });
     }
     for (const r of rows) r.shared = rows.filter(o => o !== r && o.regions.some(x => r.regions.includes(x))).map(o => o.n);
     rows.sort((a, b) => (b.mc || 0) - (a.mc || 0));
     return { rows, mixed };
   }
-  return { latest, places, firms, prevYm, total, yoy3 };
+  return { latest, places, column, firms, prevYm, total, yoy3 };
 })();
 
 (() => {
@@ -104,27 +106,31 @@ window.Cover = (() => {
     try { f(); } catch (e) { console.error(e); el.innerHTML = `<p class="cs-err" role="alert">${what}을 그리지 못했습니다. 새로고침해 주세요.</p>`; }
   };
 
+  const target = x => x?.kind === '잠정치' ? 'prelim' : 'decomp';
   function head(d) {
     const x = C.latest(d);
+    const go = cover.querySelector('.cover-go');
+    go.dataset.go = target(x);
+    go.href = '#' + go.dataset.go;
     if (!x) { $('cover-num').innerHTML = '<p class="cs-err" role="alert">수출 숫자가 자료에 없습니다</p>'; return; }
     const at = C.places(d), [a, ...rest] = at?.top || [];
-    const who = a ? `<p class="cover-ans">가장 많이 산 곳은 <b>${esc(a.n)}</b> ${eok(a.usd)}, 전년비 ${pct(a.yoy, 0)}<span>${rest.map(r => `${esc(r.n)} ${eok(r.usd)} ${pct(r.yoy, 0)}`).join(', ')}</span></p>`
+    const who = a ? `<p class="cover-ans"><span>${esc(at.period)} 집계, 공개된 국가와 지역 중 수출액 최대</span> <b>${esc(a.n)}</b> ${eok(a.usd)}, 전년비 ${pct(a.yoy, 0)}<span>${rest.map(r => `${esc(r.n)} ${eok(r.usd)} ${pct(r.yoy, 0)}`).join(', ')}</span></p>`
       : '<p class="cover-ans">나라별 값이 자료에 없습니다</p>';
-    const mom = x.mom == null ? '전월 자료 없음' : `전월비 ${pct(x.mom)}`;
+    const mom = x.mom == null ? '전월 비교 불가' : `전월비 ${pct(x.mom)}`;
     $('cover-num').innerHTML = `${who}<p>${x.ym.slice(0, 4)}년 ${month(x.ym)} 화장품 전체 수출, ${x.kind}</p><strong>${eok(x.usd)}</strong><span class="d">전년비 ${pct(x.yoy)}, ${mom}</span>
-      <small>${esc(x.source)}. ${x.before != null ? `전월비는 ${month(C.prevYm(x.ym))} ${eok(x.before)} 대비. ` : ''}${at ? `나라별은 ${esc(at.period)} 집계. ` : ''}${x.kind === '잠정치' && x.final ? `확정치는 ${month(x.final)}까지.` : ''}</small>`;
+      <small>${esc(x.source)}. ${x.before != null ? `전월비는 ${x.kind === '잠정치' ? '이번 발표에 실린 ' : ''}${month(C.prevYm(x.ym))} ${eok(x.before)} 대비. ` : ''}${x.kind === '잠정치' && x.final ? `확정치는 ${month(x.final)}까지.` : ''}</small>`;
   }
 
   function next(d) {
     const x = C.latest(d), at = C.places(d), p = d.decomp?.panels?.find(v => v.title.startsWith('화장품') && v.title.includes('품목'));
     const i = p ? d.decomp.months.indexOf(d.decomp.last) : -1;
-    const big = p ? p.names.map(k => [k, p.values[k][i]]).filter(v => v[1] != null).sort((a, b) => b[1] - a[1])[0] : null;
+    const big = p && C.column(p, i) != null ? p.names.map(k => [k, p.values[k]?.[i]]).filter(v => v[1] != null).sort((a, b) => b[1] - a[1])[0] : null;
     const n = C.firms(d).rows.length;
     const li = (id, name, text) => `<li><a href="#${id}" data-go="${id}"><span>${name}</span><b>${text}</b></a></li>`;
     $('cover-next').innerHTML = `<h2>이어서 볼 자료</h2><ul>${[
-      x && li('prelim', '전체', `${month(x.ym)} ${eok(x.usd)}`),
+      x && li(target(x), '전체', `${month(x.ym)} ${eok(x.usd)}`),
       big && li('decomp', '품목', `${esc(big[0])} ${eok(big[1])} (${month(d.decomp.last)} 확정)`),
-      at?.top[0] && li('heat', '국가', `${esc(at.top[0].n)} 1위`),
+      at?.top[0] && li(target(x), '국가와 지역', `${esc(at.top[0].n)} ${eok(at.top[0].usd)}`),
       n && li('firms', '회사 지역', `지표 ${n}곳`),
     ].filter(Boolean).join('')}</ul>`;
   }
@@ -138,19 +144,19 @@ window.Cover = (() => {
       return `<svg aria-hidden="true" class="cs-spark" width="96" height="26" viewBox="0 0 96 26"><path fill="none" stroke="currentColor" stroke-width="1.5" d="${path}"/></svg>`;
     };
     const flags = r => [r.note && `<small class="muted">${esc(r.note)}</small>`,
-      r.cover > 1 ? '<small class="cs-warn">100% 초과, 다른 회사 물량 포함</small>' : '',
+      r.cover > 1 ? '<small class="cs-warn">100% 초과, 해석 주의</small>' : '',
       r.shared.length ? `<small class="muted cs-long">지역 겹침: ${esc(r.shared.slice(0, 3).join(', '))}${r.shared.length > 3 ? ` 외 ${r.shared.length - 3}곳` : ''}</small><small class="muted cs-short">지역 겹침 ${r.shared.length}곳</small>` : ''].filter(Boolean).join('');
-    const tr = r => `<tr><th scope="row"><button class="linkish cs-pick" data-s="${esc(r.c)}">${esc(r.n)}</button><small class="muted cs-short">${esc(r.short)}</small>${flags(r)}</th>
-      <td class="cs-long">${esc(r.label)}</td>
+    const tr = r => `<tr><th scope="row"><button class="linkish cs-pick" data-s="${esc(r.c)}">${esc(r.n)}</button><small class="muted cs-short">${esc(r.basis)} 기준 ${esc(r.short)}</small>${flags(r)}</th>
+      <td class="cs-long">${esc(r.basis)} 기준<br>${esc(r.label)}</td>
       <td class="num">${r.value == null ? '–' : `<b>${(r.value / 1e6).toFixed(1)}</b><small class="muted">${d.months[r.i].slice(2).replace('-', '.')}</small>`}</td>
       <td class="num">${r.yoy == null ? '–' : `<b class="${U.cls(r.yoy)}">${pct(r.yoy, 0)}</b>`}</td>
       <td class="num">${r.cover == null ? '–' : `${Math.round(r.cover * 100)}%${r.coverQ ? `<small class="muted cs-long">${q(r.coverQ[0])}~${q(r.coverQ[1])}</small>` : ''}`}</td>
       <td class="cs-long">${r.i < 0 ? '' : spark(r.usd, r.i)}</td></tr>`;
     $('firms').innerHTML = !rows.length ? '<p class="cs-err">회사 지역 수출 지표가 자료에 없습니다</p>' : `<div class="card cs-chain"><div class="cs-d-head"><h3>회사 지역 수출 지표 <small class="muted">회사의 실제 수출액이 아닙니다</small></h3></div>
-      <p class="muted small cs-scope">회사 본사나 공장이 있는 시군구에서 신고된 화장품 품목 수출(관세청 시군구 × HS 6단위)입니다. 같은 지역의 다른 회사 물량이 섞이고, 해외 공장 생산분과 다른 지역 신고분은 빠집니다.</p>
+      <p class="muted small cs-scope">본사, 공장 또는 신고 경로로 선정한 시군구의 화장품 수출액입니다(관세청 HS 6단위, 시가총액 순). 같은 지역의 다른 회사 물량이 섞이고, 해외 공장 생산분과 다른 지역 신고분은 빠집니다.</p>
       <div class="tbl-wrap"><table class="tbl cs-firms" data-nosort><thead><tr><th scope="col">회사</th><th scope="col" class="cs-long">지역 흐름</th><th scope="col" class="num">지역 수출<small class="muted">백만$</small></th><th scope="col" class="num">3개월<small class="muted">전년비</small></th><th scope="col" class="num">지역 수출<small class="muted">÷ 매출</small></th><th scope="col" class="cs-long">24개월</th></tr></thead>
       <tbody>${rows.map(tr).join('')}</tbody></table></div>
-      <p class="muted small">지역 수출 ÷ 매출은 두 값이 모두 있는 최근 4개 분기의 합끼리 나눈 것입니다. 지역이 겹치는 회사끼리는 같은 물량이 두 번 세어지므로 더하면 안 됩니다. 100%를 넘으면 회사 매출보다 지역 수출이 커서 다른 회사 물량이 들어 있다는 뜻입니다.</p>
+      <p class="muted small">지역 수출 ÷ 매출은 두 값이 모두 있는 최근 4개 분기의 합끼리 나눈 것입니다. 지역이 겹치면 같은 물량이 중복될 수 있어 합산하지 마세요. 100%를 넘으면 지역 수출이 회사 매출보다 크다는 뜻이며 회사의 수출 비중으로 해석할 수 없습니다.</p>
       ${mixed.length ? `<p class="muted small">화장품만 따로 더할 수 없어 뺀 혼합 지표: ${mixed.map(m => `${esc(m.n)} (${esc(m.label)})`).join(', ')}</p>` : ''}</div>`;
   }
 
@@ -168,8 +174,11 @@ window.Cover = (() => {
     const a = e.target.closest('[data-go]');
     if (!a) return;
     e.preventDefault();
-    const s = $(a.dataset.go), h = s?.querySelector('h3') || s;
+    const s = [a.dataset.go, 'decomp', 'prelim', 'heat', 'firms', 'filters']
+      .map($).find(el => el && !el.hidden && el.childElementCount);
     if (!s) return;
+    const h = s.querySelector('h3') || s;
+    if (location.hash !== '#' + s.id) history.pushState(null, '', '#' + s.id);
     s.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
     h.tabIndex = -1;
     h.focus({ preventScroll: true });

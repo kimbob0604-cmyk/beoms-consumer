@@ -17,6 +17,8 @@ def trade():
     for k, ym in enumerate(months):
         conn.execute('INSERT INTO item VALUES (?,?,?,?,?)', (ym, '3304991000', '기초', 1e8 * (1 + k / 35), 0))      # 1억 → 2억$
         conn.execute('INSERT INTO item VALUES (?,?,?,?,?)', (ym, '3304100000', '립', 2e7, 0))                     # 색조 0.2억$ 고정
+        for hs in ('3307900000', '3305100000', '3401300000'):
+            conn.execute('INSERT INTO item VALUES (?,?,?,?,?)', (ym, hs, '관측한 영', 0, 0))
         conn.execute('INSERT INTO item_country VALUES (?,?,?,?,?)', (ym, '330499', 'US', 4e7 * (1 + k / 17), 0))
         conn.execute('INSERT INTO item_country VALUES (?,?,?,?,?)', (ym, '330499', 'CN', 3e7, 0))
     conn.execute("INSERT INTO motie VALUES ('2026-11', '화장품', 2.3e8, 0.4, '2026-12-01', '')")
@@ -49,6 +51,36 @@ class DecompTest(unittest.TestCase):
         d = E.data(conn)
         self.assertIsNone(E.site(d)['panels'][0]['yoy'][-1])
         self.assertEqual(E.lines(d, d['panels'][0]), ['26.10 일부 품목 값이 없어 합계를 내지 않음'])
+
+    def test_required_category_missing_for_all_months(self):
+        conn = trade()
+        conn.execute("DELETE FROM item WHERE hs = '3304100000'")
+        d = E.data(conn)
+        p = d['panels'][0]
+        self.assertIsNone(E.summary(d, p)['total'])
+        self.assertIsNone(E.summary(d, p)['yoy'])
+        for panel in E.site(d)['panels'][:2]:
+            self.assertEqual(panel['required'], panel['names'])
+            self.assertEqual(panel['yoy'], [None] * 24)
+            self.assertIn('합계를 내지 않음', panel['lines'][0])
+        del p['series']['색조']
+        self.assertIsNone(E.summary(d, p)['total'])
+
+    def test_comparison_month_missing(self):
+        p = self.d['panels'][0]
+        p['series']['색조'][-13] = None
+        m = E.summary(self.d, p)
+        self.assertEqual(m['total'], 2.2e8)
+        self.assertIsNone(m['yoy'])
+        self.assertIsNone(m['gain'])
+        self.assertIsNone(m['yoy3'])
+        self.assertIn('YoY –', E.lines(self.d, p)[0])
+
+    def test_optional_empty_category_and_zero(self):
+        p = {'series': {'가': [0, 1, 2], '나': [None, None, None]}}
+        self.assertEqual(E.panel_totals(p, range(3)), [0, 1, 2])
+        p['required'] = ['가', '나']
+        self.assertEqual(E.panel_totals(p, range(3)), [None] * 3)
 
     def test_site_shape(self):
         s = E.site(self.d)

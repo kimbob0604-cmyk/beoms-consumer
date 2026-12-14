@@ -73,11 +73,24 @@ def region_usd(conn, hs6: list, months: list, total: list) -> dict:
     return out
 
 
-def total_at(series: dict, i: int):
-    """i번째 달의 합. 자료가 있는 품목 중 하나라도 그 달이 비면 합계를 내지 않는다(빈 값을 0 으로 더하지 않음).
-    기간 내내 자료가 없는 품목은 합에서 뺀다."""
-    live = [v for v in series.values() if any(x is not None for x in v)]
-    return None if not live or any(v[i] is None for v in live) else sum(v[i] for v in live)
+def total_at(series: dict, i: int, required=None):
+    """필수 묶음이 한 달이라도 비면 해당 월 합계를 보류한다. 관측된 0은 유효하다."""
+    names = list(series) if required is None else required
+    if not names or any(k not in series or series[k][i] is None for k in names):
+        return None
+    return sum(series[k][i] for k in names)
+
+
+def required_names(p: dict) -> list:
+    """화장품은 고정 범위, 그 외 관심 묶음은 관측 기간에 등장한 항목만 포함한다."""
+    if 'required' in p:
+        return p['required']
+    return [k for k, v in p['series'].items() if any(x is not None for x in v)]
+
+
+def panel_totals(p: dict, span: list) -> list:
+    names = required_names(p)
+    return [total_at(p['series'], i, names) for i in range(len(span))]
 
 
 def fold(series: dict, keep: int) -> dict:
@@ -86,8 +99,8 @@ def fold(series: dict, keep: int) -> dict:
         return series
     rank = sorted(series, key=lambda k: -sum(x or 0 for x in series[k][-12:]))
     out = {k: series[k] for k in rank[:keep]}
-    rest = [series[k] for k in rank[keep:]]
-    out['그 밖'] = [None if all(r[i] is None for r in rest) else sum(r[i] or 0 for r in rest) for i in range(len(rest[0]))]
+    rest = [k for k in rank[keep:] if any(x is not None for x in series[k])]
+    out['그 밖'] = [total_at(series, i, rest) for i in range(len(series[rank[0]]))]
     return out
 
 
@@ -108,14 +121,15 @@ def data(conn, n: int = 24) -> dict:
         return {lb: group_usd(conn, G[lb], span) for lb in labels if lb in G}
 
     cos = by_group(COSMETIC)
-    cos_total = [total_at(cos, i) for i in range(len(span))]
+    cos_total = [total_at(cos, i, COSMETIC) for i in range(len(span))]
     hs6 = sorted({h for lb in COSMETIC for h in G[lb]['hs6']})
     food = fold(by_group([g['label'] for g in G.values() if g['sector'] == '식음료']), 6)
     med = by_group(BEAUTY_MED)
     pre = {k: motie(conn, k) for k in ('화장품', '농수산식품', '바이오헬스')}
     return {'months': months, 'span': span, 'last': last, 'panels': [
-        {'title': '화장품 — 품목별', 'sector': '화장품', 'unit': '억$', 'series': cos, 'pre': pre['화장품'], 'note': '기초·색조·마스크팩·헤어·클렌징 (산업부 \'화장품\'과 같은 범위)'},
-        {'title': '화장품 — 나라별', 'sector': '화장품', 'unit': '억$', 'series': region_usd(conn, hs6, span, cos_total), 'pre': pre['화장품'],
+        {'title': '화장품 — 품목별', 'sector': '화장품', 'unit': '억$', 'series': cos, 'required': COSMETIC, 'pre': pre['화장품'], 'note': '기초, 색조, 마스크팩, 헤어, 클렌징 (산업부 \'화장품\'과 같은 범위)'},
+        {'title': '화장품 — 나라별', 'sector': '화장품', 'unit': '억$', 'required': [k for k, _ in REGIONS] + ['그 밖'],
+         'series': region_usd(conn, hs6, span, cos_total), 'pre': pre['화장품'],
          'note': '유럽 = 영·독·프·네·폴·스·이 · 아세안 = 베·태·싱·말·인니·필 · 그 밖 = 전체 − 28개국'},
         {'title': '식음료 — 관심 품목별', 'sector': '식음료', 'unit': '억$', 'series': food, 'pre': None, 'pre_note': pre['농수산식품'],
          'note': '산업부 \'농수산식품\'의 일부(커피·축산·수산 대부분 빠짐) — 잠정치는 범위가 달라 막대로 붙이지 않음'},
@@ -135,32 +149,37 @@ def _ml(ym: str) -> str:
 def summary(d: dict, p: dict) -> dict:
     s = p['series']
     last = len(d['span']) - 1                                   # 마지막 확정 달, 그 12달 앞 = 작년 같은 달, 12 = 24개월 전
-    tot = lambda i: sum((v[i] or 0) for v in s.values())
-    t, tp, t0 = tot(last), tot(last - 12), tot(12)
+    totals = panel_totals(p, d['span'])
+    t, tp, t0 = totals[last], totals[last - 12], totals[12]
     rows = []
     for k, v in s.items():
-        now, py = v[last] or 0, v[last - 12] or 0
-        rows.append({'name': k, 'usd': now, 'yoy': now / py - 1 if py else None, 'sh': now / t if t else 0, 'sh0': py / tp if tp else 0})
+        now, py = v[last], v[last - 12]
+        if now is None or t is None:
+            continue
+        rows.append({'name': k, 'usd': now, 'yoy': now / py - 1 if py else None, 'sh': now / t if t else 0, 'sh0': py / tp if tp and py is not None else None})
     core = [r for r in rows if r['name'] != '그 밖' and r['sh'] >= 0.03 and r['yoy'] is not None]
-    yoys = [tot(i) / tot(i - 12) - 1 if tot(i - 12) else None for i in range(last - 5, last + 1)]
+    shares = [r for r in core if r['sh0'] is not None]
+    yoys = _yoy(totals, len(d['months']))[-6:]
     pre = p.get('pre') if p.get('pre') and p['pre'][0] > d['last'] else None
     note = p.get('pre_note') if p.get('pre_note') and p['pre_note'][0] > d['last'] else None
-    return {'last': d['last'], 'first': d['months'][0], 'total': t, 'yoy': t / tp - 1 if tp else None, 'total0': t0,
+    return {'last': d['last'], 'first': d['months'][0], 'total': t, 'yoy': t / tp - 1 if tp and t is not None else None, 'total0': t0,
             'big': max(rows, key=lambda r: r['usd']) if rows else None,
             'big_core': max(core, key=lambda r: r['usd']) if core else None,
             'fast': max(core, key=lambda r: r['yoy']) if core else None, 'slow': min(core, key=lambda r: r['yoy']) if core else None,
-            'gain': max(core, key=lambda r: r['sh'] - r['sh0']) if core else None, 'loss': min(core, key=lambda r: r['sh'] - r['sh0']) if core else None,
-            'yoy3': sum(yoys[3:]) / 3 if all(x is not None for x in yoys[3:]) else None,
-            'yoy3p': sum(yoys[:3]) / 3 if all(x is not None for x in yoys[:3]) else None, 'pre': pre, 'pre_note': note}
+            'gain': max(shares, key=lambda r: r['sh'] - r['sh0']) if shares else None, 'loss': min(shares, key=lambda r: r['sh'] - r['sh0']) if shares else None,
+            'yoy3': sum(yoys[3:]) / 3 if len(yoys) == 6 and all(x is not None for x in yoys[3:]) else None,
+            'yoy3p': sum(yoys[:3]) / 3 if len(yoys) == 6 and all(x is not None for x in yoys[:3]) else None, 'pre': pre, 'pre_note': note}
 
 
 def lines(d: dict, p: dict) -> list:
     """설명 줄(일반 글자). 텔레그램 사진 설명과 사이트 칸 아래에 같이 쓴다"""
     m = summary(d, p)
     pct = lambda r: '–' if r is None else f'{r * 100:+.0f}%'
-    if total_at(p['series'], -1) is None:
+    if m['total'] is None:
         return [f"{_ml(d['last'])} 일부 품목 값이 없어 합계를 내지 않음"]
-    out = [f"{_ml(m['last'])} {m['total'] / 1e8:,.1f}억$ (YoY {pct(m['yoy'])}) · 2년 전({_ml(m['first'])}) {m['total0'] / 1e8:,.1f}억$"]
+    out = [f"{_ml(m['last'])} {m['total'] / 1e8:,.1f}억$ (YoY {pct(m['yoy'])})"]
+    if m['total0'] is not None:
+        out[0] += f" / 첫 달({_ml(m['first'])}) {m['total0'] / 1e8:,.1f}억$"
     if m['pre']:
         out.append(f"{int(m['pre'][0][5:])}월 잠정(산업부) {m['pre'][1] / 1e8:,.1f}억$ ({pct(m['pre'][2])}) — 품목·나라 나뉜 값은 15일경 확정치")
     elif m['pre_note']:
@@ -236,13 +255,13 @@ def chart(d: dict, path: Path = PNG, only: int = None) -> Path:
         ay = fig.add_subplot(gs[3 * k + 1], sharex=ax)
         names = list(p['series'])
         colors = [OTHER if nm == '그 밖' else CAT[i % len(CAT)] for i, nm in enumerate(names)]
-        vals = {nm: [(v or 0) / 1e8 for v in p['series'][nm][12:]] for nm in names}
+        total_full = panel_totals(p, d['span'])
+        vals = {nm: [(v or 0) / 1e8 if total_full[i] is not None else 0
+                     for i, v in enumerate(p['series'][nm][12:], 12)] for nm in names}
         bottom = [0.0] * n
         for nm, c in zip(names, colors):
             ax.bar(x, vals[nm], bottom=bottom, width=0.76, color=c, edgecolor=SURFACE, linewidth=1.2, label=nm, zorder=2)
             bottom = [b + v for b, v in zip(bottom, vals[nm])]
-        total_full = [None if all(p['series'][nm][i] is None for nm in names) else sum(p['series'][nm][i] or 0 for nm in names)
-                      for i in range(len(d['span']))]
         hi = max(bottom) or 1                                       # 빈 칸(자료 없음)도 그림은 그린다
         pre = p.get('pre')
         xs_lab = [f"{m[2:4]}.{m[5:]}" for m in months]
@@ -254,7 +273,7 @@ def chart(d: dict, path: Path = PNG, only: int = None) -> Path:
             hi = max(hi, pre[1] / 1e8)
         # 선택 표시: 마지막 확정 달 합계, 작년 같은 달 합계
         for i in (n - 1, n - 13):
-            if 0 <= i < n:
+            if 0 <= i < n and total_full[i + 12] is not None:
                 ax.text(i, bottom[i] + hi * 0.02, f'{bottom[i]:,.1f}', ha='center', va='bottom', fontsize=8.5, color=INK, fontweight='bold')
         # 마지막 확정 달 막대 옆 이름·비중 (색만으로 구분하지 않게)
         lastv = {nm: vals[nm][-1] for nm in names}
@@ -294,7 +313,7 @@ def chart(d: dict, path: Path = PNG, only: int = None) -> Path:
         ay.axhline(0, color='#c3c2b7', lw=0.8)
         xs = [i for i, v in enumerate(yy) if v is not None]
         if xs:
-            ay.plot(xs, [yy[i] for i in xs], color=INK2, lw=2, zorder=3)
+            ay.plot(range(len(yy)), yy, color=INK2, lw=2, zorder=3)
             ay.scatter([xs[-1]], [yy[xs[-1]]], s=22, color=INK2, zorder=4)
             ay.text(xs[-1] + 0.25, yy[xs[-1]], f'{yy[xs[-1]]:+.0f}%', fontsize=8.5, color=INK, va='center', fontweight='bold')
         ay.set_facecolor(SURFACE)
@@ -329,10 +348,10 @@ def site(d: dict) -> dict:
     panels = []
     for p in d['panels']:
         s = p['series']
-        tot_full = [total_at(s, i) for i in range(len(d['span']))]
+        tot_full = panel_totals(p, d['span'])
         pre = p['pre'] if p.get('pre') and p['pre'][0] > d['last'] else None
         panels.append({'title': p['title'], 'sector': p['sector'], 'note': p['note'],
-                       'names': list(s), 'values': {k: [None if x is None else round(x) for x in v[12:]] for k, v in s.items()},
+                       'required': required_names(p), 'names': list(s), 'values': {k: [None if x is None else round(x) for x in v[12:]] for k, v in s.items()},
                        'yoy': [None if x is None else round(x, 4) for x in _yoy(tot_full, n)],
                        'pre': {'ym': pre[0], 'usd': pre[1], 'yoy': pre[2]} if pre else None, 'lines': lines(d, p)})
     return {'months': d['months'], 'last': d['last'], 'panels': panels}

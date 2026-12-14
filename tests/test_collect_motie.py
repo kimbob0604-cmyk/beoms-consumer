@@ -120,6 +120,27 @@ class FlowTest(unittest.TestCase):
         self.conn.execute("UPDATE meta SET v = '2026-10' WHERE k = 'complete_ym'")
         self.assertIsNone(M.build(self.conn))                          # 확정치가 들어오면 칸을 숨긴다
 
+    def test_previous_values_use_current_release(self):
+        M.store(self.conn, {'화장품': [('2026-10', 1417e6, .545), ('2026-11', 1446e6, .528)]},
+                {}, '2026-12-01', 'https://x/nov')
+        b = M.build(self.conn)
+        g = b['groups'][0]
+        self.assertEqual(g['prev'], [{'ym': '2026-10', 'usd': 1417e6, 'yoy': .545,
+                                      'released': b['released'], 'url': b['url']}])
+        self.assertAlmostEqual(g['usd'] / g['prev'][0]['usd'] - 1, 29 / 1417)
+
+    def test_previous_values_require_matching_release_date_and_url(self):
+        self.conn.execute("UPDATE motie SET url = 'https://x/old' WHERE ym = '2026-09'")
+        self.conn.execute("UPDATE motie SET released = '2026-10-01' WHERE ym = '2026-08'")
+        self.assertEqual(M.build(self.conn)['groups'][0]['prev'], [])
+        self.conn.execute("UPDATE motie SET url = ''")
+        self.assertEqual(M.build(self.conn)['groups'][0]['prev'], [])
+
+    def test_previous_values_do_not_fill_gaps_with_last_year(self):
+        M.store(self.conn, {'화장품': [('2026-01', 5, .1), ('2026-11', 7, .1), ('2027-01', 8, .1)]},
+                {}, '2027-02-01', 'https://x/jan')
+        self.assertEqual([x['ym'] for x in M.build(self.conn)['groups'][0]['prev']], ['2026-11'])
+
     def test_collect_skips_network_when_month_present(self):
         with mock.patch.object(M, 'find_release', side_effect=AssertionError('부르면 안 됨')):
             self.assertEqual(M.collect(self.conn, today=date(2026, 11, 2), log=lambda *_: None), 0)

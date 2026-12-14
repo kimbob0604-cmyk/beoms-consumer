@@ -411,16 +411,17 @@
     const gs = p.groups.filter(g => inSector(g));
     if (!gs.length) { $('prelim').innerHTML = ''; return; }
     const secs = [...new Set(gs.map(g => g.sector))];
-    const prevs = (gs[0].prev || []).slice().reverse();                 // 앞 두 달 (오래된 달부터)
+    const sameRelease = v => p.released && p.url && v.released === p.released && v.url === p.url && v.ym < p.ym;
+    const prevs = [...new Set(gs.flatMap(g => (g.prev || []).filter(sameRelease).map(v => v.ym)))].sort().slice(-2);
     const rows = secs.map(sec => gs.filter(g => g.sector === sec).map((g, i) => `<tr><td>${i === 0 ? `<b>${U.esc(sec || '소비재 밖')}</b>` : ''}</td><th scope="row">${U.esc(g.label)}${g.hs?.length ? ` <small class="muted">HS ${g.hs.join('·')}</small>` : ''}</th>
       <td class="num" data-v="${g.usd ?? ''}"><b>${usd(g.usd)}</b></td><td class="num" data-v="${g.yoy ?? ''}">${pctB(g.yoy)}</td>
-      ${prevs.map(pv => { const x = (g.prev || []).find(y => y.ym === pv.ym); return `<td class="num muted">${x ? `${usd(x.usd)}<br><small>${pctB(x.yoy, 0)}</small>` : '–'}</td>`; }).join('')}
+      ${prevs.map(ym => { const x = (g.prev || []).find(y => y.ym === ym && sameRelease(y)); return `<td class="num muted">${x ? `${usd(x.usd)}<br><small>${pctB(x.yoy, 0)}</small>` : '–'}</td>`; }).join('')}
       <td class="small">${(g.countries || []).slice(0, 5).map(c => `${U.esc(c.n || c.cc)} ${usd(c.usd)} ${pctB(c.yoy, 0)}`).join(' <span class="muted">·</span> ') || '<span class="muted">–</span>'}</td></tr>`).join('')).join('');
     const span = gs.find(g => g.span)?.span;
     const nextFinal = p.final_ym ? (() => { const [y, m] = p.ym.split('-').map(Number); const n = m === 12 ? [y + 1, 1] : [y, m + 1]; return `${n[1]}월 15일경`; })() : '';
     $('prelim').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>${ymLabel(p.ym)}월 수출 잠정치 <small class="muted">${U.esc(p.source || '관세청')} · ${U.esc(p.released || '')} 발표${p.url ? ` · <a href="${U.esc(p.url)}" target="_blank" rel="noopener">보도자료 ↗</a>` : ''}${nextFinal ? ` · 확정치(회사 지역별)는 ${nextFinal}` : ''}</small></h3></summary>
-      <div class="tbl-wrap"><table class="tbl cs-watch" data-nosort><thead><tr><th>분야</th><th>품목 <small class="muted">산업부 MTI</small></th><th class="num">${ymLabel(p.ym)}월</th><th class="num">YoY</th>${prevs.map(pv => `<th class="num">${ymLabel(pv.ym)}월</th>`).join('')}<th>나라별 <small class="muted">${U.esc(span || '')} · 금액 큰 순</small></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="muted small">산업부 품목(MTI) 기준이라 아래 HS 묶음·회사 지역 숫자와 범위가 다릅니다(화장품 = 기초·색조·세안·샴푸 등, 농수산식품 = 가공식품·농축수산물, 바이오헬스 = 의약품·의료기기). 나라별은 보도자료 품목 설명의 그 달 25일까지 숫자.</p></details>`;
+      <div class="tbl-wrap"><table class="tbl cs-watch" data-nosort><thead><tr><th>분야</th><th>품목 <small class="muted">산업부 MTI</small></th><th class="num">${ymLabel(p.ym)}월</th><th class="num">YoY</th>${prevs.map(ym => `<th class="num">${ymLabel(ym)}월</th>`).join('')}<th>나라별 <small class="muted">${U.esc(span || '')}, 금액 큰 순</small></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted small">${prevs.length ? '이전 달 비교값은 이번 발표에 함께 실린 수치입니다. ' : ''}산업부 품목(MTI) 기준이라 아래 HS 묶음과 회사 지역 숫자와 범위가 다릅니다(화장품 = 기초, 색조, 세안, 샴푸 등, 농수산식품 = 가공식품, 농축수산물, 바이오헬스 = 의약품과 의료기기). 나라별은 보도자료 품목 설명의 그 달 25일까지 숫자.</p></details>`;
   }
 
   // ---------- 월별 수출 분해 (export_decomp.py — 최근 24개월 확정치 + 산업부 잠정치, 텔레그램 잠정치 알림 사진과 같은 숫자) ----------
@@ -437,18 +438,20 @@
     const W = 720, H = 230, top = 16, padL = 36, cols = n + (pre ? 1 : 0), bw = (W - padL - 4) / cols;
     const col = (k, j) => (k === '그 밖' ? 'var(--dco)' : `var(--dc${j % 7})`);
     // 한 품목이라도 비면 그 달의 합계를 내지 않는다
-    const live = p.names.filter(k => p.values[k].some(v => v != null));
-    const tot = ms.map((_, i) => (!live.length || live.some(k => p.values[k][i] == null) ? null : live.reduce((a, k) => a + p.values[k][i], 0)));
-    const hi = Math.max(...ms.map((_, i) => p.names.reduce((a, k) => a + (p.values[k][i] ?? 0), 0)), pre ? pre.usd : 0) * 1.1 || 1;
+    const required = p.required ?? p.names;
+    const tot = ms.map((_, i) => (!required.length || required.some(k => !p.names.includes(k) || p.values[k]?.[i] == null)
+      ? null : required.reduce((a, k) => a + p.values[k][i], 0)));
+    const hi = Math.max(...tot.filter(v => v != null), pre ? pre.usd : 0) * 1.1 || 1;
     const stp = [0.2, 0.5, 1, 2, 5, 10, 20, 50].find(s => hi / 1e8 / s <= 5) || 100;
     const y = v => top + (H - top) * (1 - v / hi), X = i => padL + i * bw;
     let g = '';
     for (let t = 0; t * stp * 1e8 <= hi; t++) g += `<line class="grid" x1="${padL}" x2="${W}" y1="${y(t * stp * 1e8).toFixed(1)}" y2="${y(t * stp * 1e8).toFixed(1)}"/><text x="${padL - 4}" y="${(y(t * stp * 1e8) + 3).toFixed(1)}" text-anchor="end">${+(t * stp).toFixed(1)}</text>`;
     ms.forEach((m, i) => {
+      if (tot[i] == null) return;
       let cum = 0;
       p.names.forEach((k, j) => {
-        const v = p.values[k][i] || 0;
-        if (v > 0) g += `<rect class="seg" x="${(X(i) + 1).toFixed(1)}" y="${y(cum + v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(cum) - y(cum + v)).toFixed(1)}" fill="${col(k, j)}"><title>${ymLabel(m)} ${U.esc(k)} ${usd(v)} ${tot[i] ? `(${Math.round(v / tot[i] * 100)}%), 합 ${usd(tot[i])}` : ', 빈 품목이 있어 합계 없음'}</title></rect>`;
+        const v = p.values[k]?.[i] ?? 0;
+        if (v > 0) g += `<rect class="seg" x="${(X(i) + 1).toFixed(1)}" y="${y(cum + v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(cum) - y(cum + v)).toFixed(1)}" fill="${col(k, j)}"><title>${ymLabel(m)} ${U.esc(k)} ${usd(v)} (${Math.round(v / tot[i] * 100)}%), 합 ${usd(tot[i])}</title></rect>`;
         cum += v;
       });
     });
@@ -457,7 +460,9 @@
     for (const i of [n - 13, n - 1]) if (i >= 0 && tot[i] != null) g += `<text class="v" x="${(X(i) + bw / 2).toFixed(1)}" y="${(y(tot[i]) - 4).toFixed(1)}" text-anchor="middle">${(tot[i] / 1e8).toFixed(1)}</text>`;
     g += `<line class="base" x1="${padL}" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>`;
     // 아래: 합계 전년비 선 (값 축 하나 — 막대와 따로 그린다)
-    const yy = [...p.yoy, ...(pre ? [pre.yoy] : [])], ok = yy.filter(v => v != null);
+    const yy = p.yoy.map((v, i) => tot[i] == null || (i >= 12 && !tot[i - 12]) ? null : v);
+    if (pre) yy.push(pre.yoy);
+    const ok = yy.filter(v => v != null);
     const lo = Math.min(0, ...ok), up = Math.max(0, ...ok), h2 = 64, b2 = H + 22;
     const Y2 = v => b2 + h2 - (v - lo) / ((up - lo) || 1) * h2;
     const runs = yy.reduce((r, v, i) => { if (v == null) r.push([]); else r[r.length - 1].push(`${(X(i) + bw / 2).toFixed(1)},${Y2(v).toFixed(1)}`); return r; }, [[]]).filter(r => r.length);
@@ -467,10 +472,11 @@
       ${yy[li] != null ? `<text class="v" x="${(X(li) + bw / 2).toFixed(1)}" y="${(Y2(yy[li]) - 6).toFixed(1)}" text-anchor="middle">${U.pct(yy[li], 0)}</text>` : ''}
       <text x="4" y="${(b2 + h2 / 2).toFixed(1)}">YoY</text>`;
     [...ms, ...(pre ? [pre.ym] : [])].forEach((m, i) => { if ((/-(01|04|07|10)$/.test(m) && !(pre && i === n - 1)) || (pre && i === n)) g += `<text x="${(X(i) + bw / 2).toFixed(1)}" y="${b2 + h2 + 16}" text-anchor="middle">${ymLabel(m)}${pre && i === n ? ' 잠정' : ''}</text>`; });
+    const notes = tot[n - 1] == null ? ['필수 항목이 비어 최근 월의 합계를 표시하지 않습니다.'] : p.lines;
     return `<div class="dc-panel"><h4>${U.esc(p.title)}</h4><p class="muted small">${U.esc(p.note)}</p>
       <div class="dc-leg">${p.names.map((k, j) => `<span><i style="background:${col(k, j)}"></i>${U.esc(k)}</span>`).join('')}</div>
       <svg viewBox="0 0 ${W} ${b2 + h2 + 22}" role="img" aria-label="${U.esc(p.title)} 월별 수출">${g}</svg>
-      <ul class="dc-lines">${p.lines.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul></div>`;
+      <ul class="dc-lines">${notes.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul></div>`;
   }
 
   // ---------- 품목 × 국가 ----------
