@@ -207,3 +207,14 @@ footer { columns: 2; column-gap: 56px; } footer p { break-inside: avoid; margin:
 }
 @media (max-width: 560px) { .cs-nc-bins { gap: 2px; } .cs-nc-bin small { white-space: normal; word-break: keep-all; line-height: 1.25; } }
 @media (prefers-reduced-motion: reduce) { html, *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* 암호 화면: 첫인상도 같은 색면 */
+.cs-lock { background: var(--field); color: var(--on-field); }
+.cs-lock form.card { width: min(440px, calc(100vw - 48px)); padding: 0; background: none; border: 0; box-shadow: none; color: inherit; text-align: left; }
+.cs-lock h2 { margin: 0 0 14px; font-size: clamp(40px, 11vw, 60px); line-height: 1.05; letter-spacing: -.04em; white-space: nowrap; }
+.cs-lock p.muted { margin: 0 0 22px; color: inherit; font-size: 15px; }
+.cs-lock input, .cs-lock input:focus { height: 48px; padding: 0 2px; border: 0; border-bottom: 1.5px solid var(--on-field); border-radius: 0; background: none; color: inherit; font-size: 17px; outline: 0; box-shadow: none; }
+.cs-lock input::placeholder { color: inherit; opacity: .75; }
+.cs-lock input:focus { border-bottom-width: 3px; }
+.cs-lock button, .cs-lock button:hover { height: 50px; margin-top: 18px; border: 0; border-radius: 6px; background: var(--on-field); color: #fff; font-size: 16px; font-weight: 600; }
+.cs-lock .down { color: inherit; font-weight: 600; }
