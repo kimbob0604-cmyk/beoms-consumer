@@ -475,6 +475,20 @@ def next_answer(firms, nowcast):
     return {'a': a, 'why': why, 'band': band}
 
 
+def products(firms, path=ROOT / 'beauty_products.json'):
+    """대표 제품 사진 주소. 회사 이름이 표에 없으면 빼고 알린다(다른 회사의 사진이 붙지 않게)."""
+    if not path.exists():
+        return []
+    codes = {f['n']: f['c'] for f in firms}
+    out = []
+    for x in json.loads(path.read_text(encoding='utf-8'))['items']:
+        if x['company'] not in codes:
+            print(f"  제품 사진: 표에 없는 회사 {x['company']}")
+            continue
+        out.append({'c': codes[x['company']], 'brand': x['brand'], 'product': x['product'], 'img': x['img'], 'site': x['site']})
+    return out
+
+
 def build():
     data = json.loads((DATA / 'consumer.json').read_text())
     ratios = json.loads((DATA / 'ratios.json').read_text())
@@ -543,7 +557,7 @@ def build():
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
-            'nodes': nodes, 'lead': note, 'firms': firms})
+            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms)})
 
 
 def main():

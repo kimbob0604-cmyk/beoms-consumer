@@ -1,57 +1,4 @@
-/* 화장품 탭 전용 (body.beauty). 다른 탭에는 걸리지 않는다.
-   색: 웜화이트 바탕, 딥 플럼(선택, 대표 막대), 로즈 베이지(선, 막대, 질감). 빨강과 파랑은 오르내림에만 쓴다.
-   모양: 종이 패키지의 옅은 결 위에 여백으로 나눈다. 선은 꼭 필요한 곳만. 세리프는 대표 제목에만. */
-body.beauty {
-  --bg: #fbf8f6; --card: #fbf8f6; --surface: #fdfbf9; --text: #251b22; --sub: #574852; --muted: #716169; --line: #e8e0da;
-  --hover: #f5efeb; --chip: #f1ebe6; --head-bg: #fbf8f6; --grid: #ece5df; --tip-bg: #fff;
-  --up: #bb2f29; --down: #1d5cbf; --accent: #6a2b57;
-  --plum: #4c2144; --rose: #b8a197; --bar: #99807a; --cream: #d9c2b5; --cream-deep: #b4968a; --gloss: #fff; --swipe: 1;
-  --shade0: #d5c2b8; --shade1: #bea398; --shade2: #9f827c; --shade3: #765264; --shade4: #4c2144;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .47 0 0 0 0 .34 0 0 0 0 .29 0 0 0 .42 -.18'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
-  --serif: "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", serif;
-  font-variant-numeric: tabular-nums;
-  /* 결과 광택은 바탕에만 깐다. 글자나 숫자 위에 덮는 층은 없다 */
-  background-color: var(--bg);
-  background-image: radial-gradient(820px 190px at 24% 0, var(--gloss), transparent 74%), var(--grain);
-}
-:root[data-theme="dark"] body.beauty {
-  --bg: #181216; --card: #181216; --surface: #1e171b; --text: #f2e9ed; --sub: #cdbdc6; --muted: #a8959f; --line: #342b2e;
-  --hover: #221c1e; --chip: #292225; --head-bg: #181216; --grid: #292225; --tip-bg: #251c23;
-  --up: #ff7b72; --down: #7cacff; --accent: #dcb4bd;
-  --plum: #dcb4bd; --rose: #7d6862; --bar: #8b756e; --cream: #c3a99e; --cream-deep: #8f746c; --gloss: rgba(255,255,255,.07); --swipe: .68;
-  --shade0: #594845; --shade1: #75605b; --shade2: #94797a; --shade3: #bc98a0; --shade4: #e4c6c6;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .94 0 0 0 0 .9 0 0 0 .22 -.095'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) body.beauty {
-    --bg: #181216; --card: #181216; --surface: #1e171b; --text: #f2e9ed; --sub: #cdbdc6; --muted: #a8959f; --line: #342b2e;
-    --hover: #221c1e; --chip: #292225; --head-bg: #181216; --grid: #292225; --tip-bg: #251c23;
-    --up: #ff7b72; --down: #7cacff; --accent: #dcb4bd;
-    --plum: #dcb4bd; --rose: #7d6862; --bar: #8b756e; --cream: #c3a99e; --cream-deep: #8f746c; --gloss: rgba(255,255,255,.07); --swipe: .68;
-    --shade0: #594845; --shade1: #75605b; --shade2: #94797a; --shade3: #bc98a0; --shade4: #e4c6c6;
-    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .94 0 0 0 0 .9 0 0 0 .22 -.095'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
-  }
-}
-
-/* ---------- 머리 54px + 탭 45px ---------- */
-body.beauty .top {
-  position: static; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 54px 45px;
-  grid-template-areas: "brand . right" "tabs tabs jump"; gap: 0 16px; align-items: center; padding: 0 32px;
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-.beauty .top .brand { grid-area: brand; font-family: var(--serif); font-weight: 600; font-size: 18px; color: var(--plum); gap: 10px; }
-.beauty .top .brand::before { content: none; }
-.bt-mark { display: inline-flex; gap: 2px; }
-.bt-mark i { width: 5px; height: 18px; border-radius: 3px; background: var(--shade0); }
-.bt-mark i:nth-child(2) { background: var(--shade1); } .bt-mark i:nth-child(3) { background: var(--shade2); }
-.bt-mark i:nth-child(4) { background: var(--shade3); } .bt-mark i:nth-child(5) { background: var(--shade4); }
-.beauty .top .tabs { grid-area: tabs; align-self: stretch; gap: 4px; }
-.beauty .top .tab, .beauty .top .tab.on { display: flex; align-items: center; padding: 0 12px; border-radius: 0; background: none; color: var(--sub); border-bottom: 2px solid transparent; font-weight: 500; }
-.beauty .top .tab.on { color: var(--plum); border-bottom-color: var(--plum); font-weight: 700; }
-.beauty .top .top-right { grid-area: right; margin: 0; width: auto; }
-.beauty .top #asof, .beauty .top .ui-status { font-size: 13px; }
-.bt-jump { grid-area: jump; display: flex; gap: 20px; font-size: 13px; color: var(--sub); }
-
+/* 화장품 탭 본문. 색, 머리, 탭은 theme.css */
 /* ---------- 틀 ---------- */
 .beauty main.bt { max-width: 1280px; margin: 0 auto; padding: 8px 32px 40px; word-break: keep-all; overflow-wrap: anywhere; }
 .bt section { scroll-margin-top: 8px; }
@@ -204,21 +151,8 @@ body.beauty .top {
 @media (max-width: 1080px) {
   .bt-interp span, .bt-stage > span { white-space: normal; }
   .bt-metric strong { font-size: 24px; }
-  .bt-jump { display: none; }
 }
 @media (max-width: 760px) {
-  /* 머리 48px + 탭 44px = 92px */
-  body.beauty .top { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 47px 44px; grid-template-areas: "brand right" "tabs tabs"; gap: 0 8px; padding: 0 16px; }
-  .beauty .top .brand { font-size: 15px; gap: 6px; }
-  .bt-mark i { width: 3px; height: 16px; }
-  .beauty .top .top-right { gap: 6px; justify-content: flex-end; min-width: 0; order: 0; }
-  .beauty .top #asof, .beauty .top .ui-status { display: none; }
-  .beauty .top .top-right input { width: 100%; min-width: 0; height: 44px; font-size: 13px; }
-  .beauty .top .top-right > :first-child { flex: 1 1 0; min-width: 0; }
-  .beauty .top .icon-btn { width: 44px; height: 44px; flex: none; }
-  .beauty .top .tabs { order: 0; width: auto; margin: 0 -16px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
-  .beauty .top .tab { min-height: 44px; min-width: 44px; justify-content: center; flex: none; padding: 0 8px; font-size: 14px; }
-
   .beauty main.bt { padding: 8px 16px 32px; }
   .bt-hero { grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
   .bt-lead { padding: 0; }

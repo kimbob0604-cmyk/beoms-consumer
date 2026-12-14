@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/consumer.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/rank.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -19,7 +20,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand">Beom's Consumer</div>
+  <div class="brand"><span class="bt-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Beom's Consumer</div>
   <nav class="tabs">
     <a class="tab on" href="./" aria-current="page">오늘</a>
     <a class="tab" href="beauty.html">화장품</a>
@@ -36,6 +37,7 @@
 
 <main>
   <div class="page-head"><h1>오늘</h1><p>이번 달 수출에서 바뀐 것, 컨센서스가 움직인 종목, 새 기사.</p></div>
+  <section class="br" id="rank" data-self aria-label="화장품 섹터 순위"></section>
   <section class="filters" id="filters"></section>
   <section id="brief"></section>
   <section id="watch"></section>
@@ -47,6 +49,7 @@
 <footer id="foot"></footer>
 
 <!-- util·plot·dartfmt·fund·stock 은 범스보드 public/js 의 것 (serve.py 가 내준다) — 종목 이름을 누르면 범스보드와 같은 패널 -->
+<script src="js/dots.js"></script>
 <script src="js/lock.js"></script>   <!-- 배포본에서만 잠금 (publish.py) -->
 <script src="js/util.js"></script>
 <script src="js/plot.js"></script>
@@ -54,6 +57,7 @@
 <script src="js/fund.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/rank.js"></script>
 <script src="js/consumer.js"></script>
 </body>
 </html>

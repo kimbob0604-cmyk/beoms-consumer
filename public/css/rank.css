@@ -1,0 +1,78 @@
+/* 섹터 순위와 대표 제품. 색 변수는 theme.css 와 beauty.css 를 따른다. */
+/* ---------- 섹터 순위 (화장품, 오늘) ---------- */
+.br, .ps { margin: 0 0 28px; word-break: keep-all; overflow-wrap: anywhere; }
+.br h2, .ps h2 { margin: 0; font: 600 22px/1.35 var(--serif); letter-spacing: -0.02em; color: var(--plum); }
+.br p, .ps p, .br ol, .ps ul { margin: 0; padding: 0; list-style: none; }
+.br-top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 10px; }
+.br-status { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.br-status i { align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--rose); }
+.br-status b { font-weight: 600; color: var(--sub); }
+.br-status.live i { background: #1f8a4c; animation: br-pulse 2s ease-out infinite; }
+.br-status.warn i { background: var(--up); } .br-status.warn b { color: var(--up); }
+@keyframes br-pulse { 0% { box-shadow: 0 0 0 0 rgba(31,138,76,.45); } 100% { box-shadow: 0 0 0 7px rgba(31,138,76,0); } }
+.br-hint { font-size: 13px; color: var(--muted); }
+.br-note { margin-top: 8px !important; font-size: 13px; line-height: 1.6; color: var(--muted); }
+.br-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 16px; }
+.br-col { min-width: 0; border-top: 3px solid var(--shade); padding-top: 8px; display: flex; flex-direction: column; }
+.br .s0, .br-col.s0 { --shade: var(--shade0); } .br-col.s1 { --shade: var(--shade1); } .br-col.s2 { --shade: var(--shade2); } .br-col.s3 { --shade: var(--shade3); } .br-col.s4 { --shade: var(--shade4); }
+.br-head { display: flex; align-items: baseline; gap: 8px; }
+.br-rank { font-size: 13px; font-weight: 700; color: var(--muted); }
+.br-name { border: 0; background: none; padding: 0; font: inherit; font-size: 15px; font-weight: 700; color: var(--text); cursor: pointer; }
+.br-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.br-chg { font-size: 28px; line-height: 34px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.br .up, .ps .up { color: var(--up); } .br .down, .ps .down { color: var(--down); }
+.br-sub { font-size: 13px; color: var(--muted); }
+.br-list { margin-top: 8px !important; }
+.br-list li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 46px; border-top: 1px solid var(--line); }
+.br-pics .br-list li { grid-template-columns: 16px 34px minmax(0, 1fr) auto; }
+.br-list li.br-hide { display: none; }
+.br-n { font-size: 13px; color: var(--muted); text-align: center; }
+.br-thumb { width: 34px; height: 34px; border-radius: 4px; object-fit: contain; background: #fff; }
+.br-broken { visibility: hidden; }
+.br-firm { min-width: 0; line-height: 1.3; font-size: 13px; font-weight: 600; }
+.br-firm a { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.br-firm .br-px { display: block; font-weight: 400; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.br-pct { font-size: 13px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.br-more { align-self: flex-start; min-height: 32px; border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.br-more.br-more-s { display: none; }
+.br button:focus-visible, .ps a:focus-visible, .ps-rail:focus-visible { outline: 2px solid var(--plum); outline-offset: 2px; }
+/* 값이 바뀐 칸은 잠깐 물든다 */
+.tick-up { animation: br-up 2.4s ease-out; } .tick-down { animation: br-down 2.4s ease-out; }
+@keyframes br-up { 0%, 30% { background-color: color-mix(in srgb, var(--up) 20%, transparent); } 100% { background-color: transparent; } }
+@keyframes br-down { 0%, 30% { background-color: color-mix(in srgb, var(--down) 20%, transparent); } 100% { background-color: transparent; } }
+
+/* ---------- 대표 제품 ---------- */
+.ps-rail { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px !important; scroll-snap-type: x proximity; scrollbar-width: thin; scrollbar-color: var(--rose) transparent; }
+.ps-card { flex: none; width: 164px; scroll-snap-align: start; min-width: 0; }
+.ps-img { display: block; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(76,33,68,.08), 0 10px 18px -14px rgba(76,33,68,.4); }
+.ps-img img { width: 100%; height: 100%; object-fit: contain; }
+.ps-brand { margin-top: 8px !important; font-size: 13px; font-weight: 700; color: var(--plum); }
+.ps-name { font-size: 13px; line-height: 1.4; min-height: 2.8em; color: var(--sub); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ps-firm { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px !important; font-size: 13px; }
+.ps-firm b { font-weight: 700; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1080px) { .br-board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; } }
+@media (max-width: 760px) {
+  .br-board { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .br-col { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .br-head { grid-column: 1; grid-row: 1; } .br-sub { grid-column: 1; grid-row: 2; }
+  .br-chg { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: 24px; }
+  .br-list, .br-more { grid-column: 1 / -1; }
+  .br-list li.br-hide-s { display: none; }
+  .br-more.br-more-s { display: inline-block; }
+  .br-name, .br-more { min-height: 44px; min-width: 44px; text-align: left; }
+  .br-list li { min-height: 52px; }
+  .br-pics .br-list li { grid-template-columns: 16px 40px minmax(0, 1fr) auto; }
+  .br-thumb { width: 40px; height: 40px; }
+  .br-firm a { min-height: 24px; }
+  .br-firm, .br-pct { font-size: 14px; }
+  .ps-card { width: 148px; }
+}
+@media (prefers-reduced-motion: reduce) { .br-status.live i, .tick-up, .tick-down { animation: none; } }
+
+/* 첫 화면의 섹터 순위: 회사 목록 없이 다섯 칸 */
+.br-board.br-compact { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 10px; }
+.br-go { font-size: 13px; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 760px) { .br-board.br-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 12px; } .br-compact .br-col { display: block; } .br-compact .br-chg { font-size: 22px; line-height: 28px; } }
+
+.br-compact .br-name { min-height: 0; }

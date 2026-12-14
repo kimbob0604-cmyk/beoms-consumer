@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/beauty.css">
+<link rel="stylesheet" href="css/rank.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -31,7 +32,7 @@
     <a class="tab" href="calls.html">컨콜</a>
   </nav>
   <nav class="bt-jump" aria-label="이 화면 안에서 이동">
-    <a href="#answers">결론</a><a href="#charts">차트</a><a href="#demand">비교표</a><a href="#sources">근거와 출처</a>
+    <a href="#rank">섹터 순위</a><a href="#shelf">대표 제품</a><a href="#answers">결론</a><a href="#charts">차트</a><a href="#demand">비교표</a><a href="#sources">근거와 출처</a>
   </nav>
   <div class="top-right">
     <span class="muted small" id="asof"></span>
@@ -40,6 +41,7 @@
 </header>
 
 <main class="bt">
+  <section class="br" id="rank" aria-label="화장품 섹터 순위"></section>
   <section class="bt-hero" id="hero" aria-labelledby="hero-title">
     <div class="bt-lead">
       <div class="bt-title"><h1 id="hero-title">화장품</h1><svg class="bt-swipe" viewBox="0 0 160 36" aria-hidden="true" focusable="false">
@@ -80,6 +82,7 @@
     </div>
     <dl class="bt-metrics" id="kpis"></dl>
   </section>
+  <section class="ps" id="shelf" aria-label="대표 제품"></section>
   <section class="bt-chain" id="chain" aria-label="밸류체인"></section>
   <section class="bt-firmsec" id="firms"></section>
   <section id="answers"></section>
@@ -92,6 +95,7 @@
 <footer id="foot"></footer>
 
 <!-- util/plot/dartfmt/fund/stock 은 범스보드 public/js 의 것 (serve.py 가 내준다). 종목 이름을 누르면 범스보드와 같은 패널 -->
+<script src="js/dots.js"></script>
 <script src="js/lock.js"></script>   <!-- 배포본에서만 잠금 (publish.py) -->
 <script src="js/util.js"></script>
 <script src="js/plot.js"></script>
@@ -99,6 +103,7 @@
 <script src="js/fund.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/rank.js"></script>
 <script src="js/beauty.js"></script>
 </body>
 </html>

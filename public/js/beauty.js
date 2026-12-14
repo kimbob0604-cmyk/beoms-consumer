@@ -226,6 +226,7 @@
   function render() {
     renderHero(); renderChain(); renderFirms(); renderAnswers(); renderCharts(); renderTables(); renderSources();
     drawHero();
+    Rank.set(data);
     $('asof').textContent = `${U.timeLabel(data.built_at)} 정리`;
     $('foot').innerHTML = `<p>출처: 관세청, 산업부, UN Comtrade, KOSIS, DART, FnGuide 컨센서스. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
   }
@@ -237,6 +238,7 @@
     renderKpis(); renderFirms(); renderCharts(); renderSources();
   }
   $('chain').addEventListener('click', e => { const b = e.target.closest('.bt-stage'); if (b) choose(b.dataset.stage); });
+  $('rank').addEventListener('rank:stage', e => { if (sel !== e.detail) choose(e.detail); $('firms').scrollIntoView({ block: 'start' }); });
   $('firms').addEventListener('click', e => { if (e.target.closest('.bt-reset')) choose(null); });
 
   U.initTheme($('theme'));
