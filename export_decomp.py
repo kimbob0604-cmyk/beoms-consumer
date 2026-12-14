@@ -73,6 +73,13 @@ def region_usd(conn, hs6: list, months: list, total: list) -> dict:
     return out
 
 
+def total_at(series: dict, i: int):
+    """i번째 달의 합. 자료가 있는 품목 중 하나라도 그 달이 비면 합계를 내지 않는다(빈 값을 0 으로 더하지 않음).
+    기간 내내 자료가 없는 품목은 합에서 뺀다."""
+    live = [v for v in series.values() if any(x is not None for x in v)]
+    return None if not live or any(v[i] is None for v in live) else sum(v[i] for v in live)
+
+
 def fold(series: dict, keep: int) -> dict:
     """묶음이 많으면 최근 12개월 큰 순으로 keep 개만 두고 나머지는 '그 밖'"""
     if len(series) <= keep + 1:
@@ -101,7 +108,7 @@ def data(conn, n: int = 24) -> dict:
         return {lb: group_usd(conn, G[lb], span) for lb in labels if lb in G}
 
     cos = by_group(COSMETIC)
-    cos_total = [None if all(v[i] is None for v in cos.values()) else sum(v[i] or 0 for v in cos.values()) for i in range(len(span))]
+    cos_total = [total_at(cos, i) for i in range(len(span))]
     hs6 = sorted({h for lb in COSMETIC for h in G[lb]['hs6']})
     food = fold(by_group([g['label'] for g in G.values() if g['sector'] == '식음료']), 6)
     med = by_group(BEAUTY_MED)
@@ -151,6 +158,8 @@ def lines(d: dict, p: dict) -> list:
     """설명 줄(일반 글자). 텔레그램 사진 설명과 사이트 칸 아래에 같이 쓴다"""
     m = summary(d, p)
     pct = lambda r: '–' if r is None else f'{r * 100:+.0f}%'
+    if total_at(p['series'], -1) is None:
+        return [f"{_ml(d['last'])} 일부 품목 값이 없어 합계를 내지 않음"]
     out = [f"{_ml(m['last'])} {m['total'] / 1e8:,.1f}억$ (YoY {pct(m['yoy'])}) · 2년 전({_ml(m['first'])}) {m['total0'] / 1e8:,.1f}억$"]
     if m['pre']:
         out.append(f"{int(m['pre'][0][5:])}월 잠정(산업부) {m['pre'][1] / 1e8:,.1f}억$ ({pct(m['pre'][2])}) — 품목·나라 나뉜 값은 15일경 확정치")
@@ -320,7 +329,7 @@ def site(d: dict) -> dict:
     panels = []
     for p in d['panels']:
         s = p['series']
-        tot_full = [None if all(v[i] is None for v in s.values()) else sum(v[i] or 0 for v in s.values()) for i in range(len(d['span']))]
+        tot_full = [total_at(s, i) for i in range(len(d['span']))]
         pre = p['pre'] if p.get('pre') and p['pre'][0] > d['last'] else None
         panels.append({'title': p['title'], 'sector': p['sector'], 'note': p['note'],
                        'names': list(s), 'values': {k: [None if x is None else round(x) for x in v[12:]] for k, v in s.items()},

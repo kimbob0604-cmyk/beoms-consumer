@@ -43,6 +43,13 @@ class DecompTest(unittest.TestCase):
         self.assertTrue(any('미국' in x for x in ls2))
         self.assertLessEqual(len(E.caption(self.d, self.d['panels'][1], '📊 11월 잠정치 · ')), 1024)
 
+    def test_missing_month_is_not_added_as_zero(self):
+        conn = trade()
+        conn.execute("DELETE FROM item WHERE ym = '2026-10' AND hs = '3304100000'")   # 색조만 빠진 달
+        d = E.data(conn)
+        self.assertIsNone(E.site(d)['panels'][0]['yoy'][-1])
+        self.assertEqual(E.lines(d, d['panels'][0]), ['26.10 일부 품목 값이 없어 합계를 내지 않음'])
+
     def test_site_shape(self):
         s = E.site(self.d)
         p = s['panels'][1]

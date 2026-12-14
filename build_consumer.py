@@ -370,7 +370,22 @@ def flow_stats(t: Trade, usd: list, fx: dict, rev_q: dict) -> dict:
     r, n = K.yoy_corr(exp_q, rev_q)
     common = [q for q in sorted(set(exp_q) & set(rev_q))][-4:]
     cover = sum(exp_q[q] for q in common) / sum(rev_q[q] for q in common) if len(common) == 4 and sum(rev_q[q] for q in common) > 0 else None
-    return {'usd': tail(usd, len(usd)), 'yoy': K.yoy(usd), 'yoy3': K.yoy(usd, span=3), 'r': r, 'nq': n, 'cover': cover, 'exp_q': exp_q}
+    return {'usd': tail(usd, len(usd)), 'yoy': K.yoy(usd), 'yoy3': K.yoy(usd, span=3), 'r': r, 'nq': n, 'cover': cover, 'exp_q': exp_q,
+            'cover_q': [common[0], common[-1]] if cover is not None else None}   # 비중을 낸 4개 분기
+
+
+def mixed_part(t: Trade, ch: list, fx: dict, rev_q: dict) -> dict:
+    """합친 흐름의 지역 목록과, 화장품이 아닌 품목(미용기기 등)이 섞였으면 화장품 품목만 다시 더한 값.
+    화장품 품목 = 산업부 '화장품' 범위(export_decomp.COSMETIC)."""
+    cos = [f for f in ch if t.groups[f['group']]['label'] in ED.COSMETIC]
+    out = {'regions': list(dict.fromkeys(r for f in ch for r in f.get('regions', []))),
+           'excluded': [t.groups[f['group']]['label'] for f in ch if f not in cos]}
+    if out['excluded'] and cos:
+        usd = [None if any(f['usd'][i] is None for f in cos) else sum(f['usd'][i] for f in cos) for i in range(len(t.months))]
+        out['cosmetic'] = {**flow_stats(t, usd, fx, rev_q), 'parts': [t.groups[f['group']]['label'] for f in cos],
+                           'regions': list(dict.fromkeys(r for f in cos for r in f.get('regions', [])))}
+        del out['cosmetic']['exp_q']
+    return out
 
 
 def with_factories(s: dict, fac: dict) -> list:
@@ -492,13 +507,15 @@ def build_stocks(conn, hconn, t: Trade, assets: dict, fx: dict, d: str, fsconn=N
             names = [r.split(':')[1] for r in f.get('regions', [])]
             flows.append({'id': f['id'], 'kind': f['kind'], 'group': f['group'], 'basis': f['basis'], 'nature': f['nature'],
                           'label': f"{labels[f['group']]} — {place(names)}", **st,
+                          **({'regions': f['regions']} if f['kind'] == 'sigungu' else {}),
                           **({'src': f['src']} if f.get('src') else {})})
             flows[-1]['ok'] = is_qualified(flows[-1])
         ch = [f for f in flows if f['kind'] == 'sigungu' and f['basis'] == 'channel']
         if len(ch) > 1:                               # 채널 근거 지역 흐름이 여럿이면 합친 '회사 흐름'도 본다
             usd = [None if any(f['usd'][i] is None for f in ch) else sum(f['usd'][i] for f in ch) for i in range(len(t.months))]
             flows.insert(0, {'id': 'c-all', 'kind': 'sigungu', 'group': ch[0]['group'], 'basis': 'channel', 'nature': 'company',
-                             'label': '회사 흐름 합 — ' + ' + '.join(f['label'].split(' — ')[0] for f in ch), **flow_stats(t, usd, fx, rev_q)})
+                             'label': '회사 흐름 합 — ' + ' + '.join(f['label'].split(' — ')[0] for f in ch), **flow_stats(t, usd, fx, rev_q),
+                             **mixed_part(t, ch, fx, rev_q)})
             flows[0]['ok'] = is_qualified(flows[0])
         main = pick_main(flows)
         taken = [r for f in cand if f['kind'] == 'sigungu' for r in f['regions']]
@@ -699,7 +716,10 @@ def prelim_part(tconn):
 def decomp_part(tconn):
     """최근 24개월 월별 분해(export_decomp.py) — 수출 업황 탭이 직접 그린다. 텔레그램 잠정치 알림 사진과 같은 숫자"""
     try:
-        return ED.site(ED.data(tconn))
+        out = ED.site(ED.data(tconn))
+        got = tconn.execute("SELECT v FROM meta WHERE k = 'refreshed_at'").fetchone()     # 확정치를 받은 때 (발표일은 통계에 없다)
+        out['collected'] = got[0] if got else None
+        return out
     except (sqlite3.Error, KeyError, TypeError, ZeroDivisionError) as e:
         print(f'월별 분해 건너뜀: {e}')
         return None
