@@ -38,7 +38,8 @@ class ThemeLinkTest(unittest.TestCase):
             self.assertLess(html.index('css/ui.css'), html.index('css/theme.css'), name)
             if 'css/beauty.css' in html:  # 화장품 고유 규칙이 공통 테마를 덮어야 한다
                 self.assertLess(html.index('css/theme.css'), html.index('css/beauty.css'), name)
-            self.assertIn('family=Hahmlet', html, name)
+            self.assertIn('pretendard', html, name)
+            self.assertNotIn('fonts.googleapis', html, name)  # 글꼴은 Pretendard 하나
             self.assertIn('--field:#', html, name)  # 탭마다 제품 색 한 칸
             self.assertEqual(html.count('aria-current="page"'), 1, name)
 

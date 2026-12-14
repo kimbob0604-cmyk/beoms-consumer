@@ -1,21 +1,19 @@
 /* 홈. 제품 무대, 섹터 팔레트, 라인업 */
-body.home main { padding-top: 72px; }
 .home main > section:not(.filters):not(:empty) { margin-bottom: 96px; }
 
 /* ---------- 무대 ---------- */
-.hero { position: relative; overflow: hidden; background: var(--field); color: var(--on-field); min-height: 640px; }
-.hero-in { position: relative; max-width: 1280px; margin: 0 auto; padding: 0 40px; min-height: 548px; }
-.hero-copy { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; width: 60%; min-height: 548px; padding-bottom: 12px; pointer-events: none; }
+.hero { position: relative; overflow: hidden; background: var(--field); color: var(--on-field); min-height: 648px; }
+.hero-in { position: relative; max-width: 1440px; margin: 0 auto; padding: 0 40px; min-height: 520px; }
+.hero-copy { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; width: 60%; min-height: 520px; padding-bottom: 12px; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
-.hero h1 { margin: 0; font-size: clamp(60px, 9vw, 120px); line-height: 1.02; letter-spacing: -.04em; white-space: nowrap; }
+.hero h1 { margin: 0; font-size: clamp(60px, 9.4vw, 132px); font-weight: 700; line-height: 1; letter-spacing: -.06em; white-space: nowrap; }
 .hm-product { margin: 16px 0 30px; font-size: 19px; }
 .hero-art { position: absolute; z-index: 1; top: 0; bottom: 8px; right: 40px; width: 47%; display: flex; align-items: center; justify-content: center; }
-.hm-img { max-width: 100%; max-height: 520px; width: auto; height: auto; min-height: 0; object-fit: contain; animation: arrive .8s var(--ease) both; }
-.hm-img.is-cut { height: 520px; filter: drop-shadow(0 36px 36px color-mix(in srgb, var(--field) 42%, #2a1420 58%)); }
+.hm-img { max-width: 100%; max-height: 500px; width: auto; height: auto; min-height: 0; object-fit: contain; animation: arrive .6s var(--ease) both; }
+.hm-img.is-cut { height: 500px; filter: drop-shadow(0 36px 36px color-mix(in srgb, var(--field) 42%, #2a1420 58%)); }
 .hm-img.is-raw { mix-blend-mode: multiply; height: 480px; }
-.hero[data-photo="1"] .hero-art { right: 0; top: 0; bottom: 14px; width: 44%; }
+.hero[data-photo="1"] .hero-art { right: 0; top: 0; bottom: 0; width: 44%; }
 .hm-img.is-photo { width: 100%; height: 100%; max-height: none; object-fit: cover; }
-@keyframes arrive { from { transform: translateY(34px) rotate(2.5deg); clip-path: inset(-150% -150% 22% -150%); } to { transform: none; clip-path: inset(-150%); } }
 
 /* 가격표: 제품 값 자리에 주가 */
 .hm-tag { position: relative; align-self: flex-start; min-width: 380px; padding: 20px 28px 20px 52px; border-radius: 6px 10px 10px 6px; background: #fff; color: #17141a; --up: #c9212f; --down: #1a55c4; box-shadow: 0 22px 36px -22px rgba(23, 20, 26, .5); }
@@ -30,7 +28,7 @@ body.home main { padding-top: 72px; }
 .hero :focus-visible { outline-color: var(--on-field); }
 
 /* 발색 견본 */
-.hero-foot { position: relative; z-index: 3; max-width: 1280px; margin: 0 auto; padding: 0 40px 22px; }
+.hero-foot { position: relative; z-index: 3; max-width: 1440px; margin: 0 auto; padding: 0 40px 22px; }
 .shades ul { display: flex; gap: 4px; margin: 0 -8px; padding: 8px 4px; list-style: none; overflow-x: auto; scrollbar-width: none; }
 .shades li { flex: 1 0 66px; min-width: 0; }
 .shades button { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; padding: 4px 0; border: 0; background: none; color: var(--on-field); cursor: pointer; font-size: 12px; line-height: 1.35; }
@@ -42,11 +40,20 @@ body.home main { padding-top: 72px; }
 .hm-status { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 600; }
 .hm-status i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .5; }
 .hm-status.live i { background: #0f8a55; opacity: 1; } .hm-status.warn i { background: #c9212f; opacity: 1; }
-#hero-status { position: absolute; left: 40px; top: -20px; }
+.hero-bar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.turns { display: flex; gap: 8px; } .turns button { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--on-field); border-radius: 50%; background: none; color: var(--on-field); cursor: pointer; transition: background .2s, color .2s; } .turns button:hover { background: var(--on-field); color: var(--field); }
+.turns svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hero { touch-action: pan-y; }
+/* 포인터를 따라 제품이 조금 돈다 (home.js) */
+.hero-art { transform: perspective(900px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); transition: transform .35s ease-out; }
+/* 시세가 바뀐 자리만 굴러간다 */
+.roll { display: inline-flex; } .roll i { display: inline-block; font-style: normal; } .roll i.go { animation: roll .5s var(--ease); }
+@keyframes roll { from { transform: translateY(var(--roll, 60%)); opacity: 0; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- 제목 줄 ---------- */
 .hm-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 26px; }
-.hm-head h2 { margin: 0; font-size: 46px; line-height: 1.1; letter-spacing: -.04em; }
+.hm-head h2 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -.045em; }
 .hm-note { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
 .hm-go { font-size: 15px; font-weight: 600; text-decoration: none; border-bottom: 1.5px solid currentColor; padding: 4px 0; }
 
@@ -86,30 +93,31 @@ body.home main { padding-top: 72px; }
 .item-art .is-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .item-art .is-raw { width: 78%; height: 78%; object-fit: contain; mix-blend-mode: multiply; }
 .item:hover .item-art img { transform: scale(1.045); }
+/* 화면에 들어올 때 제품이 제 크기로 자리 잡는다. 처음부터 보이므로 놓쳐도 빈 칸이 없다 */
+@supports (animation-timeline: view()) { .item-art img { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; } @keyframes settle { from { scale: 1.16; } } }
 .item p { margin: 0; }
-.item-brand { font-family: var(--display); font-size: 21px; font-weight: 400; line-height: 1.3; letter-spacing: -.03em; }
+.item-brand { font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: -.03em; }
 .item-name { color: var(--sub); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item-price { display: flex; align-items: baseline; gap: 8px; margin-top: 8px !important; font-size: 18px; font-weight: 600; letter-spacing: -.02em; } .item-price b { font-size: 15px; font-weight: 600; }
 .item-firm { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); } .item-firm a { color: var(--text); text-decoration: none; } .item-firm a::after { content: ""; position: absolute; inset: 0; } .item-firm a:hover { text-decoration: underline; }
 .item-firm span { white-space: nowrap; }
-.item:first-child .item-brand { font-size: 34px; } .item:first-child .item-price { font-size: 26px; } .item:first-child .item-price b { font-size: 20px; }
+.item:first-child .item-brand { font-size: 30px; } .item:first-child .item-price { font-size: 26px; } .item:first-child .item-price b { font-size: 20px; }
 
 /* ---------- 수출 한 줄 ---------- */
-.export-line { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); background: #f8b4c0; color: #17141a; }
-.export-line a { display: block; max-width: 1280px; margin: 0 auto; padding: 72px 40px; text-decoration: none; }
-.export-line p { max-width: 21em; margin: 0 0 26px; font-family: var(--display); font-weight: 300; font-size: clamp(28px, 4vw, 52px); line-height: 1.3; letter-spacing: -.04em; text-wrap: balance; } .export-line strong { font-weight: 400; white-space: nowrap; }
+.export-line { background: #f8b4c0; color: #17141a; border-radius: 12px; }
+.export-line a { display: block; padding: 56px 44px; text-decoration: none; }
+.export-line p { max-width: 21em; margin: 0 0 26px; font-weight: 500; font-size: clamp(26px, 3.5vw, 46px); line-height: 1.32; letter-spacing: -.045em; text-wrap: balance; } .export-line strong { font-weight: 700; white-space: nowrap; }
 .export-line span { font-size: 16px; font-weight: 600; border-bottom: 1.5px solid; padding-bottom: 4px; }
 
 /* ---------- 소식 ---------- */
 .home footer { border: 0; } .home footer p:not(:last-of-type) { display: none; }
-.home #mom .cs-d-head h3 { font-size: 46px; line-height: 1.1; letter-spacing: -.04em; }
+.home #mom .cs-d-head h3 { font-size: 40px; line-height: 1.1; letter-spacing: -.045em; }
 .heads { margin: 0; padding: 0; list-style: none; border-top: 1.5px solid var(--text); }
 .heads li { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 20px; align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--line); }
 .heads span { font-weight: 600; font-size: 14px; } .heads a { font-size: 17px; line-height: 1.45; text-decoration: none; } .heads a:hover { text-decoration: underline; text-underline-offset: 4px; } .heads time { color: var(--muted); font-size: 13px; white-space: nowrap; }
 
 @media (max-width: 1080px) { .line { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pan { padding: 14px; } .pan-list em { display: none; } }
 @media (max-width: 760px) {
-  body.home main { padding-top: 48px; }
   .home main > section:not(.filters):not(:empty) { margin-bottom: 68px; }
   .hero-in { padding: 0 18px; min-height: 0; }
   .hero-copy { display: contents; }
@@ -121,14 +129,18 @@ body.home main { padding-top: 72px; }
   .hm-tag { order: 4; z-index: 3; align-self: stretch; min-width: 0; padding: 16px 18px 16px 44px; } .hm-tag::before { left: 16px; }
   .hm-price { font-size: 34px; gap: 12px; } .hm-price b { font-size: 19px; } .hm-tag dl { gap: 18px; }
   .hm-links { order: 5; margin: 12px 0 0; } .hm-links a { min-height: 40px; display: inline-flex; align-items: center; }
-  .hero-foot { padding: 14px 18px 14px; } #hero-status { position: static; } .shades ul { margin: 0 -18px; padding: 8px 14px; } .shades li { flex: 0 0 68px; }
-  .home #mom .cs-d-head h3 { font-size: 36px; }
-  .hm-head { margin-bottom: 20px; } .hm-head h2 { font-size: 36px; }
+  .hero-foot { padding: 14px 18px 14px; } .shades ul { margin: 0 -18px; padding: 8px 14px; } .shades li { flex: 0 0 68px; }
+  .home #mom .cs-d-head h3 { font-size: 30px; }
+  .hm-head { margin-bottom: 20px; } .hm-head h2 { font-size: 30px; }
   .pal { grid-template-columns: 1fr; gap: 10px; padding: 10px; background: linear-gradient(160deg, #3a353f, #17141a 30%); border-radius: 18px; } .pal::before { content: none; }
   .pan { height: 96px; flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; align-content: center; gap: 0 10px; } .pan strong { margin: 0; font-size: 32px; } .pan small { width: 100%; }
   .pan-list { display: none; margin: 0; padding: 4px 8px 0; } .pan-list.open { display: block; } .pan-list li { color: #f5f3f6; border-color: #3d3843; padding: 12px 2px; --up: #ff7d7d; --down: #86afff; } .pan-list em { display: inline; color: #bdb7c4; } .pan-more { display: block; width: 100%; text-align: left; margin: 0; color: #f5f3f6; min-height: 44px; padding: 8px 10px; } .pan-more.few { display: block; }
-  .line { grid-template-columns: 1fr 1fr; gap: 30px 10px; } .item:first-child .item-art { min-height: 0; aspect-ratio: 1; } .item-price { flex-wrap: wrap; gap: 0 8px; font-size: 16px; } .item-firm { flex-direction: column; gap: 0; } .item-firm a { line-height: 1.5; }
+  /* 라인업은 옆으로 넘긴다 */
+  .line { display: flex; gap: 12px; margin: 0 -18px; padding: 0 18px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 18px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .item, .item:first-child { display: block; flex: 0 0 64vw; scroll-snap-align: start; } .item:first-child .item-art { min-height: 0; aspect-ratio: 4 / 5; }
+  .item-art img { animation: none !important; }
+  .shades ul { scroll-snap-type: x proximity; scroll-padding-left: 14px; } .shades li { scroll-snap-align: start; }
   .hm-sorts { gap: 0 18px; } .hm-sorts button { min-height: 44px; font-size: 14px; }
-  .export-line a { padding: 52px 18px; }
+  .export-line a { padding: 36px 22px; }
   .heads li { grid-template-columns: 1fr auto; gap: 2px 12px; padding: 15px 0; } .heads a { grid-column: 1 / -1; grid-row: 2; font-size: 16px; }
 }

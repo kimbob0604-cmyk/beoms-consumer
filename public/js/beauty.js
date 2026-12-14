@@ -270,4 +270,5 @@
   }
   boot();
   setInterval(() => { if (!document.hidden && data) refresh(); }, 60000);
+  U.live([], () => { if (data) render(); });                                       // 시세가 바뀌면 시총과 POR 을 다시 그린다 (1분마다, 탭으로 돌아올 때)
 })();

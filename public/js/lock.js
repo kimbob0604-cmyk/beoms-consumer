@@ -1,8 +1,8 @@
 // 배포본 잠금 (publish.py 가 배포본에서만 LOCKED 를 true 로 바꾼다 — 이 컴퓨터의 로컬 화면은 잠기지 않는다)
 // - 소비재 데이터(data/consumer.json 등)는 AES-256-GCM 으로 잠긴 <이름>.enc 로 올라간다. 처음 열 때 암호를 묻고,
 //   PBKDF2 로 만든 열쇠를 이 기기(localStorage)에 기억한다. 암호가 바뀌면(salt 가 바뀌면) 다시 묻는다.
-// - 종목 패널 데이터(차트·리포트·수급·공시·펀더, quotes·names)는 범스보드 공개 사이트(같은 github.io 주소의 beoms-dashboard)에서 읽는다.
-// - fetch 를 한 겹 감싸서 위 둘을 처리하므로 util.js·stock.js·consumer.js 는 고치지 않는다. util.js 보다 먼저 읽혀야 한다.
+// - 종목 패널 데이터(차트, 리포트, 수급, 공시, 펀더, quotes, names)는 범스보드 공개 사이트(같은 github.io 주소의 beoms-dashboard)에서 읽는다.
+// - fetch 를 한 겹 감싸서 위 둘을 처리하므로 util.js, stock.js, consumer.js 는 고치지 않는다. util.js 보다 먼저 읽혀야 한다.
 (() => {
   const LOCKED = false;
   if (!LOCKED) return;
