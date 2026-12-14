@@ -103,6 +103,13 @@
 .item-firm span { white-space: nowrap; }
 .item:first-child .item-brand { font-size: 30px; } .item:first-child .item-price { font-size: 26px; } .item:first-child .item-price b { font-size: 20px; }
 
+/* ---------- 몰별 제품 순위 ---------- */
+.mall-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: -12px 0 28px; font-size: 15px; } .mall-state i { align-self: center; width: 9px; height: 9px; border-radius: 50%; background: #0a7d45; } .mall-state.late i { background: #c77700; } .mall-state span { color: var(--muted); }
+.malls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 28px; }
+.mall h3 { margin: 0; padding-bottom: 12px; border-bottom: 1.5px solid var(--text); font-size: 18px; font-weight: 700; letter-spacing: -.03em; }
+.mall ol { margin: 0; padding: 0; list-style: none; } .mall li { display: flex; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+.mall em { flex: 0 0 20px; font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; } .mall p { min-width: 0; margin: 0; } .mall small { display: flex; gap: 8px; margin-top: 2px; font-size: 13px; }
+
 /* ---------- 수출 한 줄 ---------- */
 .export-line { background: #f8b4c0; color: #17141a; border-radius: 12px; }
 .export-line a { display: block; padding: 56px 44px; text-decoration: none; }
@@ -116,7 +123,7 @@
 .heads li { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 20px; align-items: baseline; padding: 17px 0; border-bottom: 1px solid var(--line); }
 .heads span { font-weight: 600; font-size: 14px; } .heads a { font-size: 17px; line-height: 1.45; text-decoration: none; } .heads a:hover { text-decoration: underline; text-underline-offset: 4px; } .heads time { color: var(--muted); font-size: 13px; white-space: nowrap; }
 
-@media (max-width: 1080px) { .line { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pan { padding: 14px; } .pan-list em { display: none; } }
+@media (max-width: 1080px) { .malls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 28px; } .line { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pan { padding: 14px; } .pan-list em { display: none; } }
 @media (max-width: 760px) {
   .home main > section:not(.filters):not(:empty) { margin-bottom: 68px; }
   .hero-in { padding: 0 18px; min-height: 0; }
@@ -139,6 +146,7 @@
   .line { display: flex; gap: 12px; margin: 0 -18px; padding: 0 18px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 18px; scrollbar-width: none; overscroll-behavior-x: contain; }
   .item, .item:first-child { display: block; flex: 0 0 64vw; scroll-snap-align: start; } .item:first-child .item-art { min-height: 0; aspect-ratio: 4 / 5; }
   .item-art img { animation: none !important; }
+  .malls { display: flex; gap: 16px; margin: 0 -18px; padding: 0 18px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 18px; scrollbar-width: none; overscroll-behavior-x: contain; } .mall { flex: 0 0 78vw; scroll-snap-align: start; } .mall small a { min-height: 24px; }
   .shades ul { scroll-snap-type: x proximity; scroll-padding-left: 14px; } .shades li { scroll-snap-align: start; }
   .hm-sorts { gap: 0 18px; } .hm-sorts button { min-height: 44px; font-size: 14px; }
   .export-line a { padding: 36px 22px; }

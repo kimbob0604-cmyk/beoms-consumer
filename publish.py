@@ -46,7 +46,7 @@ DASH_ASSETS = ('css/app.css', 'js/util.js', 'js/plot.js', 'js/dartfmt.js', 'js/f
 # 이 폴더 data → 배포본 이름 (잠가서 <이름>.enc)
 FILES = {'consumer.json': 'consumer.json', 'consumer_calls_pub.json': 'consumer_calls.json', 'trends.json': 'trends.json',
          'naver_trends.json': 'naver_trends.json', 'news.json': 'news.json', 'ratios.json': 'ratios.json',
-         'beauty.json': 'beauty.json', 'cuts.json': 'cuts.json'}
+         'beauty.json': 'beauty.json', 'cuts.json': 'cuts.json', 'product_rankings.json': 'product_rankings.json'}
 
 
 def _env_file() -> dict:

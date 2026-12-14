@@ -1,5 +1,5 @@
 // 홈. 제품 무대(고른 브랜드의 색과 제품, 가격표 자리에 주가) → 섹터 순위 → 라인업 → 수출 한 줄 → 소식.
-// 자료: data/beauty.json (회사, 단계, 시총, POR, 제품), data/cuts.json (제품 그림), data/quotes.json (범스보드 공개 시세: 종목 [가격, 등락률%]), data/news.json
+// 자료: data/beauty.json (회사, 단계, 시총, POR, 제품), data/cuts.json (제품 그림), data/quotes.json (범스보드 공개 시세: 종목 [가격, 등락률%]), data/news.json, data/product_rankings.json (몰별 제품 순위)
 // 시세는 30초마다 다시 읽는다. 받는 쪽(범스보드)은 장중 1~2분마다 올린다. 컨센서스 표(#mom)는 consumer.js 가 그린다.
 (() => {
   const EVERY = 30000;
@@ -12,7 +12,7 @@
   const pct1 = v => (v == null ? '–' : `${v > 0.0005 ? '+' : v < -0.0005 ? '−' : ''}${(Math.abs(v) * 100).toFixed(1)}%`);
   const tone = v => (v == null || Math.abs(v) <= 0.004 ? '' : v > 0 ? 'up' : 'down');
 
-  let data = null, quotes = null, news = null, moved = {}, checked = null, failed = false;
+  let data = null, quotes = null, news = null, ranks = null, moved = {}, checked = null, failed = false;
   let picked = null, touched = false, sort = 'mc';
   const open = new Set(), last = {};
 
@@ -123,7 +123,24 @@
   }
   function paint() {
     document.querySelectorAll('#lineup [data-px]').forEach(el => { const q = quote(el.dataset.px); el.textContent = q ? `${comma(q.p)}원` : '시세 없음'; });
-    document.querySelectorAll('#lineup [data-pct]').forEach(el => { const q = quote(el.dataset.pct); el.textContent = pct2(q?.ch); el.className = tone(q?.ch); });
+    document.querySelectorAll('#lineup [data-pct], #malls [data-pct]').forEach(el => { const q = quote(el.dataset.pct); el.textContent = pct2(q?.ch); el.className = tone(q?.ch); });
+  }
+
+  // ---------- 몰별 제품 순위: 못 받은 날은 이전 값을 두고 마지막 성공 날짜를 적는다 (collect_product_rankings.py) ----------
+  const SUB = { 에스트라: '아모레퍼시픽', 아토베리어365: '아모레퍼시픽' };       // 대표 제품 목록에 없는 상장사 브랜드
+  function owner(name) {
+    const p = data.products.find(x => name.includes(x.brand)), co = Object.keys(SUB).find(k => name.includes(k));
+    return p ? firm(p.c) : co ? data.firms.find(f => f.n === SUB[co]) : null;
+  }
+  const when = t => `${+t.slice(5, 7)}월 ${+t.slice(8, 10)}일${t.length > 10 ? ` ${t.slice(11, 16)}` : ''}`;
+  function drawMalls() {
+    if (!ranks?.malls?.length) { $('malls').innerHTML = ''; return; }
+    const days = Math.round((Date.parse(kst().day) - Date.parse(ranks.ok_at.slice(0, 10))) / 864e5), late = !ranks.ok || days > 1;
+    $('malls').innerHTML = `<div class="hm-head"><h2>몰별 제품 순위</h2></div>
+      <p class="mall-state${late ? ' late' : ''}"><i aria-hidden="true"></i><b>마지막 성공 ${when(ranks.ok_at)}${days > 0 ? `, ${days}일 전 순위` : ''}</b>${ranks.ok ? '' : `<span>${when(ranks.tried_at)}에 다시 확인했지만 ${esc(ranks.why)}. 이전 순위를 그대로 보여 줍니다.</span>`}</p>
+      <div class="malls">${ranks.malls.map(m => `<div class="mall"><h3>${esc(m.name)}</h3><ol>${m.items.map(x => { const f = owner(x.name); return `<li><em>${x.rank}</em><p>${esc(x.name)}${f ? `<small>${link(f)}<b data-pct="${f.c}"></b></small>` : ''}</p></li>`; }).join('')}</ol></div>`).join('')}</div>
+      <p class="hm-note">각 몰 10위 안에서 화장품만 남겼고 번호는 몰의 원래 순위입니다. 회사 이름이 있는 줄은 상장사 제품이고 값은 오늘 주가 등락입니다. 카카오선물하기는 선물용이라 수요와 다를 수 있습니다. 출처 <a href="${esc(ranks.source_url)}" target="_blank" rel="noopener noreferrer">${esc(ranks.source)}</a></p>`;
+    paint();
   }
 
   // ---------- 수출 한 줄, 소식 ----------
@@ -213,6 +230,8 @@
     data = b;
     drawStage(); drawSectors(); drawLine(); drawExport();
     $('hero').dataset.ready = '1';
+    ranks = await U.json('data/product_rankings.json').catch(() => null);
+    drawMalls();
     await U.json('data/consumer.json').catch(() => null);           // 어느 종목이 화장품인지 알고 나서 기사를 거른다
     news = await U.json('data/news.json').catch(() => null);
     drawNews();
