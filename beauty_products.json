@@ -7,119 +7,155 @@
    "brand": "메디큐브",
    "product": "제로 모공 패드",
    "img": "https://cdn.shopify.com/s/files/1/0156/3905/2336/files/ZeroPorePads_3_604112a1-5eea-46cd-a60a-c9a0d99c36d8.jpg",
-   "site": "https://medicube.us"
+   "site": "https://medicube.us",
+   "tone": "#b9d2ff",
+   "crop": [
+    0.19,
+    0,
+    0.742,
+    1
+   ]
   },
   {
    "company": "에이피알",
    "brand": "메디큐브",
    "product": "PDRN 핑크 펩타이드 세럼",
    "img": "https://cdn.shopify.com/s/files/1/0156/3905/2336/files/PDRN_01_afffce45-a253-43cc-a113-3bbb60bd4c32.jpg",
-   "site": "https://medicube.us"
+   "site": "https://medicube.us",
+   "tone": "#f8b4c0"
   },
   {
    "company": "아모레퍼시픽",
    "brand": "라네즈",
    "product": "립 슬리핑 마스크",
    "img": "https://cdn.shopify.com/s/files/1/0255/0189/2660/files/LSM_Gingerbread_PDPCrops_2000x2000_02_1_1.jpg",
-   "site": "https://us.laneige.com"
+   "site": "https://us.laneige.com",
+   "tone": "#f5a14d"
   },
   {
    "company": "아모레퍼시픽",
    "brand": "COSRX",
    "product": "어드밴스드 스네일 92 올인원 크림",
    "img": "https://cdn.shopify.com/s/files/1/0513/3775/6828/files/snail_cream_thumbnail.png",
-   "site": "https://www.cosrx.com"
+   "site": "https://www.cosrx.com",
+   "tone": "#f0e26c"
   },
   {
    "company": "LG생활건강",
    "brand": "빌리프",
    "product": "Aqua Bomb Vitamin C Cream",
    "img": "https://cdn.shopify.com/s/files/1/0788/7120/0064/files/belifAquaBombVitaminCCream50ml.png",
-   "site": "https://lgbeauty.com"
+   "site": "https://lgbeauty.com",
+   "tone": "#cfe0e6"
   },
   {
    "company": "달바글로벌",
    "brand": "달바",
    "product": "화이트 트러플 퍼스트 스프레이 세럼",
    "img": "https://cdn-saas-web-116-52.cdn-nhncommerce.com/dalbapiedmot_godomall_com/data/img/main/MAIN-3-BEST-first-spray-serum-upgrade.jpg",
-   "site": "https://dalba.co.kr"
+   "site": "https://dalba.co.kr",
+   "tone": "#d9c07a"
   },
   {
    "company": "동국제약",
    "brand": "센텔리안24",
    "product": "마데카 크림 하이드라 카밍",
    "img": "https://cdn.shopify.com/s/files/1/0617/3160/2513/files/MadecaCreamHydraCalming50ml_emblem.jpg",
-   "site": "https://centellian24.com"
+   "site": "https://centellian24.com",
+   "tone": "#8fc6ee",
+   "crop": [
+    0.3,
+    0,
+    0.72,
+    1
+   ]
   },
   {
    "company": "브이티",
    "brand": "VT",
    "product": "리들샷 100",
    "img": "https://vt-cosmetics.com/web/product/medium/202612/f8d064a2089499d46297617b870680a7.jpg",
-   "site": "https://vt-cosmetics.com"
+   "site": "https://vt-cosmetics.com",
+   "tone": "#b4c9ba"
   },
   {
    "company": "네오팜",
    "brand": "아토팜",
    "product": "MLE 크림",
    "img": "https://neopharmshop.co.kr/web/product/medium/202610/23a461793fcd9789a8c9f5bba6ceb47e.jpg",
-   "site": "https://neopharmshop.co.kr"
+   "site": "https://neopharmshop.co.kr",
+   "tone": "#ff7a6b"
   },
   {
    "company": "마녀공장",
    "brand": "마녀공장",
    "product": "퓨어 클렌징 오일",
    "img": "https://cdn.shopify.com/s/files/1/0574/0396/5591/files/2..jpg",
-   "site": "https://manyo.us"
+   "site": "https://manyo.us",
+   "tone": "#ffc93c"
   },
   {
    "company": "애경산업",
    "brand": "AGE20'S",
    "product": "시그니처 에센스 팩트",
    "img": "https://cdn.shopify.com/s/files/1/0754/1066/9747/files/vegan_signature_prd_80891038-fc96-4ddc-89e6-62ec12896737.jpg",
-   "site": "https://age20s.com"
+   "site": "https://age20s.com",
+   "tone": "#e0ad92"
   },
   {
    "company": "에이블씨엔씨",
    "brand": "미샤",
    "product": "타임 레볼루션 나이트 리페어 앰플 5X",
    "img": "https://cdn.shopify.com/s/files/1/0526/9559/7243/files/newnightrepairampphoto.jpg",
-   "site": "https://misshaus.com"
+   "site": "https://misshaus.com",
+   "tone": "#b08ad6"
   },
   {
    "company": "클리오",
    "brand": "클리오",
    "product": "킬커버 파운웨어 쿠션",
    "img": "https://clubclio.co.kr/data/mall_data/images/product/00/00/00/66/70/m.gif",
-   "site": "https://clubclio.co.kr"
+   "site": "https://clubclio.co.kr",
+   "tone": "#c4c0cb"
   },
   {
    "company": "아이패밀리에스씨",
    "brand": "롬앤",
    "product": "더 쥬시 래스팅 틴트",
    "img": "https://cafe24.poxo.com/ec01/romand/6aDrbsrpgztyixM+aENnH1D89vbvN874SJZ0smDxiaa/k9zGF5hClK+Cdcc6Crl70h/a8RobAiR24eeOO4zRMg==/_/web/product/medium/202611/2af87bf8ac54d114878ef797bcf7cb2c.jpg",
-   "site": "https://romand.co.kr"
+   "site": "https://romand.co.kr",
+   "tone": "#f7b9c6",
+   "photo": true
   },
   {
    "company": "아로마티카",
    "brand": "아로마티카",
    "product": "로즈마리 루트 인핸서",
    "img": "https://aromatica.co/web/product/medium/202612/35a078a8445683cc0775c2e137287bb3.jpg",
-   "site": "https://aromatica.co"
+   "site": "https://aromatica.co",
+   "tone": "#86bf95"
   },
   {
    "company": "토니모리",
    "brand": "토니모리",
    "product": "원더 세라마이드 모찌 세럼",
    "img": "https://cdn.shopify.com/s/files/1/1531/1435/products/WonderCeramideMochiAmpoule.png",
-   "site": "https://tonymoly.us"
+   "site": "https://tonymoly.us",
+   "tone": "#ff8fab"
   },
   {
    "company": "삐아",
    "brand": "삐아",
    "product": "오버 글레이즈",
    "img": "https://cdn-pro-web-250-115.cdn-nhncommerce.com/sky007com_godomall_com/data/goods/25/03/12/1000000166/1000000166_add3_044.jpg",
-   "site": "https://bbia.co.kr"
+   "site": "https://bbia.co.kr",
+   "tone": "#d27c94",
+   "crop": [
+    0.2,
+    0,
+    0.64,
+    0.852
+   ]
   }
  ]
 }

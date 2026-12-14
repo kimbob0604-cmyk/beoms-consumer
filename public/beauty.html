@@ -1,20 +1,18 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" style="--field:#86bf95">
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#fbf8f6">
-<title>화장품, Beom's Consumer</title>
+<title>밸류체인, Beom's Consumer</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<!-- 세리프는 대표 제목에만 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@300;400&display=swap">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/consumer.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/beauty.css">
-<link rel="stylesheet" href="css/rank.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -22,67 +20,32 @@
 </head>
 <body class="beauty">
 <header class="top">
-  <div class="brand"><span class="bt-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Beom's Consumer</div>
-  <nav class="tabs">
-    <a class="tab" href="./">오늘</a>
-    <a class="tab on" href="beauty.html" aria-current="page">화장품</a>
-    <a class="tab" href="export.html">수출 업황</a>
+  <a class="brand" href="./">Beom's Consumer</a>
+  <nav class="tabs" aria-label="화면">
+    <a class="tab" href="./">홈</a>
+    <a class="tab on" href="beauty.html" aria-current="page">밸류체인</a>
+    <a class="tab" href="export.html">수출</a>
     <a class="tab" href="demand.html">해외 수요</a>
     <a class="tab" href="stocks.html">종목</a>
-    <a class="tab" href="calls.html">컨콜</a>
-  </nav>
-  <nav class="bt-jump" aria-label="이 화면 안에서 이동">
-    <a href="#rank">섹터 순위</a><a href="#shelf">대표 제품</a><a href="#answers">결론</a><a href="#charts">차트</a><a href="#demand">비교표</a><a href="#sources">근거와 출처</a>
+    <a class="tab" href="calls.html">소식</a>
   </nav>
   <div class="top-right">
-    <span class="muted small" id="asof"></span>
-    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환">◐</button>
+    <span id="asof"></span>
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
   </div>
 </header>
-
+<section class="stage">
+  <div class="stage-copy"><h1 id="hero-title">밸류체인</h1><p class="bt-interp" id="interp"></p></div>
+  <div class="stage-art" data-cut="아로마티카 로즈마리 루트 인핸서" aria-hidden="true"></div>
+</section>
 <main class="bt">
-  <section class="br" id="rank" aria-label="화장품 섹터 순위"></section>
   <section class="bt-hero" id="hero" aria-labelledby="hero-title">
-    <div class="bt-lead">
-      <div class="bt-title"><h1 id="hero-title">화장품</h1><svg class="bt-swipe" viewBox="0 0 160 36" aria-hidden="true" focusable="false">
-        <defs>
-          <linearGradient id="swg" x1="0" x2="1" y1="0" y2="0"><stop class="c1" offset="0" stop-opacity=".95"/><stop class="c1" offset=".58" stop-opacity=".8"/><stop class="c1" offset="1" stop-opacity=".05"/></linearGradient>
-          <filter id="swf" x="-15%" y="-45%" width="130%" height="190%" color-interpolation-filters="sRGB">
-            <feTurbulence type="fractalNoise" baseFrequency=".03 .14" numOctaves="2" seed="5" result="flow"/>
-            <feDisplacementMap in="SourceGraphic" in2="flow" scale="5" xChannelSelector="R" yChannelSelector="G" result="smear"/>
-            <feTurbulence type="fractalNoise" baseFrequency=".014 .34" numOctaves="2" seed="9" result="lines"/>
-            <feColorMatrix in="lines" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.5 .12" result="streak"/>
-            <feComposite in="smear" in2="streak" operator="in" result="brushed"/>
-            <feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="1" seed="2" result="grit"/>
-            <feColorMatrix in="grit" values="0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -.48" result="specks"/>
-            <feComposite in="specks" in2="brushed" operator="atop" result="grained"/>
-            <feGaussianBlur in="grained" stdDeviation=".55"/>
-          </filter>
-          <filter id="swb" x="-30%" y="-90%" width="160%" height="280%"><feGaussianBlur stdDeviation="2.6"/></filter>
-          <filter id="swh" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation=".45"/></filter>
-          <filter id="swg2" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="1.3"/></filter>
-        </defs>
-        <path class="shadow" filter="url(#swb)" opacity=".34" stroke="none" d="M11 30C24 20 58 24 98 16C120 12 138 11 148 12C134 18 110 21 86 27C56 35 22 38 11 30Z"/>
-        <g filter="url(#swf)">
-          <path fill="url(#swg)" d="M6 25C5 15 17 8 33 9C55 10 78 13 105 8C126 4 147 3 156 6C146 9 153 11 139 13C149 16 131 19 117 19C101 21 91 22 75 27C55 33 35 35 22 33C11 32 7 30 6 25Z"/>
-          <ellipse class="dab" cx="26" cy="22" rx="19" ry="11" transform="rotate(-14 26 22)"/>
-        </g>
-        <g filter="url(#swg2)">
-          <path class="vein" fill="none" stroke-width="2.6" stroke-linecap="round" opacity=".42" d="M16 29C36 31 58 26 79 21C96 17 112 17 130 14"/>
-          <path class="vein" fill="none" stroke-width="1.4" stroke-linecap="round" opacity=".3" d="M36 16C56 18 80 17 104 12"/>
-          <path class="shine" stroke-width="5.5" opacity=".62" d="M15 21C24 13 40 16 62 16C84 16 100 12 128 8"/>
-        </g>
-        <path class="shine" filter="url(#swh)" stroke-width="1.3" opacity=".75" d="M19 18C27 13 40 14 54 15"/>
-      </svg></div>
-      <p class="bt-interp" id="interp"></p>
-      <figure class="bt-fig">
-        <div class="bt-plot" id="hero-chart"></div>
-        <figcaption id="hero-cap"></figcaption>
-      </figure>
-    </div>
     <dl class="bt-metrics" id="kpis"></dl>
+    <figure class="bt-fig">
+      <div class="bt-plot" id="hero-chart"></div>
+      <figcaption id="hero-cap"></figcaption>
+    </figure>
   </section>
-  <section class="ps" id="shelf" aria-label="대표 제품"></section>
   <section class="bt-chain" id="chain" aria-label="밸류체인"></section>
   <section class="bt-firmsec" id="firms"></section>
   <section id="answers"></section>
@@ -94,16 +57,17 @@
 
 <footer id="foot"></footer>
 
-<!-- util/plot/dartfmt/fund/stock 은 범스보드 public/js 의 것 (serve.py 가 내준다). 종목 이름을 누르면 범스보드와 같은 패널 -->
+<!-- util, plot, dartfmt, fund, stock 은 범스보드 public/js 의 것 (serve.py 가 내준다). 종목 이름을 누르면 범스보드와 같은 패널 -->
 <script src="js/dots.js"></script>
 <script src="js/lock.js"></script>   <!-- 배포본에서만 잠금 (publish.py) -->
 <script src="js/util.js"></script>
+<script src="js/only.js"></script>
 <script src="js/plot.js"></script>
 <script src="js/dartfmt.js"></script>
 <script src="js/fund.js"></script>
 <script src="js/stock.js"></script>
 <script src="js/ui.js"></script>
-<script src="js/rank.js"></script>
+<script src="js/stage.js"></script>
 <script src="js/beauty.js"></script>
 </body>
 </html>

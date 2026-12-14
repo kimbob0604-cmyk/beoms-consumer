@@ -485,7 +485,8 @@ def products(firms, path=ROOT / 'beauty_products.json'):
         if x['company'] not in codes:
             print(f"  제품 사진: 표에 없는 회사 {x['company']}")
             continue
-        out.append({'c': codes[x['company']], 'brand': x['brand'], 'product': x['product'], 'img': x['img'], 'site': x['site']})
+        out.append({'c': codes[x['company']], 'brand': x['brand'], 'product': x['product'], 'img': x['img'], 'site': x['site'],
+                    'tone': x.get('tone', '#e6e3ea')})
     return out
 
 
@@ -504,9 +505,11 @@ def build():
         m, p = r.get('m') or {}, r.get('prev') or {}
         s = {**s, 'rq': restated(fund, s['c'], s.get('rq') or {})}
         rev, basis = revenue(s, segment_quarters(fund, s['c'], SEGMENT[s['c']][0]) if s['c'] in SEGMENT else {})
-        nc = s.get('nc') or {}
+        nc, por = s.get('nc') or {}, (s.get('gx') or {}).get('por')
         cns = (s.get('cnsq') or {}).get(nc.get('q') or '', [None])[0]
-        firms.append({'c': s['c'], 'n': s['n'], 'stage': label(s['stage']), 'mc': s.get('mc'), 'por': (s.get('gx') or {}).get('por'), 'rev': rev, 'full': s.get('rq') or {},
+        firms.append({'c': s['c'], 'n': s['n'], 'stage': label(s['stage']),
+                      # p, ch 가 있으면 화면(util.js)이 실시간 시세로 시총을 맞춘다. op1(내년 영업이익)로 POR 도 같이 움직인다
+                      'mc': s.get('mc'), 'p': s.get('p'), 'ch': s.get('ch'), 'por': por, 'op1': s['mc'] / por if por and s.get('mc') else None, 'rev': rev, 'full': s.get('rq') or {},
                       'basis': basis, 'excluded': EXCLUDE.get(s['c']), 'opm': m.get('op_margin'), 'gm': m.get('gross_margin'), 'gm_prev': p.get('gross_margin'),
                       'dio': m.get('dio'), 'dio_prev': p.get('dio'), 'flags': r.get('flags') or [],
                       'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns), 'mae': (nc.get('mix') or {}).get('mae')} if nc.get('est') is not None else None})

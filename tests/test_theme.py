@@ -3,6 +3,7 @@
 화장품 탭 디자인을 전 탭으로 넓힐 때 가장 쉽게 깨지는 것은 둘이다.
 한 탭만 theme.css 를 안 읽는 것, 그리고 흐린 글자가 배경에 묻히는 것.
 """
+import json
 import re
 import unittest
 from pathlib import Path
@@ -37,7 +38,8 @@ class ThemeLinkTest(unittest.TestCase):
             self.assertLess(html.index('css/ui.css'), html.index('css/theme.css'), name)
             if 'css/beauty.css' in html:  # 화장품 고유 규칙이 공통 테마를 덮어야 한다
                 self.assertLess(html.index('css/theme.css'), html.index('css/beauty.css'), name)
-            self.assertIn('Noto+Serif+KR', html, name)
+            self.assertIn('family=Hahmlet', html, name)
+            self.assertIn('--field:#', html, name)  # 탭마다 제품 색 한 칸
             self.assertEqual(html.count('aria-current="page"'), 1, name)
 
     def test_publish_ships_theme(self):
@@ -54,6 +56,16 @@ class ThemeContrastTest(unittest.TestCase):
                     self.assertGreaterEqual(
                         contrast(t[fg], t[bg]), 4.5,
                         f'{selector} {fg} {t[fg]} on {bg} {t[bg]}')
+
+    def test_field_text_is_readable_on_every_product_tone(self):
+        """색면 위 글자는 늘 먹색이다. 새 제품 색이 너무 어두우면 여기서 걸린다"""
+        ink = tokens(':root')['--on-field']
+        tones = [x['tone'] for x in json.loads((ROOT / 'beauty_products.json').read_text(encoding='utf-8'))['items']]
+        pages = [re.search(r'--field:(#[0-9a-f]{6})', (ROOT / 'public' / n).read_text(encoding='utf-8')).group(1) for n in PAGES]
+        pans = re.findall(r'--pan: (#[0-9a-f]{6})', (ROOT / 'public' / 'css' / 'home.css').read_text(encoding='utf-8'))
+        self.assertEqual(len(pans), 5)
+        for tone in tones + pages + pans:
+            self.assertGreaterEqual(contrast(ink, tone), 4.5, tone)
 
 
 if __name__ == '__main__':
