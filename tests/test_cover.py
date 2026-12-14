@@ -38,7 +38,7 @@ class CoverTest(unittest.TestCase):
 
     def test_no_middle_dot(self):
         for text in (CSS, JS, HTML[HTML.index('class="cover"'):HTML.index('<main>')]):
-            self.assertNotRegex(text, '[·ㆍ・‧]')
+            self.assertNotRegex(text, '[\u00b7\u318d\u30fb\u2027]')
 
 
 if __name__ == '__main__':
