@@ -77,7 +77,7 @@
       <div class="hm-tag${flash(f.c)}"><p class="hm-co">${link(f)}</p>
         <p class="hm-price">${q ? `<span>${roll(`p${f.c}`, comma(q.p), q.p >= (last[f.c] ?? 0))}<small>원</small></span>` : '<small>시세 없음</small>'}<b class="${tone(q?.ch)}">${pct2(q?.ch)}</b></p>
         <dl>${fact('시가총액', U.eok(cap(f)))}${fact('내년 POR', f.por ? `${por(f).toFixed(1)}배` : '–')}${fact(`${(f.q || data.q).slice(-1)}분기 매출`, pct1(f.yoy))}</dl></div>
-      <p class="hm-links"><a href="stocks.html?s=${f.c}&v=table">수출과 매출 보기</a><a href="${esc(p.site)}" target="_blank" rel="noopener noreferrer">공식몰</a></p>`;
+      <p class="hm-links"><a href="stocks.html?s=${f.c}&v=table">수출과 매출 보기</a><a href="${url(p.site)}" target="_blank" rel="noopener noreferrer">공식몰</a></p>`;
     const bar = $('shades'), left = bar.querySelector('ul')?.scrollLeft || 0, focus = bar.contains(document.activeElement);
     bar.innerHTML = `<ul>${rows.map(r => `<li><button type="button" data-shade="${esc(keyOf(r.p))}" aria-pressed="${keyOf(r.p) === picked}" aria-label="${esc(`${keyOf(r.p)}, ${pct2(quote(r.f.c)?.ch)}`)}">
       <i style="background:${r.p.tone}"></i><span>${esc(r.p.brand)}</span><b>${pct2(quote(r.f.c)?.ch)}</b></button></li>`).join('')}</ul>`;
