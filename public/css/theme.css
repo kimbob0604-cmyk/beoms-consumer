@@ -1,0 +1,200 @@
+/* 전 탭 공통 테마 — 화장품 탭(beauty.css)의 로즈 베이지·플럼·크림 디자인을
+   오늘·수출 업황·해외 수요·종목·컨콜 탭까지 넓힌다.
+   app.css → consumer.css → ui.css → theme.css → (화장품만 beauty.css) 순으로 읽힌다.
+   화장품 탭 고유 규칙은 beauty.css가 뒤에서 덮으므로 여기서는 공통 뼈대만 둔다.
+   가시성: 보조·흐린 글자와 상승·하락 색은 배경 대비 4.5:1 이상으로 맞췄다
+   (tests/test_theme.py가 계산으로 지킨다). */
+
+:root {
+  --bg: #fbf8f6;
+  --card: #fffdfb;
+  --surface: #fdfbf9;
+  --text: #251b22;
+  --sub: #4a3a42;
+  --muted: #5d4c55;
+  --line: #ddcfc6;
+  --hover: #f5efeb;
+  --chip: #f1ebe6;
+  --head-bg: #fbf8f6;
+  --grid: #e6dbd3;
+  --tip-bg: #ffffff;
+  --up: #a8261f;
+  --down: #174fa3;
+  --accent: #5e254e;
+  --plum: #4c2144;
+  --rose: #7a5a6d;
+  --bar: #99807a;
+  --cream: #d9c2b5;
+  --cream-deep: #a98271;
+  --gloss: #ffffff;
+  --shadow: 0 1px 2px rgba(76, 33, 68, .05), 0 8px 24px -18px rgba(76, 33, 68, .35);
+  --shade0: #d5c2b8;
+  --shade1: #bea398;
+  --shade2: #9f8276;
+  --shade3: #765264;
+  --shade4: #4c2144;
+  --serif: "Noto Serif KR", "AppleMyungjo", "Nanum Myeongjo", serif;
+  --focus: #5e254e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171117;
+    --card: #201821;
+    --surface: #241b26;
+    --text: #f4ecef;
+    --sub: #dcc9d3;
+    --muted: #c9b3bf;
+    --line: #4a3a46;
+    --hover: #2b212c;
+    --chip: #2e2430;
+    --head-bg: #171117;
+    --grid: #3a2e38;
+    --tip-bg: #2a202c;
+    --up: #ff8a7a;
+    --down: #8db8ff;
+    --accent: #e3a8cd;
+    --plum: #f0c9df;
+    --rose: #c9a3b8;
+    --bar: #b08d84;
+    --cream: #6b4d5e;
+    --cream-deep: #9a7488;
+    --gloss: #2e2430;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px -18px rgba(0, 0, 0, .8);
+    --shade0: #8a6a72;
+    --shade1: #a98271;
+    --shade2: #c4a08e;
+    --shade3: #e0bfa9;
+    --shade4: #f0c9df;
+    --focus: #e3a8cd;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #171117;
+  --card: #201821;
+  --surface: #241b26;
+  --text: #f4ecef;
+  --sub: #dcc9d3;
+  --muted: #c9b3bf;
+  --line: #4a3a46;
+  --hover: #2b212c;
+  --chip: #2e2430;
+  --head-bg: #171117;
+  --grid: #3a2e38;
+  --tip-bg: #2a202c;
+  --up: #ff8a7a;
+  --down: #8db8ff;
+  --accent: #e3a8cd;
+  --plum: #f0c9df;
+  --rose: #c9a3b8;
+  --bar: #b08d84;
+  --cream: #6b4d5e;
+  --cream-deep: #9a7488;
+  --gloss: #2e2430;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 10px 28px -18px rgba(0, 0, 0, .8);
+  --shade0: #8a6a72;
+  --shade1: #a98271;
+  --shade2: #c4a08e;
+  --shade3: #e0bfa9;
+  --shade4: #f0c9df;
+  --focus: #e3a8cd;
+}
+
+/* 바탕 — 크림 광택이 위쪽에 은은하게 번지는 로즈 베이지 종이 */
+body {
+  background:
+    radial-gradient(1100px 420px at 78% -120px, color-mix(in srgb, var(--cream) 38%, transparent), transparent 65%),
+    var(--bg);
+    background-repeat: no-repeat;
+    background-size: 100% 520px, auto;
+  color: var(--text);
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+::selection { background: color-mix(in srgb, var(--cream) 65%, transparent); color: var(--text); }
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 머리말 — 워드마크는 세리프, 로고 표식은 파운데이션 단계 막대 */
+.top {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.brand {
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: var(--text);
+}
+body:not(.beauty) .brand::before {
+  width: 30px;
+  height: 18px;
+  border-radius: 3px;
+  background: linear-gradient(90deg,
+    var(--shade0) 0 20%, var(--shade1) 20% 40%, var(--shade2) 40% 60%,
+    var(--shade3) 60% 80%, var(--shade4) 80% 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--plum) 18%, transparent);
+}
+
+/* 탭 — 검은 알약 대신 플럼 밑줄. 지금 탭은 굵기·색·밑줄 셋으로 드러난다 */
+.tabs { gap: 4px; }
+.tab {
+  padding: 7px 12px;
+  border-radius: 8px 8px 0 0;
+  color: var(--sub);
+  font-weight: 550;
+}
+.tab:hover { background: var(--hover); color: var(--text); }
+.tab.on {
+  background: transparent;
+  color: var(--plum);
+  font-weight: 750;
+  box-shadow: inset 0 -3px 0 var(--plum);
+}
+
+/* 제목 — 세리프로 화장품 탭과 같은 목소리 */
+main h1 {
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: -.015em;
+  color: var(--text);
+}
+.card > h2, .card h2:first-child {
+  font-family: var(--serif);
+  letter-spacing: -.01em;
+}
+
+/* 카드·칩·버튼 — 따뜻한 선과 플럼 그림자 */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.chip { background: var(--chip); color: var(--sub); }
+button { color: inherit; }
+button:hover { border-color: var(--cream-deep); }
+
+/* 표 — 머리글은 또렷하게, 숫자는 자릿수 정렬 */
+table.tbl thead th { color: var(--sub); font-weight: 700; }
+table.tbl thead th.sorted { color: var(--accent); }
+
+/* 작은 글자 — 흐리게 죽이지 않는다 */
+.muted, .note, .cap, small { color: var(--muted); }
+
+@media (max-width: 640px) {
+  .tab { padding: 7px 9px; }
+  main h1 { font-size: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab { transition: none; }
+}
