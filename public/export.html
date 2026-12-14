@@ -11,13 +11,14 @@
 <link rel="stylesheet" href="css/consumer.css">
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/cover.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
 <script src="js/turn.js"></script>
 </head>
-<body>
+<body class="has-cover">
 <header class="top">
   <a class="brand" href="./">Beom's Consumer</a>
   <nav class="tabs" aria-label="화면">
@@ -33,17 +34,22 @@
     <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
   </div>
 </header>
-<section class="stage">
-  <div class="stage-copy"><h1>수출</h1><p>어떤 화장품이 어느 나라로 얼마나 나가는지 봅니다. 품목을 누르면 월 차트, 나라, 시군구가 열립니다.</p></div>
-  <div class="stage-art" data-cut="메디큐브 PDRN 핑크 펩타이드 세럼" aria-hidden="true"></div>
+<section class="cover" aria-labelledby="cover-h">
+  <div class="cover-copy">
+    <h1 id="cover-h">어느 나라가 더 사는가</h1>
+    <div class="cover-num" id="cover-num" aria-live="polite"></div>
+    <a class="cover-go" href="#filters">자료로 바로</a>
+  </div>
+  <div class="cover-art"><div class="cover-shot" data-cut="메디큐브 PDRN 핑크 펩타이드 세럼"></div></div>
 </section>
 <main>
   <section class="filters" id="filters"></section>
-  <section id="prelim"></section>
-  <section id="decomp"></section>
-  <section id="heat"></section>
+  <section id="prelim" data-rail="전체"></section>
+  <section id="decomp" data-rail="품목과 국가"></section>
+  <section id="heat" data-rail="품목 × 국가"></section>
   <section class="cs-groups" id="groups" data-rail="품목 흐름"></section>
   <section class="card cs-detail" id="group-detail" hidden></section>
+  <section id="firms" data-rail="회사"></section>
   <section id="surge"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
@@ -63,5 +69,6 @@
 <script src="js/stage.js"></script>
 <script src="js/rail.js"></script>
 <script src="js/consumer.js"></script>
+<script src="js/cover.js"></script>
 </body>
 </html>

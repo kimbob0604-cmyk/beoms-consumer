@@ -1,0 +1,59 @@
+/* 탭 표지 (docs/design-plan.md 13절, 지금은 수출 탭 견본).
+   첫 화면은 색면에 문장, 핵심 숫자 하나, 큰 제품. 내려가면 제품은 머물고 색이 바탕색으로 옅어지며 자료가 시작된다.
+   색 옅어짐은 배경 그라데이션이라 스크롤만으로 되고, 글과 숫자는 늘 단색 색면 위에 있어 대비가 변하지 않는다. */
+.cover { --first: calc(100vh - 64px); --first: calc(100svh - 64px); --tail: 70vh; --tail: 70svh;
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-template-rows: auto var(--tail);
+  column-gap: 40px; padding: 0 max(40px, calc(50vw - 680px));
+  color: var(--on-field); background: linear-gradient(var(--field) var(--first), var(--bg) 100%); }
+.cover-copy { grid-column: 1; grid-row: 1; min-height: min(var(--first), 860px); display: flex; flex-direction: column; justify-content: center; padding: 32px 0; }
+.cover h1 { margin: 0; max-width: 11em; font-size: clamp(32px, 3.6vw, 48px); line-height: 1.18; letter-spacing: -.035em; }
+.cover-num { min-height: 168px; margin: 36px 0 0; }
+.cover-num p { margin: 0; font-size: 15px; font-weight: 500; }
+.cover-num strong { display: block; margin: 4px 0 2px; font-size: clamp(56px, 8vw, 112px); line-height: 1.02; letter-spacing: -.05em; }
+.cover-num .d { font-size: 20px; font-weight: 700; }
+.cover-num small { display: block; margin-top: 8px; font-size: 13px; color: var(--on-field); }
+.cover-go { align-self: flex-start; margin-top: 28px; padding: 13px 22px; border-radius: 999px; background: var(--on-field); color: var(--field); font-size: 15px; font-weight: 700; text-decoration: none; }
+body .cover :focus-visible { outline-color: var(--on-field); }
+
+/* 제품은 머문다 (sticky) */
+.cover-art { grid-column: 2; grid-row: 1 / 3; align-self: start; position: sticky; top: 64px; height: var(--first); max-height: 924px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.cover-art .cover-shot { height: 88%; display: flex; justify-content: center; }
+.cover-art .st-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 34px 34px color-mix(in srgb, var(--field) 45%, #2a1420 55%));
+  animation: cover-reveal .9s var(--ease) backwards; }
+/* Mask Reveal: 사진이 들어올 때 한 번. 다른 곳에는 쓰지 않는다 */
+@keyframes cover-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(-50% -80% -50% -80%); } }
+/* 내려가면 제품이 조금 작아지며 오른쪽 위로 비켜난다. 지원하지 않는 브라우저는 그대로 머문다 */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .cover { view-timeline: --cover block; }
+    .cover-art .cover-shot { animation: cover-settle linear both; animation-timeline: --cover; animation-range: exit-crossing 0% exit-crossing 45%; transform-origin: 90% 0; }
+    @keyframes cover-settle { to { transform: scale(.7); } }
+  }
+}
+
+/* 탭 아래 자료는 색면에서 이어지므로 위 여백을 줄인다 */
+.cover + main { padding-top: 24px; }
+
+/* Bounce: 칩과 버튼만. 누르면 살짝 눌렸다가 되튄다 */
+.cover-go, .has-cover main .seg button, .has-cover main .cs-sel, .has-cover main .cs-more { transition: transform .35s cubic-bezier(.34, 1.5, .64, 1); }
+.cover-go:active, .has-cover main .seg button:active, .has-cover main .cs-sel:active, .has-cover main .cs-more:active { transform: scale(.94); }
+.cs-reg-m { display: none; }
+@media (max-width: 760px) {
+  #firms .cs-reg, #firms .cs-long { display: none; }
+  #firms .cs-reg-m { display: block; max-width: 11em; white-space: normal; }
+  /* 좁은 화면은 한 줄: 문장과 숫자 다음에 제품. 제품이 머물 때 글이 사진 위를 지나지 않게 */
+  .cover { --first: calc(100svh - 56px - 58px); --tail: 30svh; display: block; padding: 0 18px; background: linear-gradient(var(--field) var(--first), var(--bg) 100%); }
+  .cover::after { content: ""; display: block; height: var(--tail); }
+  .cover-copy { min-height: 0; padding: 20px 0 0; }
+  .cover-num { min-height: 140px; margin-top: 18px; }
+  .cover-go { margin-top: 16px; }
+  .cover-art { top: 6svh; height: 46svh; margin-top: 16px; }
+  .cover-art .cover-shot { height: 100%; }
+}
+/* 낮은 화면과 동작 줄이기: 옅어지는 구간 없이 한 화면 */
+@media (max-height: 599px), (prefers-reduced-motion: reduce) {
+  .cover { --tail: 0px; background: var(--field); }
+  .cover::after { content: none; }
+  .cover-art { position: static; }
+  .cover-art .st-img { animation: none; }
+}
