@@ -75,7 +75,7 @@
     const sectors = Object.keys(data.chains);
     $('filters').innerHTML = `<div class="frow">
       ${pg.seg('sector', [['all', '전체'], ...sectors.map(s => [s, s])])}
-      ${has('table') || has('news') ? `<input type="search" data-q="q" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">` : ''}
+      ${has('table') || has('news') ? `<input type="search" data-q="q" aria-label="종목명·코드 검색" placeholder="종목명·코드 검색" value="${U.esc(st.q)}" autocomplete="off">` : ''}
       <span class="muted small">수출 통계 ${ymLabel(data.last_ym)}월까지 · 시군구 ${data.sgg_from ? `${ymLabel(data.sgg_from)}~${ymLabel(data.sgg_to)}` : '없음'} · 환율 ${data.fx_last.toLocaleString('ko-KR')}원</span>
     </div><div class="frow cs-chips" id="fchips" hidden></div>`;
     renderChips();
