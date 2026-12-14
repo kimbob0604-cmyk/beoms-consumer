@@ -6,6 +6,7 @@
   const SHORT = { '원료/소재': '원료', '용기/부자재': '용기', 'ODM/OEM': 'ODM', '브랜드': '브랜드', '유통/플랫폼': '유통' };
   const $ = id => document.getElementById(id);
   const esc = t => U.esc(String(t));
+  const url = u => (/^https?:\/\//i.test(u || '') ? U.esc(u) : '#');   // 바깥 주소는 http, https 만
   const link = f => Stock.link({ c: f.c, n: f.n });
   const comma = v => Math.round(v).toLocaleString('ko-KR');
   const pct2 = v => (v == null ? '–' : `${v > 0.004 ? '+' : v < -0.004 ? '−' : ''}${Math.abs(v).toFixed(2)}%`);
@@ -161,7 +162,7 @@
       if (out.length === 8) break;
     }
     $('headlines').innerHTML = `<div class="hm-head"><h2>소식</h2><a class="hm-go" href="calls.html">기사와 컨콜 모두 보기</a></div>
-      <ul class="heads">${out.map(x => `<li><span>${x.cs[0] ? esc(news.names[x.cs[0]] || '') : esc(x.ks[0])}</span><a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><time>${+x.d.slice(5, 7)}/${+x.d.slice(8, 10)} ${x.d.slice(11, 16)}</time></li>`).join('')}</ul>`;
+      <ul class="heads">${out.map(x => `<li><span>${x.cs[0] ? esc(news.names[x.cs[0]] || '') : esc(x.ks[0])}</span><a href="${url(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><time>${+x.d.slice(5, 7)}/${+x.d.slice(8, 10)} ${x.d.slice(11, 16)}</time></li>`).join('')}</ul>`;
   }
 
   // ---------- 움직임 ----------
