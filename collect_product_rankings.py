@@ -147,7 +147,7 @@ def main() -> int:
     else:
         new, code = collect(old, now)
     save(new)
-    print(f'{"새로 받음" if code == 0 else new["why"] + " 이전 값 유지"}. 마지막 성공 {new.get("ok_at") or "없음"}, 몰 {len(new.get("malls", []))}곳 {sum(len(m["items"]) for m in new.get("malls", []))}개')
+    print(f'{"새로 받음" if code == 0 else new["why"] + ". 이전 값 유지"}. 마지막 성공 {new.get("ok_at") or "없음"}, 몰 {len(new.get("malls", []))}곳 {sum(len(m["items"]) for m in new.get("malls", []))}개')
     return code
 
 

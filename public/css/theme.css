@@ -34,17 +34,19 @@
   --on-field: #17141a;
   --ease: cubic-bezier(.16, 1, .3, 1);
   --rail: 176px;
+  --tint: 26%; --tint-on: 34%;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #121013; --card: #121013; --surface: #1c1a1f; --text: #f5f3f6; --sub: #cfcad4; --muted: #a8a2af; --line: #343039; --hover: #1c1a1f; --chip: #26232a; --chip-on: #45404c;
+    --tint: 12%; --tint-on: 18%; --bg: #121013; --card: #121013; --surface: #1c1a1f; --text: #f5f3f6; --sub: #cfcad4; --muted: #a8a2af; --line: #343039; --hover: #1c1a1f; --chip: #26232a; --chip-on: #45404c;
     --head-bg: #121013; --grid: #2a272e; --tip-bg: #26232a; --up: #ff7d7d; --down: #86afff; --accent: #ff9ebd; --plum: #f5f3f6; --rose: #6d6775; --bar: #a8566c; --focus: #f5f3f6; --shadow: none;
     --dc0: #e2688f; --dc1: #d98a44; --dc2: #5a90da; --dc3: #d9bb48; --dc4: #9d78d8; --dc5: #4f9c70; --dc6: #e3bccb; --dco: #5d5866;
   }
 }
 :root[data-theme="dark"] {
   --bg: #121013;
+  --tint: 12%; --tint-on: 18%;
   --card: #121013;
   --surface: #1c1a1f;
   --text: #f5f3f6;
@@ -150,8 +152,8 @@ main .linkish { text-decoration: none; }
 
 /* 품목 카드 */
 main .cs-groups { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
-main .cs-g { padding: 22px 22px 18px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--field) 26%, var(--bg)); transition: background .25s; }
-main .cs-g:hover, main .cs-g.on { background: color-mix(in srgb, var(--field) 58%, var(--bg)); }
+main .cs-g { padding: 22px 22px 18px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--field) var(--tint), var(--bg)); transition: background .25s, box-shadow .25s; }
+main .cs-g:hover, main .cs-g.on { background: color-mix(in srgb, var(--field) var(--tint-on), var(--bg)); } main .cs-g.on { box-shadow: inset 0 0 0 2px var(--field); }
 main .cs-g header b { font-size: 17px; font-weight: 600; } main .cs-g header small { display: none; }
 main .cs-g .cs-spark polyline { stroke: var(--text); stroke-width: 1.6; }
 main .cs-chip { border-radius: 8px; border: 0; background: var(--surface); box-shadow: none; padding: 12px 14px; }
