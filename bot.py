@@ -7,7 +7,9 @@
   범스보드 earn_alert.py(실적 공시 속보 — 범스보드 tg_notify.py 가 이 폴더 .env 의 같은 값을 읽는다).
 - 처음 설정: python3 consumer_bot.py setup (토큰 확인, 봇에게 /start 를 보낸 대화 번호를 찾아 .env 에 적는다)
 """
+import html
 import os
+import re
 from pathlib import Path
 
 import requests
@@ -65,11 +67,21 @@ def send(text: str, token: str, chat: str, preview: bool = False) -> None:
             raise RuntimeError(f'텔레그램 전송 실패 HTTP {r.status_code}: {r.text[:200]}')
 
 
-def send_photo(path, caption: str, token: str, chat: str) -> None:
-    """그림 한 장 + 짧은 설명(HTML, 1,024자까지). export_watch.py — 월간 수출 확정치 차트"""
+CAPTION_MAX = 1024          # 사진 설명 한도. 텔레그램은 HTML 태그를 뺀 글자로 센다
+
+
+def caption_len(text: str) -> int:
+    """태그를 빼고 &amp; 같은 표기를 푼 글자 수 (텔레그램과 같은 UTF-16 단위)"""
+    return len(html.unescape(re.sub(r'<[^>]+>', '', text)).encode('utf-16-le')) // 2
+
+
+def send_photo(path, caption: str, token: str, chat: str, silent: bool = False) -> None:
+    """그림 한 장 + 설명(HTML, 태그 빼고 1,024자까지). silent=True 는 알림 소리 없이. export_watch.py(월간 수출 확정치)"""
+    if caption_len(caption) > CAPTION_MAX:
+        caption = caption[:1020]
     with open(path, 'rb') as f:
         r = requests.post(f'https://api.telegram.org/bot{token}/sendPhoto',
-                          data={'chat_id': chat, 'caption': caption[:1020], 'parse_mode': 'HTML'},
+                          data={'chat_id': chat, 'caption': caption, 'parse_mode': 'HTML', 'disable_notification': 'true' if silent else 'false'},
                           files={'photo': (Path(path).name, f, 'image/png')}, timeout=60)
     if r.status_code != 200 or not r.json().get('ok'):
         raise RuntimeError(f'텔레그램 사진 전송 실패 HTTP {r.status_code}: {r.text[:200]}')

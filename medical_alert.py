@@ -20,7 +20,8 @@ from pathlib import Path
 import requests
 
 from bot import send, send_album, tg_target          # @beomjun_consumer_bot
-from export_watch import _font, _pct
+from export_watch import _pct
+from tg_chart import stack
 
 ROOT = Path(__file__).resolve().parent
 TRADE_DB = ROOT / 'db' / 'trade.db'
@@ -88,62 +89,22 @@ def message(w: dict) -> str:
 
 
 # ------------------------------------------------------------
-# 차트 (다올 그림 모양: 흰 바탕, 위 가운데 범례, 왼쪽 위 '(십억원)', 왼쪽·아래 축만)
+# 차트 (다올 그림 모양, 그리기는 tg_chart.py)
 # ------------------------------------------------------------
 
-def _stack(series: list, months: list, colors: tuple, path: Path, title: str, ticks: list, labels: list) -> Path:
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    _font()
-    fig, ax = plt.subplots(figsize=(9.6, 3.9), dpi=160)
-    fig.patch.set_facecolor('white')
-    fig.subplots_adjust(left=0.075, right=0.985, top=0.78, bottom=0.14)
-    x = list(range(len(months)))
-    base = [0.0] * len(months)
-    for (name, color), ys in zip(colors, series):
-        ax.bar(x, ys, bottom=base, width=0.72, color=color, label=name, linewidth=0)
-        base = [b + y for b, y in zip(base, ys)]
-    ax.set_xlim(-0.8, len(months) - 0.2)
-    ax.set_ylim(0, None)
-    ax.set_xticks(ticks)
-    ax.set_xticklabels(labels, fontsize=9.5, color='#222222')
-    ax.tick_params(axis='y', labelsize=9.5, colors='#222222', length=3)
-    ax.tick_params(axis='x', length=3)
-    for side in ('top', 'right'):
-        ax.spines[side].set_visible(False)
-    for side in ('left', 'bottom'):
-        ax.spines[side].set_color('#7f7f7f')
-        ax.spines[side].set_linewidth(0.8)
-    ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=len(colors), frameon=False, fontsize=9.5,
-              handlelength=0.7, handleheight=0.7, handletextpad=0.35, columnspacing=1.0)
-    fig.text(0.075, 0.80, '(십억원)', fontsize=9.5, color='#222222', ha='center', va='bottom')
-    fig.text(0.012, 0.955, title, fontsize=12.5, fontweight='bold', color='#111111', va='center')
-    fig.text(0.012, 0.03, SRC, fontsize=8, color='#7f7f7f')
-    path.parent.mkdir(exist_ok=True)
-    fig.savefig(path, facecolor='white', metadata={'Software': None})
-    plt.close(fig)
-    return path
-
-
 def chart_dept(w: dict, path: Path = PNG_DEPT) -> Path:
-    months = sorted(w['g'])
+    months, last = sorted(w['g']), w['last']
     cat = lambda ym, c: w['g'][ym].get(c, 0) + (w['g'][ym].get('한약방', 0) if c == '한의학과' else 0)
-    series = [[cat(ym, c) / 1e9 for ym in months] for c, _ in DEPT]
-    ticks = [i for i, ym in enumerate(months) if ym[5:] == '01' and int(ym[:4]) % 2 == 0]
-    last = w['last']
-    return _stack(series, months, DEPT, path, f'진료과별 외국인 의료관광 소비 (~{last[:4]}.{int(last[5:])}월)',
-                  ticks, [months[i][:4] for i in ticks])
+    series = [(c, color, [cat(ym, c) / 1e9 for ym in months]) for c, color in DEPT]
+    title = f'진료과별 외국인 의료관광 소비 (~{last[:4]}.{int(last[5:])}월)'
+    return stack([{'title': title, 'unit': '십억원', 'months': months, 'series': series}], path, SRC)
 
 
 def chart_skin(w: dict, path: Path = PNG_SKIN) -> Path:
-    months = sorted(w['skin'])
-    series = [[w['skin'][ym].get(n, 0) / 1e9 for ym in months] for n, _ in SKIN]
-    ticks = [i for i, ym in enumerate(months) if ym[5:] in ('01', '07')]
-    mon = {'01': 'Jan', '07': 'Jul'}
-    last = w['last']
-    return _stack(series, months, SKIN, path, f'피부과 국적별 외국인 소비 (~{last[:4]}.{int(last[5:])}월)',
-                  ticks, [f'{mon[months[i][5:]]}-{months[i][2:4]}' for i in ticks])
+    months, last = sorted(w['skin']), w['last']
+    series = [(n, color, [w['skin'][ym].get(n, 0) / 1e9 for ym in months]) for n, color in SKIN]
+    title = f'피부과 국적별 외국인 소비 (~{last[:4]}.{int(last[5:])}월)'
+    return stack([{'title': title, 'unit': '십억원', 'months': months, 'series': series}], path, SRC)
 
 
 def charts(w: dict) -> list:

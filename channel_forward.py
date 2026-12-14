@@ -31,10 +31,9 @@ UA = {'User-Agent': 'Mozilla/5.0'}
 KST = timezone(timedelta(hours=9))
 
 
-def fetch(username: str, before: int | None = None) -> list:
-    """공개 미리보기 한 쪽(약 20개) → [{id, dt, text, fwd, photo}] 번호 오름차순"""
-    url = f'https://t.me/s/{username}' + (f'?before={before}' if before else '')
-    t = requests.get(url, headers=UA, timeout=20).text
+def fetch(username: str, before: int | None = None, q: str | None = None) -> list:
+    """공개 미리보기 한 쪽(약 20개) → [{id, dt, text, fwd, photo}] 번호 오름차순. q 를 주면 그 말이 든 글만(채널 안 검색)"""
+    t = requests.get(f'https://t.me/s/{username}', params={k: v for k, v in (('before', before), ('q', q)) if v}, headers=UA, timeout=20).text
     out = []
     for m in re.finditer(rf'data-post="{re.escape(username)}/(\d+)"(.*?)(?=data-post="{re.escape(username)}/|\Z)', t, re.S):
         body = m.group(2)

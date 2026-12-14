@@ -127,7 +127,7 @@
   }
 
   // ---------- 월간 확정치 (관심 품목 × 회사 지역) ----------
-  // export_watch.py 가 만든 표. 같은 내용이 확정치가 들어온 날 텔레그램으로 간다
+  // export_watch.py 가 만든 표 (export_watch.json 의 cats). 텔레그램 알림은 화장품과 식품만 따로 짠다 (같은 파일의 alert)
   function bars(v, w = 104, h = 24) {
     const xs = v.map(x => (x == null ? 0 : x)), hi = Math.max(...xs, 1), bw = w / xs.length;
     return `<svg aria-hidden="true" class="cs-bars" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${xs.map((x, i) =>
@@ -140,7 +140,7 @@
     const musd = v => (v == null ? '–' : `${(v / 1e6).toLocaleString('ko-KR', { maximumFractionDigits: 1, minimumFractionDigits: 1 })}`);
     const who = it => {
       const s = it.c && data.stocks.find(x => x.c === it.c);
-      const name = it.c ? (s ? pick(it.c, it.n) : `${Stock.link({ c: it.c, n: it.n })}`) : `${U.esc(it.n)} <small class="muted">비상장</small>`;
+      const name = it.c ? (s ? pick(it.c, it.n) : `${Stock.link({ c: it.c, n: it.n })}`) : `${U.esc(it.n)}${it.un ? ' <small class="muted">비상장</small>' : ''}`;
       const por = s ? porNext(s) : null;
       return `${name}${it.mc ? ` <small class="muted">시총 ${U.eok(it.mc)}${por ? ` · POR ${por.toFixed(1)}배` : ''}</small>` : ''}`;
     };
@@ -157,7 +157,7 @@
       }
       return `<tr>${lead}<td class="num" data-v="${it.usd ?? ''}"><b>${musd(it.usd)}</b></td><td class="num" data-v="${it.yoy ?? ''}">${pctB(it.yoy)}</td><td class="num" data-v="${it.mom ?? ''}">${pctB(it.mom)}</td><td>${bars(it.m)}</td></tr>`;
     };
-    $('watch').innerHTML = `<details class="card cs-chain" id="watch-card" open><summary class="cs-d-head"><h3>월간 수출 확정치 <small class="muted">${ymLabel(w.last_ym)}월 · 관심 품목 × 회사 공장·신고 지역(시군구 × HS6) · 확정치가 들어온 날 텔레그램으로도 보냅니다</small></h3></summary>
+    $('watch').innerHTML = `<details class="card cs-chain" id="watch-card" open><summary class="cs-d-head"><h3>월간 수출 확정치 <small class="muted">${ymLabel(w.last_ym)}월 · 관심 품목 × 회사 공장·신고 지역(시군구 × HS6)</small></h3></summary>
       <div class="col-head">${pg.seg('wv', [['m', '월별'], ['q', '분기별', 'QTD 는 들어온 달까지, 전년비는 작년 같은 달들과 비교']])}</div>
       <div class="tbl-wrap"><table class="tbl cs-watch" data-nosort><thead><tr>${head}</tr></thead>
       <tbody>${w.cats.map(c => c.items.map((it, i) => row(c, it, i === 0)).join('')).join('')}</tbody></table></div>
