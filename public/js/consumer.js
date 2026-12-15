@@ -20,6 +20,7 @@
   const SHOWS = [['all', '전체'], ['ok', '수출 연동 ✓', '회사 수출로 확인된 지역 흐름이 있는 종목'], ['flow', '지역 흐름 있는 종목', '대표 흐름이 회사 지역 흐름인 종목'], ['prev', '프리뷰 있는 종목'], ['gap', '수출↑ 시총↓', '회사 지역 흐름(매출의 10% 이상)의 3개월 전년비가 +15% 이상인데 시총은 3개월 -10% 이하'], ['notes', '컨콜·탐방 있는 종목']];
   const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', v: '' };
   const $ = id => document.getElementById(id);
+  const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
   // 범스보드 — 탐방 노트 링크. 배포본(github.io)은 범스보드 공개 사이트, 이 컴퓨터에서는 로컬 서버
   const DASH = location.hostname.endsWith('github.io') ? '../beoms-dashboard' : 'http://127.0.0.1:8765';
@@ -49,9 +50,10 @@
   function spark(v, w = 96, h = 26, cls = '') {
     const xs = v.map((x, i) => [i, x]).filter(p => p[1] != null);
     if (xs.length < 2) return `<svg class="cs-spark" width="${w}" height="${h}"></svg>`;
+    const runs = v.reduce((r, y, i) => { if (y == null) r.push([]); else r[r.length - 1].push([i, y]); return r; }, [[]]).filter(r => r.length);   // 빈 달에서 선을 끊는다
     const lo = Math.min(...xs.map(p => p[1])), hi = Math.max(...xs.map(p => p[1]));
     const X = i => 1 + i / (v.length - 1) * (w - 2), Y = y => h - 2 - (hi > lo ? (y - lo) / (hi - lo) : 0.5) * (h - 4);
-    return `<svg aria-hidden="true" class="cs-spark ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${xs.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/></svg>`;
+    return `<svg aria-hidden="true" class="cs-spark ${cls}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${runs.map(r => `<polyline points="${r.map(p => `${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join(' ')}"/>`).join('')}</svg>`;
   }
 
   // ---------- 고른 조건(chip) · 빈 칸 ----------
@@ -97,7 +99,7 @@
     const secs = Object.keys(data.chains).filter(sec => st.sector === 'all' || st.sector === sec).map(sec => {
       const g = data.groups.filter(x => x.sector === sec && !x.mixed);
       const n = data.months.length;
-      const sum = (a, b) => g.reduce((t, x) => t + x.usd.slice(a, b).reduce((u, v) => u + (v || 0), 0), 0);
+      const sum = (a, b) => g.reduce((t, x) => t + x.usd.slice(a, b).reduce((u, v) => u + (v ?? NaN), 0), 0);   // 빈 달이 있으면 NaN, 전년비를 내지 않는다
       const y = sum(n - 15, n - 12) > 0 ? sum(n - 3, n) / sum(n - 15, n - 12) - 1 : null;
       return `${sec} <span class="muted">수출</span> ${pctB(y, 0)} <span class="muted">· 종목 시총 중앙값</span> ${pctB(median(data.stocks.filter(s => s.sector === sec).map(s => s.ret3)), 0)}`;
     });
@@ -410,16 +412,17 @@
     const gs = p.groups.filter(g => inSector(g));
     if (!gs.length) { $('prelim').innerHTML = ''; return; }
     const secs = [...new Set(gs.map(g => g.sector))];
-    const prevs = (gs[0].prev || []).slice().reverse();                 // 앞 두 달 (오래된 달부터)
-    const rows = secs.map(sec => gs.filter(g => g.sector === sec).map((g, i) => `<tr><td>${i === 0 ? `<b>${U.esc(sec || '소비재 밖')}</b>` : ''}</td><td>${U.esc(g.label)}${g.hs?.length ? ` <small class="muted">HS ${g.hs.join('·')}</small>` : ''}</td>
+    const sameRelease = v => p.released && p.url && v.released === p.released && v.url === p.url && v.ym < p.ym;
+    const prevs = [...new Set(gs.flatMap(g => (g.prev || []).filter(sameRelease).map(v => v.ym)))].sort().slice(-2);
+    const rows = secs.map(sec => gs.filter(g => g.sector === sec).map((g, i) => `<tr><td>${i === 0 ? `<b>${U.esc(sec || '소비재 밖')}</b>` : ''}</td><th scope="row">${U.esc(g.label)}${g.hs?.length ? ` <small class="muted">HS ${g.hs.join('·')}</small>` : ''}</th>
       <td class="num" data-v="${g.usd ?? ''}"><b>${usd(g.usd)}</b></td><td class="num" data-v="${g.yoy ?? ''}">${pctB(g.yoy)}</td>
-      ${prevs.map(pv => { const x = (g.prev || []).find(y => y.ym === pv.ym); return `<td class="num muted">${x ? `${usd(x.usd)}<br><small>${pctB(x.yoy, 0)}</small>` : '–'}</td>`; }).join('')}
+      ${prevs.map(ym => { const x = (g.prev || []).find(y => y.ym === ym && sameRelease(y)); return `<td class="num muted">${x ? `${usd(x.usd)}<br><small>${pctB(x.yoy, 0)}</small>` : '–'}</td>`; }).join('')}
       <td class="small">${(g.countries || []).slice(0, 5).map(c => `${U.esc(c.n || c.cc)} ${usd(c.usd)} ${pctB(c.yoy, 0)}`).join(' <span class="muted">·</span> ') || '<span class="muted">–</span>'}</td></tr>`).join('')).join('');
     const span = gs.find(g => g.span)?.span;
     const nextFinal = p.final_ym ? (() => { const [y, m] = p.ym.split('-').map(Number); const n = m === 12 ? [y + 1, 1] : [y, m + 1]; return `${n[1]}월 15일경`; })() : '';
     $('prelim').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>${ymLabel(p.ym)}월 수출 잠정치 <small class="muted">${U.esc(p.source || '관세청')} · ${U.esc(p.released || '')} 발표${p.url ? ` · <a href="${url(p.url)}" target="_blank" rel="noopener">보도자료 ↗</a>` : ''}${nextFinal ? ` · 확정치(회사 지역별)는 ${nextFinal}` : ''}</small></h3></summary>
-      <div class="tbl-wrap"><table class="tbl cs-watch" data-nosort><thead><tr><th>분야</th><th>품목 <small class="muted">산업부 MTI</small></th><th class="num">${ymLabel(p.ym)}월</th><th class="num">YoY</th>${prevs.map(pv => `<th class="num">${ymLabel(pv.ym)}월</th>`).join('')}<th>나라별 <small class="muted">${U.esc(span || '')} · 금액 큰 순</small></th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="muted small">산업부 품목(MTI) 기준이라 아래 HS 묶음·회사 지역 숫자와 범위가 다릅니다(화장품 = 기초·색조·세안·샴푸 등, 농수산식품 = 가공식품·농축수산물, 바이오헬스 = 의약품·의료기기). 나라별은 보도자료 품목 설명의 그 달 25일까지 숫자.</p></details>`;
+      <div class="tbl-wrap"><table class="tbl cs-watch" data-nosort><thead><tr><th>분야</th><th>품목 <small class="muted">산업부 MTI</small></th><th class="num">${ymLabel(p.ym)}월</th><th class="num">YoY</th>${prevs.map(ym => `<th class="num">${ymLabel(ym)}월</th>`).join('')}<th>나라별 <small class="muted">${U.esc(span || '')}, 금액 큰 순</small></th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted small">${prevs.length ? '이전 달 비교값은 이번 발표에 함께 실린 수치입니다. ' : ''}산업부 품목(MTI) 기준이라 아래 HS 묶음과 회사 지역 숫자와 범위가 다릅니다(화장품 = 기초, 색조, 세안, 샴푸 등, 농수산식품 = 가공식품, 농축수산물, 바이오헬스 = 의약품과 의료기기). 나라별은 보도자료 품목 설명의 그 달 25일까지 숫자.</p></details>`;
   }
 
   // ---------- 월별 수출 분해 (export_decomp.py — 최근 24개월 확정치 + 산업부 잠정치, 텔레그램 잠정치 알림 사진과 같은 숫자) ----------
@@ -435,39 +438,46 @@
     const D = data.decomp, ms = D.months, n = ms.length, pre = p.pre;
     const W = 720, H = 230, top = 16, padL = 36, cols = n + (pre ? 1 : 0), bw = (W - padL - 4) / cols;
     const col = (k, j) => (k === '그 밖' ? 'var(--dco)' : `var(--dc${j % 7})`);
-    const tot = ms.map((_, i) => p.names.reduce((a, k) => a + (p.values[k][i] || 0), 0));
-    const hi = Math.max(...tot, pre ? pre.usd : 0) * 1.1 || 1;
+    // 한 품목이라도 비면 그 달의 합계를 내지 않는다
+    const required = p.required ?? p.names;
+    const tot = ms.map((_, i) => (!required.length || required.some(k => !p.names.includes(k) || p.values[k]?.[i] == null)
+      ? null : required.reduce((a, k) => a + p.values[k][i], 0)));
+    const hi = Math.max(...tot.filter(v => v != null), pre ? pre.usd : 0) * 1.1 || 1;
     const stp = [0.2, 0.5, 1, 2, 5, 10, 20, 50].find(s => hi / 1e8 / s <= 5) || 100;
     const y = v => top + (H - top) * (1 - v / hi), X = i => padL + i * bw;
     let g = '';
     for (let t = 0; t * stp * 1e8 <= hi; t++) g += `<line class="grid" x1="${padL}" x2="${W}" y1="${y(t * stp * 1e8).toFixed(1)}" y2="${y(t * stp * 1e8).toFixed(1)}"/><text x="${padL - 4}" y="${(y(t * stp * 1e8) + 3).toFixed(1)}" text-anchor="end">${+(t * stp).toFixed(1)}</text>`;
     ms.forEach((m, i) => {
+      if (tot[i] == null) return;
       let cum = 0;
       p.names.forEach((k, j) => {
-        const v = p.values[k][i] || 0;
-        if (v > 0) g += `<rect class="seg" x="${(X(i) + 1).toFixed(1)}" y="${y(cum + v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(cum) - y(cum + v)).toFixed(1)}" fill="${col(k, j)}"><title>${ymLabel(m)} ${U.esc(k)} ${usd(v)} (${tot[i] ? Math.round(v / tot[i] * 100) : 0}%) · 합 ${usd(tot[i])}</title></rect>`;
+        const v = p.values[k]?.[i] ?? 0;
+        if (v > 0) g += `<rect class="seg" x="${(X(i) + 1).toFixed(1)}" y="${y(cum + v).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(cum) - y(cum + v)).toFixed(1)}" fill="${col(k, j)}"><title>${ymLabel(m)} ${U.esc(k)} ${usd(v)} (${Math.round(v / tot[i] * 100)}%), 합 ${usd(tot[i])}</title></rect>`;
         cum += v;
       });
     });
     if (pre) g += `<rect class="pre" x="${(X(n) + 1).toFixed(1)}" y="${y(pre.usd).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(y(0) - y(pre.usd)).toFixed(1)}"><title>${ymLabel(pre.ym)} 잠정(산업부) ${usd(pre.usd)} · YoY ${U.pct(pre.yoy)}</title></rect>
       <text class="v" x="${(X(n) + bw / 2).toFixed(1)}" y="${(y(pre.usd) - 4).toFixed(1)}" text-anchor="middle">${(pre.usd / 1e8).toFixed(1)}</text>`;
-    for (const i of [n - 13, n - 1]) if (i >= 0) g += `<text class="v" x="${(X(i) + bw / 2).toFixed(1)}" y="${(y(tot[i]) - 4).toFixed(1)}" text-anchor="middle">${(tot[i] / 1e8).toFixed(1)}</text>`;
+    for (const i of [n - 13, n - 1]) if (i >= 0 && tot[i] != null) g += `<text class="v" x="${(X(i) + bw / 2).toFixed(1)}" y="${(y(tot[i]) - 4).toFixed(1)}" text-anchor="middle">${(tot[i] / 1e8).toFixed(1)}</text>`;
     g += `<line class="base" x1="${padL}" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>`;
     // 아래: 합계 전년비 선 (값 축 하나 — 막대와 따로 그린다)
-    const yy = [...p.yoy, ...(pre ? [pre.yoy] : [])], ok = yy.filter(v => v != null);
+    const yy = p.yoy.map((v, i) => tot[i] == null || (i >= 12 && !tot[i - 12]) ? null : v);
+    if (pre) yy.push(pre.yoy);
+    const ok = yy.filter(v => v != null);
     const lo = Math.min(0, ...ok), up = Math.max(0, ...ok), h2 = 64, b2 = H + 22;
     const Y2 = v => b2 + h2 - (v - lo) / ((up - lo) || 1) * h2;
-    const pts = yy.map((v, i) => (v == null ? null : `${(X(i) + bw / 2).toFixed(1)},${Y2(v).toFixed(1)}`)).filter(Boolean);
+    const runs = yy.reduce((r, v, i) => { if (v == null) r.push([]); else r[r.length - 1].push(`${(X(i) + bw / 2).toFixed(1)},${Y2(v).toFixed(1)}`); return r; }, [[]]).filter(r => r.length);
     const li = yy.length - 1;
     g += `<line class="base" x1="${padL}" x2="${W}" y1="${Y2(0).toFixed(1)}" y2="${Y2(0).toFixed(1)}"/><text x="${padL - 4}" y="${(Y2(0) + 3).toFixed(1)}" text-anchor="end">0%</text>
-      <text x="${padL - 4}" y="${(Y2(up) + 3).toFixed(1)}" text-anchor="end">${U.pct(up, 0)}</text><polyline class="yoy" points="${pts.join(' ')}"/>
+      <text x="${padL - 4}" y="${(Y2(up) + 3).toFixed(1)}" text-anchor="end">${U.pct(up, 0)}</text>${runs.map(r => (r.length > 1 ? `<polyline class="yoy" points="${r.join(' ')}"/>` : `<circle class="yoy-dot" cx="${r[0].split(',')[0]}" cy="${r[0].split(',')[1]}" r="2"/>`)).join('')}
       ${yy[li] != null ? `<text class="v" x="${(X(li) + bw / 2).toFixed(1)}" y="${(Y2(yy[li]) - 6).toFixed(1)}" text-anchor="middle">${U.pct(yy[li], 0)}</text>` : ''}
       <text x="4" y="${(b2 + h2 / 2).toFixed(1)}">YoY</text>`;
     [...ms, ...(pre ? [pre.ym] : [])].forEach((m, i) => { if ((/-(01|04|07|10)$/.test(m) && !(pre && i === n - 1)) || (pre && i === n)) g += `<text x="${(X(i) + bw / 2).toFixed(1)}" y="${b2 + h2 + 16}" text-anchor="middle">${ymLabel(m)}${pre && i === n ? ' 잠정' : ''}</text>`; });
+    const notes = tot[n - 1] == null ? ['필수 항목이 비어 최근 월의 합계를 표시하지 않습니다.'] : p.lines;
     return `<div class="dc-panel"><h4>${U.esc(p.title)}</h4><p class="muted small">${U.esc(p.note)}</p>
       <div class="dc-leg">${p.names.map((k, j) => `<span><i style="background:${col(k, j)}"></i>${U.esc(k)}</span>`).join('')}</div>
       <svg viewBox="0 0 ${W} ${b2 + h2 + 22}" role="img" aria-label="${U.esc(p.title)} 월별 수출">${g}</svg>
-      <ul class="dc-lines">${p.lines.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul></div>`;
+      <ul class="dc-lines">${notes.map(x => `<li>${U.esc(x)}</li>`).join('')}</ul></div>`;
   }
 
   // ---------- 품목 × 국가 ----------
@@ -993,7 +1003,13 @@
 
   function render() {
     renderFilters();
-    for (const [id, f] of PARTS) if (has(id)) f();
+    for (const [id, f] of PARTS) {
+      if (!has(id)) continue;
+      try { f(); } catch (e) {                          // 한 구역이 실패해도 나머지는 그린다
+        console.error(e);
+        $(id).innerHTML = '<p class="cs-err" role="alert">이 구역을 그리지 못했습니다. 새로고침해 주세요.</p>';
+      }
+    }
     applyViews();
     applyFolds();
     tabLinks();
@@ -1010,6 +1026,7 @@
         (상관만 높고 매출의 1~2%인 흐름, 수출이 매출보다 훨씬 큰 흐름은 다른 회사 물량이거나 우연입니다).
         예측 계산식: ① 수출 전년비 → ② 매출 전년비 = a + b × ① (지난 12분기로 맞춘 직선) → ③ 매출 = 전년 같은 분기 매출 × (1 + ②) → ④ 영업이익 = ③ × 최근 4분기 영업이익률 → ⑤ 연환산 POR = 시총 ÷ (④ × 4). 프리뷰는 지난 분기 되맞춤 오차가 ${data.mae_ok * 100}% 이하일 때만 컨센서스 대비 ±${data.band * 100}% 로 BEAT·MISS 를 냅니다.</p>
       <p class="muted">출처: 관세청 수출입무역통계(공공데이터포털), DART, FnGuide 컨센서스(네이버 종목분석). 매달 15일경 전월 확정치가 올라옵니다. 품목 단위 10일 속보는 없습니다. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
+    document.dispatchEvent(new CustomEvent('cs:data', { detail: data }));       // 표지와 지역 지표 표(cover.js)도 같이 갱신
   }
 
   document.querySelector('main').addEventListener('click', e => {
@@ -1023,7 +1040,7 @@
     if (g && !has('group-detail')) return g.dataset.g && go('export.html', 'g', g.dataset.g);
     if (g) {
       pg.set({ g: st.g === g.dataset.g ? '' : g.dataset.g });
-      if (st.g && g.classList.contains('cs-pick')) $('group-detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (st.g && g.classList.contains('cs-pick')) $('group-detail').scrollIntoView({ behavior: smooth(), block: 'start' });
       return;
     }
     const f = e.target.closest('[data-f]');
@@ -1032,7 +1049,7 @@
     if (s && !has('detail')) return s.dataset.s && go('stocks.html', 's', s.dataset.s);
     if (s) {
       pg.set({ s: st.s === s.dataset.s ? '' : s.dataset.s, f: '' });
-      if (st.s) $('detail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (st.s) $('detail').scrollIntoView({ behavior: smooth(), block: 'start' });
     }
   });
   const selStock = () => data.stocks.find(x => x.c === st.s);
@@ -1089,6 +1106,7 @@
     } catch (e) {
       UI.settle();
       health.fail();
+      document.dispatchEvent(new CustomEvent('cs:fail'));
       $('msg').hidden = false;
       $('msg').textContent = '소비재 데이터를 불러오지 못했습니다. 처음이면 python3 collect_trade.py && python3 build_consumer.py';
       if (manual) UI.toast('자료를 불러오지 못했습니다', { kind: 'error', key: 'refresh' });
@@ -1105,6 +1123,9 @@
     if (manual) UI.toast('자료를 불러왔습니다', { key: 'refresh' });
     const first = (st.s && has('detail') && !$('detail').hidden) ? 'detail' : (st.g && has('group-detail') && !$('group-detail').hidden) ? 'group-detail' : null;
     if (first) $(first).scrollIntoView({ block: 'start' });
+    // #firms, #decomp 처럼 구역을 가리키고 들어오면 자료가 다 그려진 뒤에 옮긴다
+    const anchor = !first && location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+    if (anchor) requestAnimationFrame(() => requestAnimationFrame(() => anchor.scrollIntoView({ block: 'start' })));
   }
 
   // 새 자료가 왔는지 확인. consumer.json 을 못 받으면 '오류', 화면의 직전 숫자는 그대로 둔다

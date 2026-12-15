@@ -214,16 +214,27 @@ def build(conn) -> dict:
     ym, fin = row[0], final_ym(conn)
     if fin and fin >= ym:
         return None
-    rel = conn.execute('SELECT released, url FROM motie WHERE ym = ? LIMIT 1', (ym,)).fetchone()
+    # 같은 달을 다룬 자료가 여럿이면 표지 품목의 출처를 우선한다.
+    rel = conn.execute("SELECT released, url FROM motie WHERE ym = ? ORDER BY (item = '화장품') DESC, item LIMIT 1", (ym,)).fetchone()
+    if not rel:
+        return None
+    before = prev_ym(date.fromisoformat(ym + '-01'))
+    older = prev_ym(date.fromisoformat(before + '-01'))
     groups = []
     for item, sector in ITEMS.items():
-        r = conn.execute('SELECT usd, yoy FROM motie WHERE ym = ? AND item = ?', (ym, item)).fetchone()
+        r = conn.execute('SELECT usd, yoy FROM motie WHERE ym = ? AND item = ? AND released IS ? AND url IS ?',
+                         (ym, item, rel[0], rel[1])).fetchone()
         if not r:
             continue
-        hist = conn.execute('SELECT ym, usd, yoy FROM motie WHERE item = ? AND ym < ? ORDER BY ym DESC LIMIT 2', (item, ym)).fetchall()
+        # 전월 최초 발표와 이번 표의 전월값이 다를 수 있다. 같은 발표의 직전 두 달만 쓴다.
+        hist = []
+        if rel[0] and rel[1]:
+            hist = conn.execute('SELECT ym, usd, yoy FROM motie WHERE item = ? AND ym IN (?, ?) '
+                                'AND released = ? AND url = ? ORDER BY ym DESC',
+                                (item, before, older, rel[0], rel[1])).fetchall()
         cc = conn.execute('SELECT place, usd, yoy, span FROM motie_cc WHERE ym = ? AND item = ? ORDER BY usd DESC', (ym, item)).fetchall()
         groups.append({'id': item, 'label': item, 'sector': sector, 'hs': [], 'usd': r[0], 'yoy': r[1],
-                       'prev': [{'ym': h[0], 'usd': h[1], 'yoy': h[2]} for h in hist],
+                       'prev': [{'ym': h[0], 'usd': h[1], 'yoy': h[2], 'released': rel[0], 'url': rel[1]} for h in hist],
                        'countries': [{'cc': p, 'n': p, 'usd': u, 'yoy': y} for p, u, y, _ in cc],
                        'span': cc[0][3] if cc else None})
     return {'ym': ym, 'period': 'M', 'label': f'{int(ym[5:7])}월 잠정', 'released': rel[0], 'url': rel[1], 'source': SOURCE,

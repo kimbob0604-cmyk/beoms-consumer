@@ -61,7 +61,7 @@ class PageScope(unittest.TestCase):
         names = {f"{x['brand']} {x['product']}" for x in json.loads((ROOT / 'beauty_products.json').read_text(encoding='utf-8'))['items']}
         for name in PAGES[1:]:
             html = (ROOT / 'public' / name).read_text(encoding='utf-8')
-            self.assertIn(re.search(r'data-cut="([^"]+)"', html).group(1), names, name)
+            self.assertIn(re.search(r'data-cut(?:-hold)?="([^"]+)"', html).group(1), names, name)
 
 
 if __name__ == '__main__':

@@ -94,6 +94,7 @@ body .top .icon-btn { width: 36px; height: 36px; display: grid; place-items: cen
 body .top .icon-btn:hover { background: color-mix(in srgb, var(--on-field) 10%, transparent); }
 body .top .gsearch input, body .top .gsearch input:focus { width: 150px; height: 36px; padding: 0 2px; border: 0; border-bottom: 1.5px solid var(--on-field); border-radius: 0; background: none; color: inherit; font-size: 14px; }
 body .top .gsearch input::placeholder { color: inherit; opacity: .8; }
+body .top .gsearch input:focus-visible { outline: 2px solid var(--on-field); outline-offset: 2px; }
 body .top .gsearch ul { color: var(--text); background: var(--bg); border: 0; border-radius: 8px; box-shadow: 0 18px 40px -16px rgba(23, 20, 26, .45); }
 body .top :focus-visible { outline-color: var(--on-field); }
 
