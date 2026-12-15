@@ -91,10 +91,10 @@ window.Cover = (() => {
   const month = ym => `${+ym.slice(5)}월`;
   const q = x => `${x.slice(2, 4)}년 ${x.slice(5)}분기`;
 
-  // ---------- 제품 사진: 공개 사용 근거를 확보하지 못해 이 컴퓨터에서만 그린다 ----------
+  // ---------- 제품 사진 (2026-12-15 사용자 결정으로 공개. 브랜드 서면 허락은 받지 않은 상태) ----------
   const shot = cover.querySelector('.cover-shot');
-  // ?cover=text 는 이 컴퓨터에서 공개 화면과 같은 '사진 없는 표지'를 미리 보는 스위치
-  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && new URLSearchParams(location.search).get('cover') !== 'text') {
+  // ?cover=text 는 '사진 없는 표지'를 보는 스위치. 사진을 내려야 하면 이 조건을 늘 거짓으로 바꾼다
+  if (new URLSearchParams(location.search).get('cover') !== 'text') {
     shot.dataset.cut = shot.dataset.cutHold;
     // 사진의 실제 픽셀보다 크게 그리지 않는다 (고해상도 화면에서 흐려지지 않게)
     const fit = () => { const i = shot.querySelector('img'); if (i?.naturalHeight) i.style.maxHeight = `${i.naturalHeight / devicePixelRatio}px`; };
