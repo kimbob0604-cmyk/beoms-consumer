@@ -23,6 +23,7 @@
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
   // 범스보드 — 탐방 노트 링크. 배포본(github.io)은 범스보드 공개 사이트, 이 컴퓨터에서는 로컬 서버
   const DASH = location.hostname.endsWith('github.io') ? '../beoms-dashboard' : 'http://127.0.0.1:8765';
+  const url = u => (/^https?:\/\//i.test(u || '') ? U.esc(u) : '#');   // 바깥 주소는 http, https 만
   const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (searchView(), has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews(), renderChips(), applyFolds()) : render()));
   const st = pg.state;
   let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null;
@@ -177,7 +178,7 @@
     const dl = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
     $('news').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>섹터 데일리 뉴스 <small class="muted">관심 종목·섹터 키워드가 제목에 든 기사 · 네이버 뉴스 검색 · 최근 ${news.days}일 · ${U.timeLabel(news.built_at)} 수집</small></h3></summary>
       <div class="col-head">${pg.seg('nd', days.map(d => [d, `${dl(d)} ${news.items.filter(x => x.d.startsWith(d) && ok(x)).length}`]))} ${pg.seg('nw', [['all', '전체'], ['stock', '종목'], ['kw', '키워드']])}</div>
-      <ul class="news-list">${list.slice(0, 120).map(x => `<li><span class="muted small">${x.d.slice(11, 16)}</span> <a href="${U.esc(x.link)}" target="_blank" rel="noopener">${U.esc(x.t)}</a> <span class="muted small">${U.esc(x.src)}</span>
+      <ul class="news-list">${list.slice(0, 120).map(x => `<li><span class="muted small">${x.d.slice(11, 16)}</span> <a href="${url(x.link)}" target="_blank" rel="noopener">${U.esc(x.t)}</a> <span class="muted small">${U.esc(x.src)}</span>
         ${x.cs.map(chip).join(' ')} ${x.ks.map(k => `<span class="news-k">${U.esc(k)}</span>`).join(' ')}</li>`).join('') || `<li class="muted">${emptyNote(news.items.length, '기사')}</li>`}</ul>
       <p class="muted small">제목과 링크만 싣습니다. 위 검색창(종목명·코드)과 분야 필터가 여기에도 걸립니다.</p></details>`;
   }
@@ -363,13 +364,13 @@
       if (x.reddit) {
         const r = x.reddit, se = r.sentiment;
         rd = `${r.thin ? '<span class="muted small">표본 적음 · </span>' : ''}7일 <b>${r.d7}</b>건 <small class="muted">(직전 ${r.d7_prev})</small> · 90일 ${r.n90}${se ? ` <div class="small">감성 ${se.net > 0 ? '+' : ''}${se.net} <span class="muted">(긍 ${se.pos}·중 ${se.neu}·부 ${se.neg}${se.topic ? ` · ${U.esc(se.topic)}` : ''})</span></div>` : ''}
-          ${(r.posts || []).slice(0, 2).map(p => `<div class="small alt-post"><a href="${U.esc(p.url)}" target="_blank" rel="noopener">${U.esc(p.title.slice(0, 48))}</a> <span class="muted">${p.d.slice(5)}${p.intent ? ` · ${U.esc(p.intent)}` : ''}</span></div>`).join('')}`;
+          ${(r.posts || []).slice(0, 2).map(p => `<div class="small alt-post"><a href="${url(p.url)}" target="_blank" rel="noopener">${U.esc(p.title.slice(0, 48))}</a> <span class="muted">${U.esc(p.d.slice(5))}${p.intent ? ` · ${U.esc(p.intent)}` : ''}</span></div>`).join('')}`;
       }
       return `<tr><td>${name}${cap}<div class="muted small">${U.esc(brands)}</div></td><td>${amz}</td><td>${tt}</td><td>${rd}</td></tr>`;
     }).join('');
     $('alt').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>Amazon · TikTok · Reddit <small class="muted">newsbot 커버리지 대시보드 집계를 그대로 표시 · 원자료 ${U.esc(alt.data_through || '')}까지 · 이 컴퓨터에서만(공개 배포 제외)</small></h3></summary>
       <div class="tbl-wrap"><table class="tbl alt-tbl" data-nosort><thead><tr><th>회사 · 브랜드</th><th>Amazon 점유율 <small class="muted">순위 가중 SKU · 최신일(전일 대비) · 7일 평균(4주 전 대비)</small></th><th>TikTok Shop GMV 지수</th><th>Reddit 언급</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="muted small">출처: <a href="${U.esc(alt.page)}" target="_blank" rel="noopener">newsbot 커버리지</a> (${U.esc(alt.source?.amazon || '')} · ${U.esc((alt.source?.tiktok || '').split('·')[0])}). 받은 때 ${U.timeLabel(alt.fetched_at)}. 절대 GMV 는 공개되지 않아 지수만 있습니다.</p></details>`;
+      <p class="muted small">출처: <a href="${url(alt.page)}" target="_blank" rel="noopener">newsbot 커버리지</a> (${U.esc(alt.source?.amazon || '')} · ${U.esc((alt.source?.tiktok || '').split('·')[0])}). 받은 때 ${U.timeLabel(alt.fetched_at)}. 절대 GMV 는 공개되지 않아 지수만 있습니다.</p></details>`;
   }
 
   // ---------- 아마존 Skin Care Top 100 속 한국 제품 (amazon_top100.py — NH투자증권 리서치 PDF, 2026-11-30) ----------
@@ -416,7 +417,7 @@
       <td class="small">${(g.countries || []).slice(0, 5).map(c => `${U.esc(c.n || c.cc)} ${usd(c.usd)} ${pctB(c.yoy, 0)}`).join(' <span class="muted">·</span> ') || '<span class="muted">–</span>'}</td></tr>`).join('')).join('');
     const span = gs.find(g => g.span)?.span;
     const nextFinal = p.final_ym ? (() => { const [y, m] = p.ym.split('-').map(Number); const n = m === 12 ? [y + 1, 1] : [y, m + 1]; return `${n[1]}월 15일경`; })() : '';
-    $('prelim').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>${ymLabel(p.ym)}월 수출 잠정치 <small class="muted">${U.esc(p.source || '관세청')} · ${U.esc(p.released || '')} 발표${p.url ? ` · <a href="${U.esc(p.url)}" target="_blank" rel="noopener">보도자료 ↗</a>` : ''}${nextFinal ? ` · 확정치(회사 지역별)는 ${nextFinal}` : ''}</small></h3></summary>
+    $('prelim').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>${ymLabel(p.ym)}월 수출 잠정치 <small class="muted">${U.esc(p.source || '관세청')} · ${U.esc(p.released || '')} 발표${p.url ? ` · <a href="${url(p.url)}" target="_blank" rel="noopener">보도자료 ↗</a>` : ''}${nextFinal ? ` · 확정치(회사 지역별)는 ${nextFinal}` : ''}</small></h3></summary>
       <div class="tbl-wrap"><table class="tbl cs-watch" data-nosort><thead><tr><th>분야</th><th>품목 <small class="muted">산업부 MTI</small></th><th class="num">${ymLabel(p.ym)}월</th><th class="num">YoY</th>${prevs.map(pv => `<th class="num">${ymLabel(pv.ym)}월</th>`).join('')}<th>나라별 <small class="muted">${U.esc(span || '')} · 금액 큰 순</small></th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="muted small">산업부 품목(MTI) 기준이라 아래 HS 묶음·회사 지역 숫자와 범위가 다릅니다(화장품 = 기초·색조·세안·샴푸 등, 농수산식품 = 가공식품·농축수산물, 바이오헬스 = 의약품·의료기기). 나라별은 보도자료 품목 설명의 그 달 25일까지 숫자.</p></details>`;
   }
@@ -854,10 +855,10 @@
         <div><h4>기업설명회 공시 <small class="muted">DART, 최근 60일</small></h4>${irs.length ? irs.map(x => `<p class="small"><span class="muted">${U.md(x.d)}</span> <a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${x.no}" target="_blank" rel="noopener">${U.esc(x.t)} ↗</a></p>`).join('') : '<p class="muted small">없음</p>'}</div>
         <div class="cs-span2"><h4>컨콜 노트 <small class="muted">텔레그램 · ${notes.length}건${calls ? '' : ' (이 화면에서는 볼 수 없음)'}</small>${s.visits?.n ? ` <a class="small" href="${DASH}/visit.html?per=all&q=${encodeURIComponent(s.n)}" target="_blank" rel="noopener" title="범스보드 탐방 탭">탐방 노트 ${s.visits.n}건 ↗</a>` : ''}</h4>
           ${notes.map(n => n.lim
-            ? `<p class="cs-call small"><span class="muted">${U.md(n.d)}</span> <b>${U.esc(n.t)}</b> <small class="muted">${n.rooms.map(U.esc).join(' · ')}</small>${n.link ? ` · <a href="${U.esc(n.link)}" target="_blank" rel="noopener">원문은 채널에서 ↗</a>` : ''}</p>`
+            ? `<p class="cs-call small"><span class="muted">${U.md(n.d)}</span> <b>${U.esc(n.t)}</b> <small class="muted">${n.rooms.map(U.esc).join(' · ')}</small>${n.link ? ` · <a href="${url(n.link)}" target="_blank" rel="noopener">원문은 채널에서 ↗</a>` : ''}</p>`
             : `<details class="cs-call"><summary><span class="muted">${U.md(n.d)}</span> <b>${U.esc(n.t)}</b> <small class="muted">${n.rooms.map(U.esc).join(' · ')}</small></summary>
             ${n.lines.length ? `<ul class="vs-lines">${n.lines.map(l => `<li>${U.num(l)}</li>`).join('')}</ul>` : ''}
-            <pre class="vs-text">${U.esc(n.x)}</pre>${n.link ? `<a class="small muted" href="${U.esc(n.link)}" target="_blank" rel="noopener">텔레그램에서 열기 ↗</a>` : ''}</details>`).join('') || '<p class="muted small">없음</p>'}</div>
+            <pre class="vs-text">${U.esc(n.x)}</pre>${n.link ? `<a class="small muted" href="${url(n.link)}" target="_blank" rel="noopener">텔레그램에서 열기 ↗</a>` : ''}</details>`).join('') || '<p class="muted small">없음</p>'}</div>
       </div>`;
     calcRender(s);
     if (f) {

@@ -6,6 +6,7 @@
   const SHORT = { '원료/소재': '원료', '용기/부자재': '용기', 'ODM/OEM': 'ODM', '브랜드': '브랜드', '유통/플랫폼': '유통' };
   const $ = id => document.getElementById(id);
   const esc = t => U.esc(String(t));
+  const url = u => (/^https?:\/\//i.test(u || '') ? U.esc(u) : '#');   // 바깥 주소는 http, https 만
   const link = f => Stock.link({ c: f.c, n: f.n });
   const comma = v => Math.round(v).toLocaleString('ko-KR');
   const pct2 = v => (v == null ? '–' : `${v > 0.004 ? '+' : v < -0.004 ? '−' : ''}${Math.abs(v).toFixed(2)}%`);
@@ -76,7 +77,7 @@
       <div class="hm-tag${flash(f.c)}"><p class="hm-co">${link(f)}</p>
         <p class="hm-price">${q ? `<span>${roll(`p${f.c}`, comma(q.p), q.p >= (last[f.c] ?? 0))}<small>원</small></span>` : '<small>시세 없음</small>'}<b class="${tone(q?.ch)}">${pct2(q?.ch)}</b></p>
         <dl>${fact('시가총액', U.eok(cap(f)))}${fact('내년 POR', f.por ? `${por(f).toFixed(1)}배` : '–')}${fact(`${(f.q || data.q).slice(-1)}분기 매출`, pct1(f.yoy))}</dl></div>
-      <p class="hm-links"><a href="stocks.html?s=${f.c}&v=table">수출과 매출 보기</a><a href="${esc(p.site)}" target="_blank" rel="noopener noreferrer">공식몰</a></p>`;
+      <p class="hm-links"><a href="stocks.html?s=${f.c}&v=table">수출과 매출 보기</a><a href="${url(p.site)}" target="_blank" rel="noopener noreferrer">공식몰</a></p>`;
     const bar = $('shades'), left = bar.querySelector('ul')?.scrollLeft || 0, focus = bar.contains(document.activeElement);
     bar.innerHTML = `<ul>${rows.map(r => `<li><button type="button" data-shade="${esc(keyOf(r.p))}" aria-pressed="${keyOf(r.p) === picked}" aria-label="${esc(`${keyOf(r.p)}, ${pct2(quote(r.f.c)?.ch)}`)}">
       <i style="background:${r.p.tone}"></i><span>${esc(r.p.brand)}</span><b>${pct2(quote(r.f.c)?.ch)}</b></button></li>`).join('')}</ul>`;
@@ -161,7 +162,7 @@
       if (out.length === 8) break;
     }
     $('headlines').innerHTML = `<div class="hm-head"><h2>소식</h2><a class="hm-go" href="calls.html">기사와 컨콜 모두 보기</a></div>
-      <ul class="heads">${out.map(x => `<li><span>${x.cs[0] ? esc(news.names[x.cs[0]] || '') : esc(x.ks[0])}</span><a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><time>${+x.d.slice(5, 7)}/${+x.d.slice(8, 10)} ${x.d.slice(11, 16)}</time></li>`).join('')}</ul>`;
+      <ul class="heads">${out.map(x => `<li><span>${x.cs[0] ? esc(news.names[x.cs[0]] || '') : esc(x.ks[0])}</span><a href="${url(x.link)}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a><time>${+x.d.slice(5, 7)}/${+x.d.slice(8, 10)} ${x.d.slice(11, 16)}</time></li>`).join('')}</ul>`;
   }
 
   // ---------- 움직임 ----------
