@@ -14,6 +14,7 @@
   python3 publish.py            # 배포
   python3 publish.py --check    # 암호가 있는지, 올릴 파일만 확인
   python3 publish.py --stage DIR  # DIR 에 배포본만 만든다(푸시 없음, 시험용)
+- 배포 전 검사: 범스보드 util.js 의 timeLabel 이 서울 시각 고정이 아니면(옛 브랜치 등) 아무것도 쓰거나 올리지 않고 실패한다(check_util_js).
 """
 import base64
 import fcntl
@@ -83,7 +84,39 @@ def seal(key: bytes, rel: str, data: bytes) -> bytes:
     return iv + AESGCM(key).encrypt(iv, data, None)
 
 
+def time_label_body(js: str):
+    """util.js 의 U.timeLabel 함수 몸통(주석 제외). 정의가 없거나 둘 이상이거나 괄호가 안 닫히면 None"""
+    found = list(re.finditer(r'^[ \t]*timeLabel\s*\([^)\n]*\)\s*\{', js, re.M))
+    if len(found) != 1:
+        return None
+    depth, start = 1, found[0].end()
+    for i in range(start, len(js)):
+        depth += {'{': 1, '}': -1}.get(js[i], 0)
+        if depth == 0:
+            return re.sub(r'/\*.*?\*/|//[^\n]*', '', js[start:i], flags=re.S)
+    return None
+
+
+def check_util_js(path: Path = None):
+    """범스보드 util.js 가 정리 시각을 서울 시각으로 고정한 판인지 본다. 아니면 배포를 멈춘다.
+
+    범스보드 작업 폴더의 파일을 그대로 올리므로, 그 폴더가 옛 브랜치로 바뀌어 있으면 정리 시각이 보는 사람 시간대를 따르게 된다(2026-12-17).
+    """
+    path = path or dash.DASH_PUBLIC / 'js' / 'util.js'
+    stop = 'publish: 배포 중단. {0}: {1}. 범스보드 폴더의 브랜치를 확인한다(서울 시각 고정은 feat/study, main 에 있다)'
+    if not path.is_file():
+        raise SystemExit(stop.format(path, '파일이 없다'))
+    body = time_label_body(path.read_text(encoding='utf-8'))
+    if body is None:
+        raise SystemExit(stop.format(path, 'timeLabel 함수를 하나로 찾지 못했다'))
+    if not re.search(r'9\s*\*\s*36e5', body) or not re.search(r'\.getUTCHours\(', body):
+        raise SystemExit(stop.format(path, 'timeLabel 안에 서울(UTC+9) 고정 코드가 없다'))
+    if re.search(r'\.get(FullYear|Month|Date|Day|Hours|Minutes)\(|\.toLocale', body):
+        raise SystemExit(stop.format(path, 'timeLabel 이 보는 사람의 시간대를 쓰는 옛 코드다'))
+
+
 def stage(out: Path, pw: str) -> int:
+    check_util_js()   # 아무것도 쓰기 전에
     out.mkdir(parents=True, exist_ok=True)
     for page in PUBLIC.glob('*.html'):
         shutil.copy2(page, out / page.name)
@@ -167,6 +200,7 @@ def ensure_pages(remote: str):
 
 
 def _publish(pw: str) -> int:
+    check_util_js()   # 배포 저장소를 비우거나 받기 전에
     if not (DATA / 'consumer.json').exists():
         print('consumer.json 이 없다 (python3 build_consumer.py 먼저)')
         return 1
@@ -228,6 +262,7 @@ def main() -> int:
         return 0
     if '--stage' in sys.argv:
         out = Path(sys.argv[sys.argv.index('--stage') + 1]).resolve()
+        check_util_js()   # 앞서 만든 배포본을 지우기 전에
         shutil.rmtree(out, ignore_errors=True)
         stage(out, pw)
         print(f'→ {out}')
