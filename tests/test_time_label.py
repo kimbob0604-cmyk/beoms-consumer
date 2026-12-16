@@ -1,13 +1,16 @@
-"""정리 시각은 보는 사람의 시간대와 상관없이 서울 시각: public/js/ui.js 가 U.timeLabel 을 바꾼 것을 시간대별 노드로 돌려 본다."""
+"""정리 시각은 보는 사람의 시간대와 상관없이 서울 시각: 이 사이트가 실어 나르는 범스보드 util.js 의 U.timeLabel 을 시간대별 노드로 돌려 본다."""
 import json
 import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+import dash  # noqa: E402  (배포본과 로컬 화면이 쓰는 util.js 가 있는 곳)
 ZONES = ['Asia/Seoul', 'America/Los_Angeles', 'UTC']
 PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'stocks.html', 'calls.html']
 CASES = [
@@ -26,13 +29,11 @@ CASES = [
 @unittest.skipUnless(shutil.which('node'), 'node 없음')
 class SeoulTimeLabel(unittest.TestCase):
     def labels(self, zone):
-        js = (ROOT / 'public' / 'js' / 'ui.js').read_text(encoding='utf-8')
-        code = ('globalThis.window = globalThis; globalThis.addEventListener = () => {};\n'
-                'globalThis.MutationObserver = class { observe() {} };\n'     # ui.js 가 실릴 때 쓰는 화면 객체만 흉내낸다
-                'globalThis.document = { addEventListener() {}, documentElement: {}, body: { appendChild() {} },'
-                ' createElement: () => ({ setAttribute() {} }), querySelectorAll: () => [] };\n'
-                "const U = { timeLabel: () => '바뀌지 않음' };\n"
-                f'{js}\nconsole.log(JSON.stringify({{ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, '
+        js = (dash.DASH_PUBLIC / 'js' / 'util.js').read_text(encoding='utf-8')
+        body = js[js.index('    timeLabel(ts) {'):js.index('    // 억 단위 값')]   # 화면 객체 없이 이 함수만 돌린다
+        code = ("const DOW = '일월화수목금토';\n"
+                f'const U = {{\n{body}}};\n'
+                'console.log(JSON.stringify({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, '
                 f'out: {json.dumps([c for c, _ in CASES])}.map(t => U.timeLabel(t)) }}));')
         r = subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True,
                            env={**os.environ, 'TZ': zone})
@@ -45,14 +46,18 @@ class SeoulTimeLabel(unittest.TestCase):
                 self.assertEqual(r['zone'], zone)                 # TZ 가 실제로 먹었는지
                 self.assertEqual(r['out'], [want for _, want in CASES])
 
-    def test_every_page_loads_override_between_util_and_screen_script(self):
+    def test_every_page_loads_util_before_screen_script(self):
         for page in PAGES:
             with self.subTest(page=page):
                 src = re.findall(r'src="js/([\w-]+)\.js"', (ROOT / 'public' / page).read_text(encoding='utf-8'))
                 screen = [i for i, n in enumerate(src) if n in ('beauty', 'consumer', 'home')]
                 self.assertTrue(screen)
-                self.assertLess(src.index('util'), src.index('ui'))
-                self.assertLess(src.index('ui'), min(screen))
+                self.assertLess(src.index('util'), min(screen))
+
+    def test_no_second_time_label_in_this_site(self):
+        for f in (ROOT / 'public' / 'js').glob('*.js'):
+            with self.subTest(file=f.name):
+                self.assertNotRegex(f.read_text(encoding='utf-8'), r'\bU\.timeLabel\s*=[^=]')
 
 
 if __name__ == '__main__':
