@@ -173,7 +173,9 @@ html[data-theme=dark] .bp .ranking-banner{background:rgba(232,189,120,.14);color
 @media(max-width:560px){.bp .hero-grid .bp-stage{min-height:300px}
 .bp .hero-grid .lede{display:block;font-size:13px}
 .bp .insight-copy{display:block}}
+@media(max-width:560px){html[data-theme=dark] .bp .insight{background:rgba(16,26,21,.86)}}
 @media (prefers-color-scheme: dark){
+@media(max-width:560px){html:not([data-theme="light"]) .bp .insight{background:rgba(16,26,21,.86)}}
 html:not([data-theme="light"]) .bp{--bp-paper:#101a15;--bp-paper2:#17241d;--bp-ink:#f4ecdd;--bp-green:#9fd0ae;--bp-green2:#0a120e;--bp-line:rgba(244,236,221,.2);--bp-glass:rgba(23,36,29,.82)}
 html:not([data-theme="light"]) .bp{background:var(--bp-paper);color:var(--bp-ink)}
 html:not([data-theme="light"]) .bp .bp-hero{background:var(--bp-paper)}
