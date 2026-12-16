@@ -48,6 +48,10 @@ STEPS = [
     ('화장품 일간 지표', ['collect_beauty_daily.py'], (0,), '화장품 일간 지표(네이버 검색·위키백과) 일부 실패 — 직전 값 유지'),
     # 국내 4개 몰 화장품 순위(CatchMoments 공개 첫 화면 한 장, 하루 한 번). 목록이 공개되지 않으면 4: 이전 값과 마지막 성공 시각 유지
     ('제품 순위', ['collect_product_rankings.py'], (0, 4), '제품 순위 출처에 연결 실패: 이전 값 유지'),
+    # 무료 역설계 순위(화해, 무신사, 아마존, 틱톡 공개 경로와 맥북 세션 채널). 스케줄 계약은 ranking_schedule.json, 맥북 세션 의존 채널은 세션이 없으면 이전 값 유지
+    ('무료 순위 수집', ['free_collectors.py'], (0, 4), '무료 순위 수집 일부 실패: 이전 값 유지'),
+    # 변환은 맥북 세션 행(free-collection/mac-session-output.json)을 합친 뒤 한다. 같은 channel, category, rank 는 맥북 세션 행이 이기고, 두 채널 행이 없으면 이전 값을 오래됨 표시로 유지하거나 변환을 실패시킨다
+    ('무료 순위 변환', ['ranking_input.py', 'convert', 'free-collection/collector-output.json', '--session-input', 'free-collection/mac-session-output.json', '--schedule', 'ranking_schedule.json', '--out', 'public/data/rankings.json', '--status-out', 'public/data/rankings-status.json', '--data-origin', 'collector'], (0, 4), '무료 순위 변환 연결 확인 필요: 이전 값 유지'),
     # 관심 종목·키워드 기사 제목(네이버 뉴스 검색). 장중에는 범스보드 live.py 가 15분마다 따로 부른다
     ('섹터 뉴스', ['collect_news.py'], (0, 4), '섹터 뉴스(네이버 검색) 일부 실패'),
     # newsbot 의 Amazon·TikTok·Reddit 집계(하루 한 번, 공개 배포 안 함)

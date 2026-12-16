@@ -15,12 +15,21 @@ import json
 import sqlite3
 import sys
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from statistics import median
 
 import dash
 
 ROOT = dash.ROOT
 DATA = ROOT / 'public' / 'data'
+KST = ZoneInfo('Asia/Seoul')
+
+
+def kst_now():
+    """built_at 용 한국 시각. 실행 환경 시간대와 무관하게 +09:00 오프셋을 명시한다(UTC 서버에서 9시간 이른 값이 찍히던 문제)."""
+    return datetime.now(KST)
+
+
 STAGES = ['원료/소재', '용기/부자재', 'ODM/OEM', '브랜드', '유통/플랫폼']          # 만드는 순서 — 먼저 움직인다는 뜻이 아니다
 CATS = ['skin', 'color', 'mask', 'hair', 'cleanse']                              # 화장품 완제품 수출 (기기/용기 제외)
 # 여러 사업이 섞인 회사: 화장품 부문 매출만 쓴다 (fund.db seg:rev 의 label 안에 든 글자)
@@ -198,6 +207,84 @@ def kosis_yoy(con, tbl, series):
     return {'prd': last, 'yoy': yoy(get(last), get(ago))}
 
 
+STACK_DEST_N = 35                  # 국가별 누적 막대는 최근 35개월(export_watch 와 같은 길이)
+
+
+def stacked_cats(data):
+    """품목별 누적 막대 원천: consumer.json groups 의 다섯 품목(CATS) 월간 달러, 71개월 전부. 결측은 None 그대로(반쪽 합을 만들지 않는다)."""
+    series = [{'id': g['id'], 'label': g['label'], 'usd': list(g['usd'])} for i in CATS for g in data['groups'] if g['id'] == i]
+    return {'months': list(data['months']), 'top': CATS[0], 'series': series}
+
+
+def stack_total(series, i):
+    """한 달 합계. 한 시리즈라도 None 이면 그 달 합계는 None (반쪽 합 금지)."""
+    xs = [s['usd'][i] for s in series]
+    return sum(xs) if xs and all(x is not None for x in xs) else None
+
+
+def totals_match(a, b):
+    """두 누적 묶음이 겹치는 달에서 합계가 달러 단위까지 같은지. (같은지, 비교한 달 수). 어느 한쪽 합계가 None 인 달은 비교하지 않는다."""
+    ai = {m: i for i, m in enumerate(a['months'])}
+    checked = 0
+    for j, m in enumerate(b['months']):
+        if m not in ai:
+            continue
+        x, y = stack_total(a['series'], ai[m]), stack_total(b['series'], j)
+        if x is None or y is None:
+            continue
+        checked += 1
+        if abs(x - y) > 1:
+            return False, checked
+    return checked > 0, checked
+
+
+def stacked_dest_trade(data, con, n=STACK_DEST_N):
+    """국가별 1순위 경로: trade.db(item, item_country) 에서 export_decomp 와 같은 규칙으로 n개월. 나라 구분은 화면의 기존 8개 그대로."""
+    import export_decomp as XD
+    months = list(data['months'][-n:])
+    G = XD.groups()
+    cos = {lb: XD.group_usd(con, G[lb], months) for lb in XD.COSMETIC}
+    total = [XD.total_at(cos, i, XD.COSMETIC) for i in range(len(months))]
+    hs6 = sorted({h for lb in XD.COSMETIC for h in G[lb]['hs6']})
+    reg = XD.region_usd(con, hs6, months, total)
+    names = [k for k, _ in XD.REGIONS] + ['그 밖']
+    return {'months': months, 'top': '그 밖', 'series': [{'n': k, 'label': k, 'usd': reg[k]} for k in names]}
+
+
+def stacked_dest_decomp(data):
+    """국가별 대체 경로: decomp panels 의 화장품 나라별 패널(최근 24개월). trade.db 가 안 열리거나 합계 검산이 어긋날 때만 쓴다."""
+    panel = next(p for p in data['decomp']['panels'] if p['title'].startswith('화장품') and '미국' in p['names'])
+    series = [{'n': k, 'label': k, 'usd': list(panel['values'][k])} for k in panel['names']]
+    return {'months': list(data['decomp']['months']), 'top': '그 밖', 'series': series}
+
+
+def stacked(data, con):
+    """demand.stacked = {cats, dest}. 확정치만 쓴다(잠정치 prelim 은 섞지 않는다).
+    dest 는 trade.db 35개월을 먼저 시도하고, 실패하거나 품목 합계(cats)와 겹치는 달에서 어긋나면 decomp 패널 24개월로 바꾼다.
+    어느 경로를 썼는지 dest.source 에 'trade.db' 또는 'decomp' 로 적는다."""
+    cats = stacked_cats(data)
+    dest, source, note = None, None, None
+    try:
+        dest = stacked_dest_trade(data, con)
+        ok, checked = totals_match(cats, dest)
+        if ok:
+            source, note = 'trade.db', checked
+        else:
+            dest, note = None, f'합계 검산 어긋남({checked}개월 비교)'
+    except Exception as e:                         # DB 없음, 표 없음, 묶음 정의 없음 등
+        dest, note = None, f'{type(e).__name__}'
+    if dest is None:
+        dest = stacked_dest_decomp(data)
+        ok, checked = totals_match(cats, dest)
+        if not ok:
+            return None                           # 두 경로 모두 검산 실패면 누적 막대를 내보내지 않는다(화면은 기존 대표 차트)
+        source = 'decomp'
+    dest['source'], dest['checked'] = source, checked
+    if source == 'decomp':
+        dest['fallback_reason'] = note
+    return {'cats': cats, 'dest': dest}
+
+
 def demand(data, con):
     months = data['months']
     panels = data['decomp']['panels']
@@ -221,7 +308,8 @@ def demand(data, con):
     last3 = yoy(tot, tot0)
     if prelim and prelim['ym'] <= data['last_ym']:
         prelim = None                                       # 확정치가 이미 나온 달의 잠정치는 쓰지 않는다
-    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'], 'final': {'usd': tot, 'yoy': last3}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'share': share,
+    stk = stacked(data, con)
+    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'], 'final': {'usd': tot, 'yoy': last3}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'stacked': stk, 'share': share,
             'online': kosis_yoy(con, 'DT_1KE10071', 'online:계'), 'xborder': kosis_yoy(con, 'DT_1KE10081', 'xborder:합계:계'),
             'xborder_cn': kosis_yoy(con, 'DT_1KE10081', 'xborder:중국:계')}
 
@@ -556,7 +644,7 @@ def build():
             del f[k]
     order = {st: i for i, st in enumerate(STAGES)}
     firms.sort(key=lambda f: (order.get(f['stage'], 9), -(f['mc'] or 0)))
-    return label({'built_at': datetime.now().isoformat(timespec='seconds'), 'q': q, 'export_yoy': export, 'demand': d,
+    return label({'built_at': kst_now().isoformat(timespec='seconds'), 'q': q, 'export_yoy': export, 'demand': d,
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],

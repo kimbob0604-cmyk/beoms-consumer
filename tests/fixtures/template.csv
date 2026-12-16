@@ -1,0 +1,4 @@
+channel,market,category,rank,product_name,brand,price,currency,rating,review_count,trend_metric,trend_value,trend_period,source_name,source_url,collected_at,last_success_at,status,note,collector_id,attempt_at,next_scheduled_at
+oliveyoung,KR,beauty,1,(수집기 출력 예시) 제품명,,,,,,,,,(수집기 출력 예시) 출처명,https://example.invalid/source,2026-01-01T08:00+09:00,2026-01-01T08:00+09:00,sample,수집기 출력 계약 견본이다. 실제 데이터가 아니며 화면 게시 금지다.,domestic_mall_collector,2026-01-01T08:00+09:00,
+amazon_us,US,beauty,1,(수집기 출력 예시) 제품명,,,,,,,,,(수집기 출력 예시) 출처명,https://example.invalid/source,2026-01-01T07:00+09:00,2026-01-01T07:00+09:00,sample,수집기 출력 계약 견본이다. 실제 데이터가 아니며 화면 게시 금지다. 가격이 비어 있으면 currency도 비운다.,amazon_collector,2026-01-01T07:00+09:00,
+tiktok_kr,KR,beauty,,(수집기 출력 예시) 콘텐츠 주제,,,,,,views,0,7d,(수집기 출력 예시) 출처명,https://example.invalid/source,2026-01-01T09:00+09:00,2026-01-01T09:00+09:00,sample,수집기 출력 계약 견본이다. 실제 데이터가 아니며 화면 게시 금지다.,tiktok_collector,2026-01-01T09:00+09:00,

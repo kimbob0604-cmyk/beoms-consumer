@@ -113,5 +113,40 @@ class Products(unittest.TestCase):
             self.assertTrue(x['img'].startswith('https://') and x['site'].startswith('https://'), x['company'])
 
 
+class BuiltAtKst(unittest.TestCase):
+    """built_at 은 실행 환경 시간대와 무관하게 한국 시각(+09:00)으로 찍힌다."""
+
+    def _with_tz(self, tz):
+        import os
+        import time
+        old = os.environ.get('TZ')
+        os.environ['TZ'] = tz
+        time.tzset()
+        try:
+            return B.kst_now()
+        finally:
+            if old is None:
+                os.environ.pop('TZ', None)
+            else:
+                os.environ['TZ'] = old
+            time.tzset()
+
+    def test_offset_is_plus_nine_in_any_environment_timezone(self):
+        from datetime import datetime, timedelta, timezone
+        for tz in ('UTC', 'America/Los_Angeles', 'Asia/Seoul'):
+            now = self._with_tz(tz)
+            self.assertTrue(now.isoformat(timespec='seconds').endswith('+09:00'), tz)
+            utc = datetime.now(timezone.utc)
+            self.assertLess(abs((now - utc).total_seconds()), 5, tz)                  # 같은 순간
+            self.assertEqual(now.utcoffset(), timedelta(hours=9), tz)
+            self.assertLess(abs((now.replace(tzinfo=None) - (utc + timedelta(hours=9)).replace(tzinfo=None)).total_seconds()), 5, tz)  # 벽시계가 한국 시각
+
+    def test_build_stamps_built_at_with_kst_now(self):
+        import inspect
+        src = inspect.getsource(B.build)
+        self.assertIn("'built_at': kst_now().isoformat(timespec='seconds')", src)
+        self.assertNotIn('datetime.now()', src)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=1)

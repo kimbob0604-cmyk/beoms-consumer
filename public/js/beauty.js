@@ -27,47 +27,83 @@
   // ---------- SVG ----------
   const svg = (w, h, body, label) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${body}</svg>`;
   const niceMax = v => { const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.2, 1.6, 2, 2.4, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v); };
-  // 막대: 위 두 모서리만 둥글게, 바닥은 축에 붙인다
-  const bar = (x, y, w, h, cls) => { const r = Math.min(3, w / 2, h); return `<path class="${cls}" d="M${x},${y + h}V${y + r}q0,-${r} ${r},-${r}h${w - 2 * r}q${r},0 ${r},${r}V${y + h}z"/>`; };
+  // 눈금: 1, 2, 5 (왼쪽은 3, 4도) 배수 step 중 눈금이 maxN 개 이하인 가장 촘촘한 것. lo, hi 를 step 배수로 넓힌다
+  const niceTicks = (lo, hi, minN, maxN, steps = [1, 2, 5]) => {
+    const span = Math.max(hi - lo, 1e-9);
+    const p0 = Math.floor(Math.log10(span)) - 2;
+    let best = null;
+    for (let p = p0; p <= p0 + 6 && !best; p++) {
+      for (const k of steps) {
+        const step = k * 10 ** p, a = Math.floor(lo / step + 1e-9) * step, z = Math.ceil(hi / step - 1e-9) * step, n = Math.round((z - a) / step) + 1;
+        if (n <= maxN) { best = { step, lo: a, hi: z, n, ticks: Array.from({ length: n }, (_, i) => +(a + step * i).toFixed(6)) }; break; }
+      }
+    }
+    return best;
+  };
+  const tickNum = v => String(+v.toFixed(2)).replace('-', '−');
+  // 막대는 직각이고 슬롯의 0.72 를 쓴다
+  const BAR_RATIO = 0.72;
+  const rect = (x, y, w, h, cls) => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  const ymp = x => `${x.slice(2, 4)}.${x.slice(5, 7)}`;
 
   function drawHero() {
     const el = $('hero-chart'), m = data.demand.monthly;
     if (!el || !m) return;
-    const W = el.clientWidth, H = el.clientHeight, L = 46, R = 6, T = 18, B = 22;
-    const n = Math.min(24, m.months.length), from = m.months.length - n;
-    const cur = m.usd.slice(from), prev = m.months.slice(from).map((_, i) => m.usd[from + i - 12] ?? null);
-    const max = niceMax(Math.max(...cur.concat(prev).filter(v => v != null)) / 1e8 * 1.04);
-    const x = i => L + (W - L - R) * i / n, bw = Math.max(3, (W - L - R) / n - (W < 500 ? 2 : 4));
-    const y = v => T + (H - T - B) * (1 - v / 1e8 / max);
-    let g = [0, max / 2, max].map(v => `${v < max ? `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v * 1e8)}" y2="${y(v * 1e8)}"/>` : ''}<text class="tick" x="${L - 8}" y="${y(v * 1e8) + 4.5}" text-anchor="end">${v ? `${v}억$` : '0'}</text>`).join('');
-    g += cur.map((v, i) => (v == null ? '' : bar(x(i) + 1, y(v), bw, H - B - y(v), i >= n - 3 ? 'bar now' : 'bar'))).join('');
-    const pts = prev.map((v, i) => (v == null ? null : `${x(i) + 1 + bw / 2},${y(v)}`)).filter(Boolean).join(' ');
-    g += `<polyline class="halo" points="${pts}"/><polyline class="ago" points="${pts}"/>`;
+    const small = el.clientWidth < 500;
+    const W = el.clientWidth, H = el.clientHeight, L = 46, R = small ? 42 : 48, T = 20, B = 27;
+    const n = Math.min(36, m.months.length), from = m.months.length - n;           // 가진 달 전부, 최대 36개월
+    const cur = m.usd.slice(from);
+    const ago = cur.map((_, i) => m.usd[from + i - 12] ?? null);                    // 1년 전 같은 달
+    const yoy = cur.map((v, i) => (v != null && ago[i] ? (v / ago[i] - 1) * 100 : null));   // 같은 월간 값으로 계산, 앞 12개월은 없음
+    const sy = niceTicks(0, Math.max(...cur.filter(v => v != null)) / 1e8, small ? 4 : 5, small ? 5 : 7, [1, 2, 3, 4, 5]);
+    const yv = yoy.filter(v => v != null);
+    const ry = yv.length ? niceTicks(Math.min(0, ...yv), Math.max(0, ...yv), 4, small ? 5 : 6) : null;
+    const slot = (W - L - R) / n, bw = slot * BAR_RATIO, x = i => L + slot * i + (slot - bw) / 2;
+    const y = v => T + (H - T - B) * (1 - v / 1e8 / sy.hi);
+    const yr = p => T + (H - T - B) * (1 - (p - ry.lo) / (ry.hi - ry.lo));
+    let g = '';
+    g += sy.ticks.map(v => `<line class="tk" x1="${L - 4}" x2="${L}" y1="${y(v * 1e8)}" y2="${y(v * 1e8)}"/><text class="tick" x="${L - 8}" y="${y(v * 1e8) + 4.5}" text-anchor="end">${v ? `${tickNum(v)}억$` : '0'}</text>`).join('');
+    g += cur.map((v, i) => (v == null ? '' : rect(x(i), y(v), bw, H - B - y(v), i >= n - 3 ? 'bar now' : 'bar'))).join('');
+    g += `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/><line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
+    if (ry) {
+      g += `<line class="axis" x1="${W - R}" x2="${W - R}" y1="${T}" y2="${H - B}"/>`;
+      g += ry.ticks.map(p => `${p === 0 ? `<line class="zero" x1="${L}" x2="${W - R}" y1="${yr(0)}" y2="${yr(0)}"/>` : ''}<line class="tk" x1="${W - R}" x2="${W - R + 4}" y1="${yr(p)}" y2="${yr(p)}"/><text class="tick yoy-tick" x="${W - R + 8}" y="${yr(p) + 4.5}">${tickNum(p)}%</text>`).join('');
+      // 앞 12개월처럼 값이 없는 구간에서는 선을 끊는다
+      let d = '', pen = false;
+      yoy.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${(x(i) + bw / 2).toFixed(1)},${yr(v).toFixed(1)}`; pen = true; });
+      if (d) g += `<path class="halo" d="${d}"/><path class="yoy" d="${d}"/>`;
+    }
     g += `<text class="val" x="${W - R}" y="${Math.min(...cur.slice(-5).filter(v => v != null).map(y)) - 6}" text-anchor="end">${fixed(cur[n - 1] / 1e8)}억$</text>`;
-    const step = W < 500 ? 8 : 6;
-    for (let i = n - 1; i >= 0; i -= step) g += `<text class="tick" x="${x(i) + 1 + bw / 2}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}">${ym(m.months[from + i])}</text>`;
-    g += cur.map((v, i) => `<rect class="hit" x="${x(i)}" y="${T}" width="${(W - L - R) / n}" height="${H - T - B}" data-i="${i}"/>`).join('');
-    el.innerHTML = svg(W, H, g, `월별 화장품 수출, 최근 ${n}개월. 마지막 달 ${fixed(cur[n - 1] / 1e8)}억 달러`) + '<div class="bt-tip" hidden></div>';
+    for (let i = n - 1; i >= 0; i -= 6) g += `<text class="tick" x="${x(i) + bw / 2}" y="${H - 6}" text-anchor="middle">${ymp(m.months[from + i])}</text>`;
+    g += cur.map((v, i) => `<rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" data-i="${i}"/>`).join('');
+    el.innerHTML = svg(W, H, g, `월별 화장품 수출과 전년비, 최근 ${n}개월. 마지막 달 ${fixed(cur[n - 1] / 1e8)}억 달러`) + '<div class="bt-tip" hidden></div>';
     const tip = el.querySelector('.bt-tip');
     el.querySelectorAll('.hit').forEach(r => {
       const show = () => {
-        const i = +r.dataset.i, v = cur[i], a = prev[i];
+        const i = +r.dataset.i, v = cur[i], a = ago[i];
         tip.innerHTML = `<b>${ym(m.months[from + i])}</b><span>${eokUsd(v)}</span><span>1년 전 ${eokUsd(a)}</span><span>${v != null && a ? pct(v / a - 1) : none}</span>`;
         tip.hidden = false;
-        tip.style.left = `${Math.max(0, Math.min(W - tip.offsetWidth, x(i) - tip.offsetWidth / 2))}px`;
+        tip.style.left = `${Math.max(0, Math.min(W - tip.offsetWidth, x(i) + bw / 2 - tip.offsetWidth / 2))}px`;
       };
       r.addEventListener('pointerenter', show); r.addEventListener('click', show);
     });
     el.onpointerleave = () => { tip.hidden = true; };
   }
 
-  // 가로 막대 한 벌: rows [{name, v, text, cls}], zero 를 기준으로 좌우로 뻗는다
-  function hbars(el, rows, { ref, refLabel, labelW, valueW, h, aria }) {
-    const W = el.clientWidth, H = h, T = ref == null ? 4 : 22, row = (H - T) / Math.max(rows.length, 1);
-    const lo = Math.min(0, ...rows.map(r => r.v), ref ?? 0), hi = Math.max(0, ...rows.map(r => r.v), ref ?? 0);
+  // 가로 막대 한 벌: rows [{name, v, text, cls}], zero 를 기준으로 좌우로 뻗는다. tick: {mult, fmt} 로 아래 눈금 라벨 4개에서 6개
+  function hbars(el, rows, { ref, refLabel, labelW, valueW, h, aria, tick }) {
+    const W = el.clientWidth, H = h, T = ref == null ? 4 : 22, B = tick ? 20 : 0, row = (H - T - B) / Math.max(rows.length, 1);
+    let lo = Math.min(0, ...rows.map(r => r.v), ref ?? 0), hi = Math.max(0, ...rows.map(r => r.v), ref ?? 0);
+    let tk = null;
+    if (tick) {
+      const room = Math.floor((W - labelW - valueW) / 44) + 1;          // 좁으면 눈금을 줄여 라벨이 겹치지 않게
+      tk = niceTicks(lo * tick.mult, hi * tick.mult, Math.min(4, room), Math.max(3, Math.min(6, room)));
+      lo = tk.lo / tick.mult; hi = tk.hi / tick.mult;
+    }
     const negPad = lo < 0 ? 56 : 0;      // 음수 값 글자가 이름과 겹치지 않게
     const x0 = labelW + negPad, x1 = W - valueW, x = v => x0 + (x1 - x0) * (v - lo) / (hi - lo || 1);
     let g = '';
+    if (tk) g += tk.ticks.map(t => `<line class="vgrid" x1="${x(t / tick.mult)}" x2="${x(t / tick.mult)}" y1="${T}" y2="${H - B}"/><text class="tick" x="${x(t / tick.mult)}" y="${H - 4}" text-anchor="middle">${tick.fmt(t)}</text>`).join('');
     rows.forEach((r, i) => {
       const cy = T + row * i + row / 2, bh = Math.min(14, row - 6), a = x(Math.min(0, r.v)), b = x(Math.max(0, r.v));
       g += `<text class="name" x="0" y="${cy + 4.5}">${esc(r.name)}</text>`;
@@ -75,8 +111,8 @@
       g += r.v < 0 ? `<text class="val ${r.tcls || ''}" x="${a - 6}" y="${cy + 4.5}" text-anchor="end">${r.text}</text>`
         : `<text class="val ${r.tcls || ''}" x="${b + 6}" y="${cy + 4.5}">${r.text}</text>`;
     });
-    g += `<line class="axis" x1="${x(0)}" x2="${x(0)}" y1="${T}" y2="${H}"/>`;
-    if (ref != null) g += `<line class="ref" x1="${x(ref)}" x2="${x(ref)}" y1="${T - 6}" y2="${H}"/><text class="tick" x="${x(ref)}" y="${T - 10}" text-anchor="middle">${esc(refLabel)}</text>`;
+    g += `<line class="axis" x1="${x(0)}" x2="${x(0)}" y1="${T}" y2="${H - B}"/>`;
+    if (ref != null) g += `<line class="ref" x1="${x(ref)}" x2="${x(ref)}" y1="${T - 6}" y2="${H - B}"/><text class="tick" x="${x(ref)}" y="${T - 10}" text-anchor="middle">${esc(refLabel)}</text>`;
     el.innerHTML = svg(W, H, g, aria);
   }
 
@@ -94,7 +130,7 @@
     const d = data.demand;
     $('hero-title').textContent = title();
     $('interp').innerHTML = `<span>${esc(data.answers[0].why[1] || data.answers[0].why[0] || '')}</span><span>매출로는 ${esc(data.answers[1].a)}</span>`;
-    $('hero-cap').innerHTML = `<span class="bt-key"><i class="k-bar"></i>월 수출</span><span class="bt-key"><i class="k-now"></i>최근 3개월</span><span class="bt-key"><i class="k-ago"></i>1년 전 같은 달</span>`
+    $('hero-cap').innerHTML = `<span class="bt-key"><i class="k-bar"></i>월 수출</span><span class="bt-key"><i class="k-now"></i>최근 3개월</span><span class="bt-key"><i class="k-yoy"></i>YoY(우)</span>`
       + `<span class="bt-src">${d.last_ym.slice(0, 4)}년 ${month(d.last_ym)}까지 확정치, 단위 억 달러, 관세청</span>`;
     renderKpis();
   }
@@ -110,12 +146,84 @@
     ].join('');
   }
 
+  // ---------- 품목별, 국가별 누적 막대 (tg_chart 문법) ----------
+  // data.demand.stacked = {cats, dest}, 각각 {months, top, series: [{id|n, label, usd}]}. 없으면 아무것도 그리지 않고 위의 대표 차트만 남는다.
+  const stackedOf = () => { const t = data.demand.stacked; return t?.cats?.series?.length && t?.dest?.series?.length ? t : null; };
+  // 한 시리즈라도 None 이면 그 달 합계는 None (반쪽 합을 만들지 않는다)
+  const stackTotal = (S, i) => (S.some(s => s.usd[i] == null) ? null : S.reduce((a, s) => a + s.usd[i], 0));
+
+  function renderStacked() {
+    $('stacked')?.remove();
+    const t = stackedOf();
+    if (!t) return;
+    const d = data.demand, cap = `<span class="bt-src">${d.last_ym.slice(0, 4)}년 ${month(d.last_ym)}까지 확정치, 단위 억 달러, 관세청</span>`;
+    const fig = (id, title, blk) => `<figure><h3>${title} <small>${ymp(blk.months[0])} ~ ${ymp(blk.months[blk.months.length - 1])}, ${blk.months.length}개월</small></h3>
+      <div class="bt-stk-legend" id="${id}-lg"></div><div class="bt-plot" id="${id}"></div><figcaption>${cap}</figcaption></figure>`;
+    $('hero').insertAdjacentHTML('beforeend', `<div class="bt-two bt-stacked" id="stacked">${fig('c-stk-cat', '품목별 월 수출', t.cats)}${fig('c-stk-dest', '국가별 월 수출', t.dest)}</div>`);
+  }
+
+  function drawStack(id, blk) {
+    const el = $(id), lg = $(`${id}-lg`);
+    if (!el || !lg || !blk) return;
+    const small = el.clientWidth < 500, W = el.clientWidth, H = el.clientHeight, L = 46, R = small ? 40 : 46, T = 14, B = 27;
+    const months = blk.months, n = months.length, S = blk.series, key = s => s.id ?? s.n;
+    const topS = S.find(s => key(s) === blk.top) || S[0];
+    const order = S.filter(s => s !== topS).concat(topS);                         // 아래부터 쌓는 순서, 대표 시리즈가 맨 위(갈색)
+    const cls = s => (s === topS ? 'k-top' : `k${order.indexOf(s)}`);
+    const tot = months.map((_, i) => stackTotal(S, i));
+    const yoy = tot.map((v, i) => (v != null && i >= 12 && tot[i - 12] ? (v / tot[i - 12] - 1) * 100 : null));
+    const sy = niceTicks(0, Math.max(...tot.filter(v => v != null)) / 1e8, small ? 4 : 5, small ? 5 : 7, [1, 2, 3, 4, 5]);
+    const yv = yoy.filter(v => v != null);
+    const ry = yv.length ? niceTicks(Math.min(0, ...yv), Math.max(0, ...yv), 4, small ? 5 : 6) : null;
+    const slot = (W - L - R) / n, bw = slot * BAR_RATIO, x = i => L + slot * i + (slot - bw) / 2;
+    const y = v => T + (H - T - B) * (1 - v / 1e8 / sy.hi);
+    const yr = p => T + (H - T - B) * (1 - (p - ry.lo) / (ry.hi - ry.lo));
+    lg.innerHTML = order.slice().reverse().map(s => `<span class="bt-key"><i class="stk-sw ${cls(s)}"></i>${esc(s.label)}</span>`).join('') + '<span class="bt-key"><i class="k-yoy"></i>합계 YoY(우)</span>';
+    let g = sy.ticks.map(v => `<line class="tk" x1="${L - 4}" x2="${L}" y1="${y(v * 1e8)}" y2="${y(v * 1e8)}"/><text class="tick" x="${L - 8}" y="${y(v * 1e8) + 4.5}" text-anchor="end">${v ? `${tickNum(v)}억$` : '0'}</text>`).join('');
+    months.forEach((_, i) => {
+      if (tot[i] == null) return;                                                 // 결측 달은 막대를 그리지 않는다
+      let acc = 0;
+      order.forEach(s => { const v = s.usd[i]; g += rect(x(i), y(acc + v), bw, y(acc) - y(acc + v), `stk ${cls(s)}`); acc += v; });
+    });
+    g += `<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H - B}"/><line class="axis" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>`;
+    if (ry) {
+      g += `<line class="axis" x1="${W - R}" x2="${W - R}" y1="${T}" y2="${H - B}"/>`;
+      g += ry.ticks.map(p => `${p === 0 ? `<line class="zero" x1="${L}" x2="${W - R}" y1="${yr(0)}" y2="${yr(0)}"/>` : ''}<line class="tk" x1="${W - R}" x2="${W - R + 4}" y1="${yr(p)}" y2="${yr(p)}"/><text class="tick yoy-tick" x="${W - R + 8}" y="${yr(p) + 4.5}">${tickNum(p)}%</text>`).join('');
+      let d = '', pen = false;
+      yoy.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? 'L' : 'M'}${(x(i) + bw / 2).toFixed(1)},${yr(v).toFixed(1)}`; pen = true; });
+      if (d) g += `<path class="halo" d="${d}"/><path class="yoy" d="${d}"/>`;
+    }
+    const step = slot * 6 >= 38 ? 6 : 12;                                         // 반년 라벨, 좁으면 연도 라벨
+    for (let i = n - 1; i >= 0; i -= step) g += `<text class="tick" x="${x(i) + bw / 2}" y="${H - 6}" text-anchor="middle">${ymp(months[i])}</text>`;
+    g += months.map((_, i) => `<rect class="hit" x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" data-i="${i}"/>`).join('');
+    el.innerHTML = svg(W, H, g, `${S.map(s => s.label).join(', ')} 누적 월 수출과 합계 전년비, ${n}개월`) + '<div class="bt-tip col" hidden></div>';
+    const tip = el.querySelector('.bt-tip');
+    el.querySelectorAll('.hit').forEach(r => {
+      const show = () => {
+        const i = +r.dataset.i;
+        tip.innerHTML = `<b>20${ymp(months[i])}</b>` + order.slice().reverse().map(s => `<span><i class="stk-sw ${cls(s)}"></i>${esc(s.label)} ${eokUsd(s.usd[i])}</span>`).join('')
+          + `<span class="tot">합계 ${eokUsd(tot[i])}</span><span>YoY ${yoy[i] == null ? none : pct(yoy[i] / 100)}</span>`;
+        tip.hidden = false;
+        tip.style.left = `${Math.max(0, Math.min(W - tip.offsetWidth, x(i) + bw / 2 - tip.offsetWidth / 2))}px`;
+      };
+      r.addEventListener('pointerenter', show); r.addEventListener('click', show);
+    });
+    el.onpointerleave = () => { tip.hidden = true; };
+  }
+
+  function drawStacked() {
+    const t = stackedOf();
+    if (!t) return;
+    drawStack('c-stk-cat', t.cats); drawStack('c-stk-dest', t.dest);
+  }
+
   // ---------- 밸류체인: 원료와 용기가 나란히 제조로 들어간다 ----------
   function renderChain() {
     // 막대 눈금은 다섯 단계와 수출이 함께 쓴다 (화면 표시용 비율)
     const top = Math.max(...data.nodes.map(n => Math.abs(n.stat?.sum ?? 0)), Math.abs(data.export_yoy ?? 0)) * 1.08 || 1;
     const at = v => `${(Math.abs(v) / top * 100).toFixed(1)}%`;
-    const bar = s => `<span class="bt-bar" aria-hidden="true">${s ? `<i style="width:${at(s.sum)}"></i>` : ''}${data.export_yoy != null ? `<em style="left:${at(data.export_yoy)}"></em>` : ''}</span>`;
+    const scale = `<b class="bt-scale"><u>0%</u><u>${tickNum(Math.round(top * 50))}%</u><u>${tickNum(Math.round(top * 100))}%</u></b>`;   // 공통 눈금: 0, 중간값, 최대값
+    const bar = s => `<span class="bt-bar" aria-hidden="true">${s ? `<i style="width:${at(s.sum)}"></i>` : ''}${data.export_yoy != null ? `<em style="left:${at(data.export_yoy)}"></em>` : ''}${scale}</span>`;
     const node = (n, i) => {
       const s = n.stat;
       const tone = !s ? '' : s.sum < 0 ? ' neg' : s.sum >= data.export_yoy ? ' over' : '';
@@ -184,11 +292,11 @@
     if (!d || !f) return;
     const dest = data.demand.dest.slice().sort((a, b) => (a.n === '그 밖') - (b.n === '그 밖') || b.usd - a.usd);
     hbars(d, dest.map(x => ({ name: x.n, v: x.usd / 1e8, cls: 'bar now', text: `${fixed(x.usd / 1e8)} <tspan class="${U.cls(x.yoy)}">(${pctText(x.yoy)})</tspan>` })),
-      { labelW: 98, valueW: 108, h: Math.min(300, dest.length * 36 + 4), aria: '나라별 화장품 수출액과 전년비' });
+      { labelW: 98, valueW: 108, h: Math.min(300, dest.length * 36 + 4) + 20, aria: '나라별 화장품 수출액과 전년비', tick: { mult: 1, fmt: t => `${tickNum(t)}억$` } });
     let list = data.firms.filter(x => x.yoy != null && (!sel || x.stage === sel)).sort((a, b) => b.yoy - a.yoy);
     if (!sel && list.length > 12) list = list.slice(0, 6).concat(list.slice(-6));
     hbars(f, list.map(x => ({ name: x.n.length > 9 ? `${x.n.slice(0, 8)}…` : x.n, v: x.yoy, cls: x.yoy < 0 ? 'bar-down' : 'bar-up', tcls: U.cls(x.yoy), text: pctText(x.yoy) })),
-      { labelW: 118, valueW: 62, ref: data.export_yoy, refLabel: `수출 ${pctText(data.export_yoy)}`, h: Math.min(320, Math.max(280, list.length * 26 + 22)), aria: '회사별 분기 매출 전년비' });
+      { labelW: 118, valueW: 62, ref: data.export_yoy, refLabel: `수출 ${pctText(data.export_yoy)}`, h: Math.min(320, Math.max(280, list.length * 26 + 22)) + 20, aria: '회사별 분기 매출 전년비', tick: { mult: 100, fmt: t => `${tickNum(t)}%` } });
   }
 
   function renderTables() {
@@ -225,7 +333,7 @@
 
   function render() {
     renderHero(); renderChain(); renderFirms(); renderAnswers(); renderCharts(); renderTables(); renderSources();
-    drawHero();
+    renderStacked(); drawHero(); drawStacked();
     $('asof').textContent = `${U.timeLabel(data.built_at)} 정리`;
     $('foot').innerHTML = `<p>출처: 관세청, 산업부, UN Comtrade, KOSIS, DART, FnGuide 컨센서스. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
   }
@@ -243,7 +351,7 @@
   UI.drawer('stock');
   const health = UI.health({ place: el => $('asof').before(el), bannerIn: document.querySelector('main'), onRetry: () => (data ? refresh() : boot()) });
   let timer;
-  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (data) { drawHero(); drawCharts(); } }, 120); });
+  addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (data) { drawHero(); drawStacked(); drawCharts(); } }, 120); });
 
   async function boot() {
     health.busy();
@@ -258,7 +366,7 @@
     }
     render();
     health.ok(data.built_at);
-    document.fonts?.ready.then(() => { drawHero(); drawCharts(); });
+    document.fonts?.ready.then(() => { drawHero(); drawStacked(); drawCharts(); });
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();    // 주소의 #chain 등으로 들어오면 그 칸으로
   }
   async function refresh() {

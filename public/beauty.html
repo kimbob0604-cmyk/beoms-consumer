@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/theme.css">
 <link rel="stylesheet" href="css/beauty.css">
+<link rel="stylesheet" href="css/beauty-pilot.css">
 <script>
   // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
   try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
@@ -34,6 +35,109 @@
     <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
   </div>
 </header>
+<div class="bp" id="bp">
+<section class="bp-hero" aria-label="범스 화장품 보드 표지">
+  <div class="hero-bg" data-parallax="0.08"></div>
+  <div class="hero-grid">
+    <div>
+      <div class="eyebrow" id="heroEyebrow">밸류체인</div>
+      <h2 class="bp-title">화장품 수출<br><em id="heroWord">흐름</em></h2>
+      <p class="lede" id="heroLede">에셋을 잡아 움직이면 단계 해석만 바뀌고 핵심 숫자와 순위는 고정됩니다.</p>
+      <div class="metric-row">
+        <div class="metric" id="metricValue">불러오는 중</div>
+        <div class="metric-label" id="metricLabel">최근 3개월 확정 수출, 관세청 기준입니다.</div>
+      </div>
+      <div class="insight" aria-live="polite">
+        <div class="insight-kicker" id="insightKicker">ODM</div>
+        <div>
+          <div class="insight-title" id="insightTitle">단계 해석을 불러오는 중입니다</div>
+          <div class="insight-copy" id="insightCopy"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn primary magnetic" id="explodeBtn" type="button">펌프 분해 보기</button>
+        <button class="btn magnetic" id="resetBtn" type="button">에셋 제자리로</button>
+        <button class="btn magnetic" id="shuffleBtn" type="button">장면 섞기</button>
+        <button class="btn magnetic" id="themeBtn" type="button" aria-label="다크 모드 전환">다크</button>
+      </div>
+    </div>
+
+    <div class="bp-stage" id="heroStage" aria-label="드래그 가능한 화장품 에셋 무대">
+      <div class="orbit one"></div><div class="orbit two"></div>
+      <div class="stage-note">잡아서 던져 보세요 / 관성과 스냅 적용</div>
+
+      <div class="asset draggable selected" tabindex="0" role="button" aria-label="세럼 병 드래그" data-key="serum" data-home-x="0.34" data-home-y="0.05" data-width="180" style="width:180px;z-index:9">
+        <span class="shadow"></span><img src="assets/beauty-pilot/serum-bottle.webp" alt="무브랜드 유리 세럼 병"><span class="asset-label">세럼 병 / 클릭하면 분해</span>
+      </div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="크림 자 드래그" data-key="jar" data-home-x="0.52" data-home-y="0.52" data-width="275" style="width:275px;z-index:8">
+        <span class="shadow"></span><img src="assets/beauty-pilot/cream-jar.webp" alt="무브랜드 크림 자"><span class="asset-label">크림 자 / ODM</span>
+      </div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="튜브 드래그" data-key="tube" data-home-x="0.76" data-home-y="0.16" data-width="145" style="width:145px;z-index:7">
+        <span class="shadow"></span><img src="assets/beauty-pilot/squeeze-tube.webp" alt="무브랜드 튜브"><span class="asset-label">튜브 / 유통</span>
+      </div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="젤 방울 드래그" data-key="gel" data-home-x="0.03" data-home-y="0.10" data-width="140" style="width:140px;z-index:6">
+        <span class="shadow"></span><img src="assets/beauty-pilot/gel-drop.webp" alt="황금 젤 방울"><span class="asset-label">젤 방울 / 원료</span>
+      </div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="원료 구체 드래그" data-key="sphere" data-home-x="0.58" data-home-y="0.06" data-width="135" style="width:135px;z-index:6">
+        <span class="shadow"></span><img src="assets/beauty-pilot/amber-sphere.webp" alt="호박색 원료 구체"><span class="asset-label">원료 구체 / 해외</span>
+      </div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="동백 잎 드래그" data-key="leaves" data-home-x="0.00" data-home-y="0.58" data-width="235" style="width:235px;z-index:5">
+        <span class="shadow"></span><img src="assets/beauty-pilot/camellia-leaves.webp" alt="동백 잎과 꽃잎"><span class="asset-label">동백 잎 / 조달</span>
+      </div>
+
+      <div class="asset draggable pump-part" tabindex="-1" aria-hidden="true" role="button" aria-label="펌프 액추에이터 드래그" data-key="actuator" data-home-x="0.02" data-home-y="0.30" data-width="165" style="width:165px;z-index:11">
+        <span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-actuator.webp" alt="펌프 액추에이터"><span class="asset-label">액추에이터</span>
+      </div>
+      <div class="asset draggable pump-part" tabindex="-1" aria-hidden="true" role="button" aria-label="펌프 칼라 드래그" data-key="collar" data-home-x="0.04" data-home-y="0.68" data-width="125" style="width:125px;z-index:11">
+        <span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-collar.webp" alt="펌프 칼라"><span class="asset-label">칼라</span>
+      </div>
+      <div class="asset draggable pump-part" tabindex="-1" aria-hidden="true" role="button" aria-label="딥튜브 드래그" data-key="dip" data-home-x="0.30" data-home-y="0.30" data-width="150" style="width:150px;z-index:11">
+        <span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-dip-tube.webp" alt="딥튜브"><span class="asset-label">딥튜브</span>
+      </div>
+      <div class="asset draggable pump-part" tabindex="-1" aria-hidden="true" role="button" aria-label="스프링 드래그" data-key="spring" data-home-x="0.66" data-home-y="0.30" data-width="68" style="width:68px;z-index:11">
+        <span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-spring.webp" alt="펌프 스프링"><span class="asset-label">스프링</span>
+      </div>
+      <div class="asset draggable pump-part" tabindex="-1" aria-hidden="true" role="button" aria-label="유리 목 드래그" data-key="neck" data-home-x="0.70" data-home-y="0.68" data-width="110" style="width:110px;z-index:11">
+        <span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/glass-neck.webp" alt="유리 병 목"><span class="asset-label">유리 목</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="ranking" id="ranking">
+    <div class="ranking-head"><strong>PRODUCT RANKING</strong><span id="rankingMeta">수집기 출력 JSON을 불러오는 중입니다.</span></div>
+    <p class="ranking-banner" id="rankingBanner">무료 공개 경로 역설계 수집입니다. 암호 잠금 내부 표시와 출처 표기 전제, 원문 재배포 금지. 실패 시 이전 값을 유지하고 오래됨 배너를 표시합니다.</p>
+    <div class="carousel-viewport" id="carouselViewport" tabindex="0" aria-label="제품 순위 드래그 캐러셀">
+      <div class="carousel-track" id="carouselTrack"></div></div>
+    <div class="channel-strip" id="channelStrip" aria-label="채널별 수집 상태"></div></div></section>
+
+<section class="pump-section" id="pump">
+  <div class="section-inner pump-grid">
+    <div>
+      <div class="eyebrow">Container Anatomy</div>
+      <h2 class="section-title">용기는<br>부품으로<br>읽힌다</h2>
+      <p class="section-copy">펌프를 부품 단위로 분리하면 용기 공급, 금형, 조립, ODM의 경계가 보입니다. 부품도 각각 잡아 움직일 수 있습니다.</p>
+      <div class="controls">
+        <button class="btn primary magnetic" id="pumpToggle" type="button">분해 상태 전환</button>
+        <button class="btn magnetic" id="pumpReset" type="button">부품 제자리로</button>
+      </div>
+      <div class="part-labels">
+        <button type="button" data-part="actuator"><strong>액추에이터</strong><span>금속 질감과 토출 구조</span></button>
+        <button type="button" data-part="collar"><strong>칼라</strong><span>체결부와 색상 마감</span></button>
+        <button type="button" data-part="dip"><strong>딥튜브</strong><span>점도와 잔량 설계</span></button>
+        <button type="button" data-part="spring"><strong>스프링</strong><span>반복 사용 내구성</span></button>
+      </div>
+    </div>
+    <div class="pump-stage bp-stage" id="pumpStage" aria-label="펌프 부품 드래그 무대">
+      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 액추에이터" data-key="actuator" data-home-x="0.08" data-home-y="0.10" data-width="230" style="width:230px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-actuator.webp" alt="펌프 액추에이터"><span class="asset-label">액추에이터</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 칼라" data-key="collar" data-home-x="0.38" data-home-y="0.22" data-width="210" style="width:210px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-collar.webp" alt="펌프 칼라"><span class="asset-label">칼라</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="딥튜브" data-key="dip" data-home-x="0.58" data-home-y="0.42" data-width="260" style="width:260px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-dip-tube.webp" alt="딥튜브"><span class="asset-label">딥튜브</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="스프링" data-key="spring" data-home-x="0.78" data-home-y="0.16" data-width="92" style="width:92px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-spring.webp" alt="스프링"><span class="asset-label">스프링</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="유리 목" data-key="neck" data-home-x="0.72" data-home-y="0.62" data-width="180" style="width:180px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/glass-neck.webp" alt="유리 목"><span class="asset-label">유리 목</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="세럼 병" data-key="serum" data-home-x="0.16" data-home-y="0.48" data-width="150" style="width:150px"><span class="shadow"></span><img src="assets/beauty-pilot/serum-bottle.webp" alt="세럼 병"><span class="asset-label">완성 용기</span></div>
+    </div>
+  </div>
+</section>
+</div>
 <section class="stage">
   <div class="stage-copy"><h1 id="hero-title">밸류체인</h1><p class="bt-interp" id="interp"></p></div>
   <div class="stage-art" data-cut="아로마티카 로즈마리 루트 인핸서" aria-hidden="true"></div>
@@ -70,5 +174,6 @@
 <script src="js/stage.js"></script>
 <script src="js/rail.js"></script>
 <script src="js/beauty.js"></script>
+<script src="js/beauty-pilot.js" defer></script>
 </body>
 </html>

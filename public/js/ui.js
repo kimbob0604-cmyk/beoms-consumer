@@ -5,6 +5,18 @@
   const LABEL = { ok: '정상', busy: '갱신 중', error: '오류', stale: '오래됨' };
   const when = at => String(at).replace('T', ' ').slice(5, 16);
 
+  // 정리, 수집, 받은 시각은 보는 사람의 시간대와 상관없이 서울 시각으로 적는다. 범스보드 util.js 의 U.timeLabel 을 이 사이트에서만 바꾼다.
+  // Z나 오프셋이 있으면 서울(UTC+9, 서머타임 없음)로 옮기고, 시간대 표기가 없는 값은 한국 벽시계로 보고 그대로 적는다
+  function seoulLabel(ts) {
+    if (!ts) return '–';
+    const s = String(ts).trim().replace(' ', 'T'), zoned = /T.*(Z|[+-]\d{2}:?\d{2})$/i.test(s);
+    const d = new Date(Date.parse(zoned ? s : `${s.includes('T') ? s : `${s}T00:00`}Z`) + (zoned ? 9 * 36e5 : 0));
+    if (Number.isNaN(d.getTime())) return '–';
+    const two = n => String(n).padStart(2, '0');
+    return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${'일월화수목금토'[d.getUTCDay()]}) ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
+  }
+  if (typeof U !== 'undefined') U.timeLabel = seoulLabel;
+
   // ---------- 자리표시: 실제 카드, 표 모양의 회색 블록 ----------
   const bar = (w, h) => `<i class="sk-b" style="width:${w};height:${h}px"></i>`;
   const many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
