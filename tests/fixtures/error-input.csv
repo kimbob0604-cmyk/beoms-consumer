@@ -1,0 +1,5 @@
+channel,market,category,rank,product_name,brand,price,currency,rating,review_count,trend_metric,trend_value,trend_period,source_name,source_url,collected_at,last_success_at,status,note,collector_id,attempt_at,next_scheduled_at
+oliveyoung,KR,beauty,1,오류 fixture 제품 A,,-100,KRW,6,-1,,,,오류 fixture,,2026-12-17,2026-12-17,ok,오류 검출 테스트 fixture다.,domestic_mall_collector,,
+oliveyoung,KR,beauty,1,,,,,,,views,10,7d,오류 fixture,https://example.invalid/x,17/12/2026,2026-12-17,ok,오류 검출 테스트 fixture다. 판매 순위에 트렌드 지표가 섞였다.,domestic_mall_collector,,
+amazon_us,US,beauty,,오류 fixture 제품 B,,,,,,,,,오류 fixture,https://example.invalid/x,2026-12-17,2026-12-01,ok,오류 검출 테스트 fixture다.,amazon_collector,,
+tiktok_kr,KR,beauty,1,오류 fixture 주제,,,,,,,,,오류 fixture,not-a-url,2026-12-17,2026-12-17,ok,오류 검출 테스트 fixture다.,tiktok_collector,,

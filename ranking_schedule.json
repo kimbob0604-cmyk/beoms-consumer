@@ -1,0 +1,132 @@
+{
+  "activated_at": "2026-12-17T00:37:00+09:00",
+  "alert": {
+    "consecutive_failure_threshold": 2,
+    "delivery": "status JSON의 alert를 스케줄러 알림 단계가 읽어 발송한다. 검증기는 직접 메시지를 보내지 않는다.",
+    "notify_on_stale": true,
+    "notify_on_validation_failure": true
+  },
+  "channels": {
+    "amazon_kr": {
+      "collector_id": "amazon_collector",
+      "dependency": "unresolved",
+      "dependency_note": "무료 원천 미확정으로 비활성. 화면에는 준비 중으로 표시하고 샘플로 채우지 않는다.",
+      "enabled": false,
+      "interval_hours": 6,
+      "permission_status": "확인 필요",
+      "run_times_kst": [
+        "03:00",
+        "09:00",
+        "15:00",
+        "21:00"
+      ],
+      "source_policy": "허용된 공식 경로나 서면 허용이 확인된 집계 출처만 사용",
+      "stale_after_hours": 24,
+      "warn_after_hours": 12
+    },
+    "amazon_us": {
+      "collector_id": "amazon_collector",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
+      "enabled": true,
+      "interval_hours": 6,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "03:00",
+        "09:00",
+        "15:00",
+        "21:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "stale_after_hours": 24,
+      "warn_after_hours": 12
+    },
+    "hwahae": {
+      "collector_id": "domestic_mall_collector",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "08:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "kakao_gift": {
+      "collector_id": "domestic_mall_collector",
+      "dependency": "mac_browser_session",
+      "dependency_note": "맥북 Chrome 세션이 없으면 수집하지 않고 이전 성공 파일 유지와 오래됨 배너 표시. 쿠키와 토큰 추출 금지.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "08:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 맥북 Chrome 화면 읽기, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "musinsa": {
+      "collector_id": "domestic_mall_collector",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "08:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "oliveyoung": {
+      "collector_id": "domestic_mall_collector",
+      "dependency": "mac_browser_session",
+      "dependency_note": "맥북 Chrome 세션이 없으면 수집하지 않고 이전 성공 파일 유지와 오래됨 배너 표시. 쿠키와 토큰 추출 금지.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "08:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 맥북 Chrome 화면 읽기, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "tiktok_kr": {
+      "collector_id": "tiktok_collector",
+      "dependency": "unresolved",
+      "dependency_note": "무료 원천 미확정으로 비활성. 화면에는 준비 중으로 표시하고 샘플로 채우지 않는다.",
+      "enabled": false,
+      "interval_hours": 24,
+      "permission_status": "확인 필요",
+      "run_times_kst": [
+        "09:00"
+      ],
+      "source_policy": "허용된 공식 경로나 서면 허용이 확인된 집계 출처만 사용",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "tiktok_us": {
+      "collector_id": "tiktok_collector",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "09:00"
+      ],
+      "source_policy": "무료 공개 표 역설계, 콘텐츠 트렌드 분리, 출처 표기",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    }
+  },
+  "note": "시범 폴더 스케줄 계약이다. enabled 채널만 스케줄러가 실행한다. 맥북 세션 의존 채널은 세션이 없으면 건너뛰고 이전 성공 파일과 오래됨 배너를 유지한다. 실제 소스 자동 실행 등록은 이식 승인 뒤에 한다.",
+  "schema_version": 1,
+  "timezone": "Asia/Seoul"
+}
