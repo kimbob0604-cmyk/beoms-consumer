@@ -1,9 +1,60 @@
 // 화면 상태 공통: 자리표시(skeleton), 자료 상태(정상/갱신 중/오류/오래됨)와 경고 띠, 알림(toast). 2026-12-12
 // 본판(public/*.html)과 견본 F(design/f.html — design/ui.js 는 이 파일을 가리키는 링크)가 같이 쓴다. 색은 ui.css 가 각 화면의 변수에 잇는다.
 (() => {
-  const STALE_HOURS = 48;   // 자료가 이보다 오래되면 '오래됨'. 매일 갱신(월~토)의 가장 긴 공백 토 12:10 → 월 07:10 = 43시간
+  const STALE_HOURS = 48;   // 예정표가 없을 때의 예비 기준. 평소 판정은 아래 예정 시각 기준이다
   const LABEL = { ok: '정상', busy: '갱신 중', error: '오류', stale: '오래됨' };
   const when = at => String(at).replace('T', ' ').slice(5, 16);
+
+  // ---------- 예정 시각 기반 오래됨 판정 ----------
+  // 컨슈머는 범스보드 daily 뒤에 붙어 돈다. daily 예약(launchd com.kimbob.beomdashboard.daily)은
+  // 월에서 토 07:10과 12:10, 평일 20:40 KST다. 48시간 기준이면 예정 갱신을 두 번 놓쳐도 정상으로
+  // 보이므로, 예정 시각에 유예를 더한 시각까지 새 자료가 없으면 오래됨으로 표시한다.
+  // 유예 2시간은 daily 전체가 끝나고 컨슈머 단계가 배포까지 가는 시간이다.
+  const SCHEDULE = [
+    { days: [1, 2, 3, 4, 5, 6], hour: 7, minute: 10 },
+    { days: [1, 2, 3, 4, 5, 6], hour: 12, minute: 10 },
+    { days: [1, 2, 3, 4, 5], hour: 20, minute: 40 },
+  ];
+  const GRACE_MIN = 120;
+  const KST = 9 * 3600e3;
+  // KST 달력 날짜 번호(1970-01-01 KST부터 며칠째인지)로 그날의 예정 시각들을 epoch ms로 돌려준다
+  const dayNo = ms => Math.floor((ms + KST) / 86400e3);
+  function slotsOn(day) {
+    const k = new Date(day * 86400e3);
+    const y = k.getUTCFullYear(), mo = k.getUTCMonth(), d = k.getUTCDate(), dow = k.getUTCDay();
+    return SCHEDULE.filter(s => s.days.includes(dow))
+      .map(s => Date.UTC(y, mo, d, s.hour, s.minute) - KST);
+  }
+  // built 이후 예정 시각 중 유예까지 지났는데 그 뒤 자료가 없는 것들. 오래된 것부터
+  function missedSlots(builtMs, nowMs) {
+    const out = [];
+    for (let day = dayNo(builtMs); day <= dayNo(nowMs); day++) {
+      for (const slot of slotsOn(day)) {
+        if (slot > builtMs && slot + GRACE_MIN * 60e3 <= nowMs) out.push(slot);
+      }
+    }
+    return out.sort((a, b) => a - b);
+  }
+  function nextSlot(nowMs) {
+    for (let day = dayNo(nowMs); day <= dayNo(nowMs) + 8; day++) {
+      const hit = slotsOn(day).filter(s => s > nowMs).sort((a, b) => a - b)[0];
+      if (hit) return hit;
+    }
+    return null;
+  }
+  const slotLabel = ms => {
+    const k = new Date(ms + KST);
+    const p = n => String(n).padStart(2, '0');
+    return `${p(k.getUTCMonth() + 1)}-${p(k.getUTCDate())} ${p(k.getUTCHours())}:${p(k.getUTCMinutes())}`;
+  };
+  // 판정: { stale, missed: [epoch], next: epoch } 를 돌려준다. 시험에서 그대로 쓴다
+  function freshness(builtAt, nowMs = Date.now()) {
+    const builtMs = new Date(builtAt).getTime();
+    if (!builtAt || Number.isNaN(builtMs)) return { stale: true, missed: [], next: nextSlot(nowMs), ageStale: true };  // 기준 시각을 못 읽으면 정상으로 보이지 않게 오래됨으로 표시
+    const missed = missedSlots(builtMs, nowMs);
+    const ageStale = (nowMs - builtMs) / 36e5 > STALE_HOURS;
+    return { stale: missed.length > 0 || ageStale, missed, next: nextSlot(nowMs), ageStale };
+  }
 
   // ---------- 자리표시: 실제 카드, 표 모양의 회색 블록 ----------
   const bar = (w, h) => `<i class="sk-b" style="width:${w};height:${h}px"></i>`;
@@ -53,7 +104,11 @@
       const btn = banner.querySelector('button');
       if (s === 'busy') { if (btn) btn.disabled = true; return; }
       if (s === 'ok') { banner.hidden = true; banner.innerHTML = ''; painted = ''; return; }
-      const text = s === 'stale' ? `마지막 갱신이 ${when(built)} 입니다. ${staleHours}시간 넘게 새 자료가 없습니다.`
+      const fresh = s === 'stale' && built ? freshness(built) : null;
+      const text = s === 'stale'
+        ? fresh && fresh.missed.length
+          ? `마지막 갱신이 ${when(built)} 입니다. 예정 갱신 ${slotLabel(fresh.missed[0])}${fresh.missed.length > 1 ? ` 등 ${fresh.missed.length}회` : ''}를 놓쳤습니다.${fresh.next ? ` 다음 예정은 ${slotLabel(fresh.next)} 입니다.` : ''}`
+          : `마지막 갱신이 ${when(built)} 입니다. ${staleHours}시간 넘게 새 자료가 없습니다.`
         : built ? `새 자료를 받지 못했습니다. 화면의 숫자는 ${when(built)} 것입니다.` : '자료를 불러오지 못했습니다.';
       if (painted !== s + text) {          // 같은 글은 다시 쓰지 않는다 — 화면 낭독기가 1분마다 읽지 않게
         painted = s + text;
@@ -66,7 +121,7 @@
     }
     return {
       busy: () => paint('busy'),
-      ok: at => { built = at || built; paint(built && (Date.now() - new Date(built).getTime()) / 36e5 > staleHours ? 'stale' : 'ok'); },
+      ok: at => { built = at || built; paint(built && freshness(built).stale ? 'stale' : 'ok'); },
       fail: () => paint('error'),
       get state() { return state; },
     };
@@ -207,5 +262,5 @@
   }
 
   mountBox();                              // 알림 영역은 미리 있어야 화면 낭독기가 첫 알림을 읽는다
-  window.UI = { skeleton, settle, health, toast, drawer, STALE_HOURS };
+  window.UI = { skeleton, settle, health, toast, drawer, STALE_HOURS, freshness, SCHEDULE, GRACE_MIN };
 })();
