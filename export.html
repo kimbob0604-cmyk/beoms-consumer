@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko" style="--field:#f8b4c0">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수출, Beom's Consumer</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/app.css?v=8c9ab574">
+<link rel="stylesheet" href="css/consumer.css?v=2f080ac3">
+<link rel="stylesheet" href="css/ui.css?v=16aa9b18">
+<link rel="stylesheet" href="css/theme.css?v=bce177e2">
+<link rel="stylesheet" href="css/cover.css?v=e7b42248">
+<script>
+  // 깜빡임 방지: 저장된 테마를 렌더 전에 적용
+  try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+<script src="js/turn.js?v=5041e7a6"></script>
+</head>
+<body class="has-cover">
+<header class="top">
+  <a class="brand" href="./">Beom's Consumer</a>
+  <nav class="tabs" aria-label="화면">
+    <a class="tab" href="./">홈</a>
+    <a class="tab" href="beauty.html">밸류체인</a>
+    <a class="tab on" href="export.html" aria-current="page">수출</a>
+    <a class="tab" href="demand.html">해외 수요</a>
+    <a class="tab" href="stocks.html">종목</a>
+    <a class="tab" href="calls.html">소식</a>
+  </nav>
+  <div class="top-right">
+    <span id="asof"></span>
+    <button id="theme" class="icon-btn" aria-label="다크 모드 전환" title="다크 모드 전환"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+<section class="cover" aria-labelledby="cover-h">
+  <div class="cover-copy">
+    <h1 id="cover-h">어디로 수출이 많았나</h1>
+    <div class="cover-num" id="cover-num" aria-live="polite"></div>
+    <a class="cover-go" href="#prelim" data-go="prelim">자료로 바로</a>
+    <p class="cover-note">사진은 화장품의 예시입니다. 해당 제품의 판매 순위나 추천을 뜻하지 않으며 브랜드와 제휴 관계가 없습니다.</p>
+  </div>
+  <div class="cover-art"><div class="cover-shot" data-cut-hold="메디큐브 PDRN 핑크 펩타이드 세럼"></div></div>
+  <nav class="cover-next" id="cover-next" aria-label="이어지는 자료"></nav>
+</section>
+<main>
+  <section class="filters" id="filters"></section>
+  <section id="prelim" data-rail="전체"></section>
+  <section id="decomp" data-rail="품목과 국가"></section>
+  <section id="heat" data-rail="품목 × 국가"></section>
+  <section class="cs-groups" id="groups" data-rail="품목 흐름"></section>
+  <section class="card cs-detail" id="group-detail" hidden></section>
+  <section id="firms" data-rail="회사 지역"></section>
+  <section id="surge"></section>
+  <p class="msg" id="msg">불러오는 중…</p>
+</main>
+
+<footer id="foot"></footer>
+
+<!-- util, plot, dartfmt, fund, stock 은 범스보드 public/js 의 것 (serve.py 가 내준다). 종목 이름을 누르면 범스보드와 같은 패널 -->
+<script src="js/dots.js?v=bc4c1310"></script>
+<script src="js/lock.js?v=e634c69e"></script>   <!-- 배포본에서만 잠금 (publish.py) -->
+<script src="js/util.js?v=18ec5f86"></script>
+<script src="js/only.js?v=fabde483"></script>
+<script src="js/plot.js?v=2915a0c0"></script>
+<script src="js/dartfmt.js?v=5de59fe4"></script>
+<script src="js/fund.js?v=6a930395"></script>
+<script src="js/stock.js?v=52ef7d42"></script>
+<script src="js/ui.js?v=563e41e4"></script>
+<script src="js/rail.js?v=f6c8bb19"></script>
+<script src="js/consumer.js?v=280b9844"></script>
+<script src="js/cover.js?v=afd07994"></script>
+<!-- cover.js가 사진 표시 여부를 정한 뒤 허용된 사진만 불러온다. -->
+<script src="js/stage.js?v=94b05aab"></script>
+</body>
+</html>
