@@ -51,12 +51,14 @@ REQUIRED_FIELDS = [
 # 같은 channel과 category 안 순위 중복 검사가 몰을 넘나들며
 # 잘못 충돌하지 않는다.
 CHANNELS = {
-    "oliveyoung": {"group": "domestic_mall", "label": "올리브영 글로벌", "kind": "sales", "collector_id": "domestic_mall_collector"},
+    "oliveyoung_global": {"group": "domestic_mall", "label": "올리브영 글로벌 주문", "kind": "sales", "collector_id": "domestic_mall_collector"},
+    "oliveyoung": {"group": "domestic_mall", "label": "올리브영 한국 인기", "kind": "sales", "collector_id": "domestic_mall_collector"},
     "hwahae": {"group": "domestic_mall", "label": "화해", "kind": "sales", "collector_id": "domestic_mall_collector"},
     "musinsa": {"group": "domestic_mall", "label": "무신사", "kind": "sales", "collector_id": "domestic_mall_collector"},
     "kakao_gift": {"group": "domestic_mall", "label": "카카오선물하기", "kind": "sales", "collector_id": "domestic_mall_collector"},
     "amazon_us": {"group": "amazon", "label": "아마존 미국", "kind": "sales", "collector_id": "amazon_collector"},
     "amazon_kr": {"group": "amazon", "label": "아마존 한국", "kind": "sales", "collector_id": "amazon_collector"},
+    "tiktok_shop_us": {"group": "tiktok_shop", "label": "틱톡샵 미국", "kind": "sales", "collector_id": "tiktok_shop_collector"},
     "tiktok_kr": {"group": "tiktok_content", "label": "틱톡 한국", "kind": "trend", "collector_id": "tiktok_collector"},
     "tiktok_us": {"group": "tiktok_content", "label": "틱톡 미국", "kind": "trend", "collector_id": "tiktok_collector"},
 }
@@ -68,13 +70,19 @@ GROUPS = [
         "id": "domestic_mall",
         "title": "몰별 판매 순위",
         "badge": "판매 순위",
-        "description": "국내 몰과 올리브영 글로벌(Top in Korea)의 몰별 판매 순위다. 몰마다 산정 방식이 달라 몰을 합쳐 하나의 순위로 만들지 않는다.",
+        "description": "국내 몰과 올리브영 글로벌의 몰별 판매 순위다. 올리브영은 글로벌몰 주문 순위(Top Orders)와 국내 판매 순위(Top in Korea)를 따로 싣는다. 몰마다 산정 방식이 달라 몰을 합쳐 하나의 순위로 만들지 않는다.",
     },
     {
         "id": "amazon",
         "title": "아마존 판매 순위",
         "badge": "판매 순위",
         "description": "아마존 마켓별 판매 순위다. 국내 몰 순위와 합치지 않는다.",
+    },
+    {
+        "id": "tiktok_shop",
+        "title": "틱톡샵 판매 순위",
+        "badge": "판매 추정 순위",
+        "description": "틱톡샵 미국 뷰티의 최근 30일 판매수량 순위다. 제3자가 공개 판매 수를 세어 추정한 값이며 틱톡 공식 순위가 아니다. 콘텐츠 트렌드와 합치지 않는다.",
     },
     {
         "id": "tiktok_content",
@@ -242,7 +250,8 @@ def previous_channel_rows(path: Path | None, channel: str) -> list[dict]:
 
 
 def row_key(row: dict) -> tuple:
-    """맥북 세션 행이 무료 수집 행을 덮는 기준: 같은 channel, category, rank. rank 가 없는 행은 제품명으로 구분한다."""
+    """맥북 세션 행이 무료 수집 행을 덮는 기준: 같은 channel, category, rank. rank 가 없는 행은 제품명으로 구분한다.
+    무료 수집이 같은 채널을 더 늦게 받았으면 그 채널의 맥북 세션 행은 쓰지 않는다(merge_inputs)."""
     rank = clean(row.get("rank"))
     return (clean(row.get("channel")), clean(row.get("category")),
             rank if rank else "name:" + clean(row.get("product_name")))
@@ -269,6 +278,8 @@ def merge_inputs(base: LoadedInput, session_path: Path, schedule: dict,
     """무료 수집 행과 맥북 세션 행을 합친다.
 
     - 같은 channel, category, rank 가 겹치면 맥북 세션 행이 이긴다. 다른 행은 그대로 남는다.
+    - 무료 수집이 같은 채널을 맥북 세션보다 늦게 받았으면 그 채널의 맥북 세션 행은 버린다.
+      (2026-12-29: 카카오선물하기를 공개 주소로 매일 받게 되면서, 12-17 에 화면으로 읽어 둔 옛 행이 새 행을 덮지 않게 했다.)
     - 맥북 세션 의존 채널의 행이 합친 결과에 하나도 없으면 조용히 비우지 않는다.
       이전 성공 출력에 그 채널 행이 있으면 오래됨 표시로 유지하고(경고), 없으면 오류로 변환을 실패시킨다.
     """
@@ -296,7 +307,19 @@ def merge_inputs(base: LoadedInput, session_path: Path, schedule: dict,
         index[row_key(row)] = len(merged)
         merged.append(row)
     overridden = 0
+    free_latest: dict[str, datetime] = {}
+    for row in base.rows:
+        when = parse_datetime(clean(row.get("collected_at")))
+        channel = clean(row.get("channel"))
+        if when and (channel not in free_latest or when > free_latest[channel]):
+            free_latest[channel] = when
+    skipped_older: dict[str, int] = {}
     for row in session_rows:
+        channel = clean(row.get("channel"))
+        when = parse_datetime(clean(row.get("collected_at")))
+        if channel in free_latest and (when is None or when < free_latest[channel]):
+            skipped_older[channel] = skipped_older.get(channel, 0) + 1
+            continue
         key = row_key(row)
         if key in index:
             merged[index[key]] = row
@@ -325,6 +348,20 @@ def merge_inputs(base: LoadedInput, session_path: Path, schedule: dict,
                                 f"{label} 행이 이번 맥북 세션 수집에도 이전 성공 출력에도 없다. "
                                 "행이 조용히 사라진 순위 파일을 만들지 않고 변환을 실패시킨다.",
                                 channel=channel))
+    # 공개 주소로 받는 채널도 하루 못 받았다고 화면에서 사라지면 안 된다: 이전 성공 행이 있으면 오래됨 표시로 유지한다.
+    # (이전 행도 없으면 그냥 비워 둔다. 새로 넣은 채널이 첫날 실패했다고 다른 채널까지 막지 않는다.)
+    for channel in CHANNELS:
+        if channel in present or channel in preserved or channel in missing:
+            continue
+        if not channel_schedule(schedule, channel).get("enabled"):
+            continue
+        old_rows = previous_channel_rows(previous_path, channel)
+        if old_rows:
+            merged.extend(old_rows)
+            preserved.append(channel)
+            issues.append(Issue("channel_preserved", "warning",
+                                f"{CHANNELS[channel]['label']} 행을 이번에 받지 못해 이전 성공 행 {len(old_rows)}개를 오래됨 표시로 유지한다.",
+                                channel=channel))
     merged_total = len(merged)
     merged, off_topic = drop_off_topic_trends(merged)
     info = {
@@ -333,6 +370,7 @@ def merge_inputs(base: LoadedInput, session_path: Path, schedule: dict,
         "free_rows": len(base.rows),
         "session_rows": len(session_rows),
         "overridden_by_session": overridden,
+        "session_skipped_older": skipped_older,
         "preserved_channels": preserved,
         "missing_channels": missing,
         "total_rows": merged_total,

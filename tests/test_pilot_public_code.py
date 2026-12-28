@@ -95,7 +95,9 @@ class OliveYoungGlobal(unittest.TestCase):
     def test_label(self):
         sys.path.insert(0, str(ROOT))
         import ranking_input
-        self.assertEqual(ranking_input.CHANNELS['oliveyoung']['label'], '올리브영 글로벌')
+        self.assertEqual(ranking_input.CHANNELS['oliveyoung']['label'], '올리브영 한국 인기')              # Top in Korea, 화면 읽기로만 받는다
+        self.assertEqual(ranking_input.CHANNELS['oliveyoung_global']['label'], '올리브영 글로벌 주문')      # Top Orders, 공개 주소로 매일 받는다
+        self.assertIn('글로벌몰 주문 순위', JS)
         self.assertIn('Top in Korea', JS)
 
 

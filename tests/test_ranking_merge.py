@@ -112,6 +112,43 @@ class MergeTest(unittest.TestCase):
         self.assertEqual(status["merge"]["total_rows"], 103)
         self.assertEqual(data["status"]["state"], "ok")
 
+    def test_older_session_rows_do_not_cover_a_channel_the_free_collector_got_later(self):
+        # 카카오선물하기를 공개 주소로 오늘 받았다. 며칠 전 화면으로 읽어 둔 같은 채널 행이 새 행을 덮으면 안 된다
+        rows = free_rows() + [sales_row("kakao_gift", "beauty", i, f"오늘 카카오 {i}") for i in range(1, 21)]
+        self.write(self.free, envelope(rows, "free_reverse_collectors"))
+        self.write(self.session, envelope(session_rows(prefix="옛", stamp=OLD_STAMP), "mac_session_collectors"))
+        code, status = self.convert()
+        self.assertEqual(code, 0, status.get("failure_reasons"))
+        kakao, _ = self.items("kakao_gift")
+        self.assertEqual(len(kakao), 20)
+        self.assertTrue(all(r["product_name"].startswith("오늘") for r in kakao))
+        self.assertTrue(all(r["product_name"].startswith("옛") for r in self.items("oliveyoung")[0]))   # 무료 수집에 없는 채널은 그대로
+        data = json.loads(self.out.read_text(encoding="utf-8"))
+        self.assertEqual(data["meta"]["merge"]["session_skipped_older"], {"kakao_gift": 10})
+
+    def test_newer_session_rows_still_win(self):
+        rows = free_rows() + [sales_row("kakao_gift", "beauty", i, f"어제 카카오 {i}", OLD_STAMP) for i in range(1, 21)]
+        self.write(self.free, envelope(rows, "free_reverse_collectors"))
+        self.write(self.session, envelope(session_rows(prefix="방금"), "mac_session_collectors"))
+        self.assertEqual(self.convert()[0], 0)
+        kakao = {r["rank"]: r["product_name"] for r in self.items("kakao_gift")[0]}
+        self.assertEqual((kakao[1], kakao[11]), ("방금 kakao_gift 1", "어제 카카오 11"))
+
+    def test_a_free_channel_that_failed_today_keeps_yesterdays_rows(self):
+        rows = free_rows() + [sales_row("tiktok_shop_us", "beauty", i, f"틱톡샵 {i}", OLD_STAMP) for i in range(1, 11)]
+        self.write(self.free, envelope(rows, "free_reverse_collectors"))
+        self.write(self.session, envelope(session_rows(), "mac_session_collectors"))
+        self.assertEqual(self.convert()[0], 0)
+        self.write(self.free, envelope(free_rows(prefix="새로"), "free_reverse_collectors"))     # 오늘은 틱톡샵을 못 받았다
+        code, status = self.convert()
+        self.assertEqual(code, 0, status.get("failure_reasons"))
+        shop, ch = self.items("tiktok_shop_us")
+        self.assertEqual(len(shop), 10)
+        self.assertTrue(ch["preserved_from_previous"])
+        data = json.loads(self.out.read_text(encoding="utf-8"))
+        self.assertIn("channel_preserved", {w["code"] for w in data["status"]["warnings"]})
+        self.assertEqual({s["id"] for s in data["sections"]}, {"domestic_mall", "amazon", "tiktok_shop", "tiktok_content"})
+
     def test_session_row_wins_on_same_channel_category_rank(self):
         rows = free_rows() + [sales_row("oliveyoung", "beauty", 1, "무료쪽 올리브영 1위")]
         self.write(self.free, envelope(rows, "free_reverse_collectors"))
@@ -248,33 +285,25 @@ class RunDailyWiring(unittest.TestCase):
                      and (BASE / "free-collection" / "mac-session-output.json").exists(),
                      "free-collection 입력이 심어져 있지 않음")
 class PlantedInputs(unittest.TestCase):
-    def test_planted_inputs_merge_to_103_rows_like_the_reference(self):
+    """실제 수집 파일은 날마다 행 수가 달라진다(해시태그 수, 새 채널). 개수를 못 박지 않고 변환이 서고 채널이 빠지지 않는지만 본다."""
+
+    def test_planted_inputs_convert_and_keep_every_collected_channel(self):
         schedule = ri.load_schedule(BASE / "ranking_schedule.json")
         free = json.loads((BASE / "free-collection" / "collector-output.json").read_text(encoding="utf-8"))
         mac = json.loads((BASE / "free-collection" / "mac-session-output.json").read_text(encoding="utf-8"))
-        self.assertEqual((len(free["rows"]), len(mac["rows"])), (83, 20))
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "rankings.json"
             code, status = ri.convert(BASE / "free-collection" / "collector-output.json", out, None, schedule,
-                                      ri.parse_datetime(mac["run"]["attempt_at"]), data_origin="collector",
+                                      ri.parse_datetime(free["run"]["attempt_at"]), data_origin="collector",
                                       session_path=BASE / "free-collection" / "mac-session-output.json")
             self.assertEqual(code, 0, status.get("failure_reasons"))
             data = json.loads(out.read_text(encoding="utf-8"))
-        # 병합 합계는 참고본과 같은 103행, 구강 주제 해시태그 2개를 뺀 101행이 화면에 나간다
-        self.assertEqual(data["meta"]["merge"]["total_rows"], 103)
-        self.assertEqual(sorted(data["meta"]["merge"]["excluded_off_topic"]), ["#toothache", "#yellowteethcheck"])
-        self.assertEqual(data["meta"]["published_count"], 101)
-        self.assertEqual(data["meta"]["channel_row_counts"]["oliveyoung"], 10)
-        self.assertEqual(data["meta"]["channel_row_counts"]["kakao_gift"], 10)
-        ref_path = os.environ.get("BEOMS_MERGED_REFERENCE")
-        if ref_path and Path(ref_path).exists():
-            ref = json.loads(Path(ref_path).read_text(encoding="utf-8"))["rows"]
-            self.assertEqual(len(ref), 103)
-            ref_keys = sorted((r["channel"], r["category"], r.get("rank"), r["product_name"]) for r in ref)
-            got = sorted((r["channel"], r["category"], r.get("rank"), r["product_name"])
-                         for s in data["sections"] for c in s["channels"] for r in c["items"])
-            self.assertEqual(len(got), 101)
-            self.assertEqual([k for k in ref_keys if k not in got and "toothache" not in k[3] and "yellowteethcheck" not in k[3]], [])
+        merge, counts = data["meta"]["merge"], data["meta"]["channel_row_counts"]
+        skipped = sum(merge["session_skipped_older"].values())
+        self.assertEqual(merge["total_rows"], len(free["rows"]) + len(mac["rows"]) - merge["overridden_by_session"] - skipped)
+        self.assertEqual(data["meta"]["published_count"], merge["total_rows"] - len(merge["excluded_off_topic"]))
+        for channel in {r["channel"] for r in free["rows"] + mac["rows"]}:
+            self.assertGreater(counts.get(channel, 0), 0, channel)
 
 
 if __name__ == "__main__":
