@@ -1,0 +1,282 @@
+"""
+판정표의 읽기 꼬리표가 그 뒤에 어떻게 이어졌는지 세어 보고, 오늘 붙은 꼬리표를 날마다 남긴다 → public/data/signal_check.json.
+
+두 갈래다.
+1. 과거 기록으로 바로 셀 수 있는 것(주가만으로 정해지는 꼬리표): '5년 저점 근처', '5년 고점 근처', '급등', '급락'.
+   범스보드 history.db hp 의 2010년부터 기록에서 꼬리표가 새로 붙은 날을 찾고, 그 뒤 20, 60, 120 거래일 동안
+   그 회사 주가가 같은 표의 다른 회사 평균보다 얼마나 더 올랐는지를 센다.
+2. 과거 기록이 없어 지금부터 쌓아야 하는 것(컨센서스 변화, 추정 대 컨센서스, 재무 꼬리표): 오늘 붙은 꼬리표를
+   db/signals.db 에 날마다 남기고, 기간이 찬 것부터 같은 방식으로 센다. 컨센서스를 받은 날이 2026년 가을부터라 과거로 거슬러 셀 수 없다.
+
+읽는 법과 한계(화면에도 적는다)
+- 동종 대비 = 그 회사 수익률 − 같은 기간 표의 다른 회사 수익률 평균(같은 가중). 5곳 넘게 견줄 수 있을 때만 센다.
+- 꼬리표가 붙어 있는 날을 모두 세지 않고 새로 붙은 날만 센다(20거래일 넘게 떨어져 있다가 다시 붙으면 새로 센다). 급등, 급락은 5거래일 안에 겹치면 한 번.
+- 지금 상장돼 있는 회사만 본다. 그사이 상장폐지된 회사는 빠져 있어서 결과가 실제보다 좋게 나올 수 있다.
+- 지난 일을 센 것이다. 앞으로도 그렇다는 뜻이 아니고 매수나 매도 의견이 아니다.
+
+  python3 signal_check.py           # 세고, 오늘 꼬리표를 남기고, signal_check.json 쓰기
+  python3 signal_check.py --show    # 쌓인 꼬리표 날 수만 보기
+
+종료 코드 0 = 정상, 4 = beauty.json 이나 범스보드 history.db 가 없음.
+"""
+
+import json
+import sqlite3
+import sys
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from statistics import mean, median
+
+import dash
+import signals
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / 'public' / 'data'
+DB = ROOT / 'db' / 'signals.db'
+KST = timezone(timedelta(hours=9))
+
+HORIZONS = (20, 60, 120)      # 거래일. 대략 1개월, 3개월, 6개월
+START = '2015-01-01'          # 이날부터 붙은 꼬리표를 센다 (그 앞 5년은 자리를 재는 데 쓴다)
+REARM = 20                    # 상태 꼬리표: 이만큼 떨어져 있다가 다시 붙으면 새로 센다
+SPIKE_GAP = 5                 # 급등, 급락: 이 안에 겹치면 한 번
+MIN_PEERS = 5
+MIN_EVENTS = 20               # 이보다 적게 모인 꼬리표는 평균을 내지 않는다
+BASE_STEP = 20                # 견줄 기준: 회사마다 이 간격으로 아무 날이나 골랐을 때의 기록
+
+BACK = [('pos_lo', '5년 저점 근처', f'최근 5년 주가 범위의 아래 {round(signals.POS_LO * 100)}% 안으로 들어온 날'),
+        ('pos_hi', '5년 고점 근처', f'최근 5년 주가 범위의 위 {round((1 - signals.POS_HI) * 100)}% 안으로 들어온 날'),
+        ('spike_up', '급등', f'하루에 {signals.SPIKE:g}% 넘게 오른 날'),
+        ('spike_down', '급락', f'하루에 {signals.SPIKE:g}% 넘게 내린 날')]
+LOGGED = {'cq_up': '분기 컨센서스 상향', 'cq_down': '분기 컨센서스 하향',
+          'mom_up': '추정 상향, 주가 상승', 'mom_lead': '추정 상향, 주가 하락', 'mom_hold': '추정 하향, 주가 상승', 'mom_down': '추정 하향, 주가 하락',
+          'gap_hi': '추정이 컨센서스보다 높음', 'gap_lo': '추정이 컨센서스보다 낮음'}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS signal_day (
+    day TEXT NOT NULL,        -- 주가 기준일 (자료의 마지막 종가 날)
+    code TEXT NOT NULL,
+    kind TEXT NOT NULL,       -- pos_lo, cq_up, mom_lead, gap_hi, flag_<이름> ...
+    label TEXT NOT NULL,      -- 화면에 적힌 말
+    value REAL,
+    PRIMARY KEY (day, code, kind)
+);
+"""
+
+
+# ---------- 주가 줄 ----------
+def series(rows: list) -> dict:
+    """rows = [(날짜, 종가, 등락률, 시가총액)] → {'d': [날짜], 'a': [수정주가 지수], 'c': [등락률], 'i': {날짜: 순번}}"""
+    rows = [r for r in rows if r[1]]
+    adj = signals.adjusted([(r[0], r[1], r[2]) for r in rows])
+    days = [d for d, _ in adj]
+    return {'d': days, 'a': [v for _, v in adj], 'c': [r[2] for r in rows], 'i': {d: k for k, d in enumerate(days)}}
+
+
+def positions(s: dict, years: int = signals.YEARS) -> list:
+    """날마다 그날까지의 최근 years 년 범위에서 본 자리(0 ~ 1). 기록이 MIN_DAYS 에 못 미치는 날은 None.
+    화면의 5년 자리(signals.price_position)와 같은 규칙이다."""
+    days, adj = s['d'], s['a']
+    lo, hi, first, out = deque(), deque(), 0, []
+    for k, (d, v) in enumerate(zip(days, adj)):
+        start = signals._back(signals._d(d), years).isoformat()
+        while days[first] < start:
+            first += 1
+        while lo and adj[lo[-1]] >= v:
+            lo.pop()
+        lo.append(k)
+        while hi and adj[hi[-1]] <= v:
+            hi.pop()
+        hi.append(k)
+        while lo[0] < first:
+            lo.popleft()
+        while hi[0] < first:
+            hi.popleft()
+        low, high = adj[lo[0]], adj[hi[0]]
+        out.append((v - low) / (high - low) if k - first + 1 >= signals.MIN_DAYS and high > low else None)
+    return out
+
+
+def starts(on: list, rearm: int) -> list:
+    """on = 날마다 꼬리표가 붙었는지. 새로 붙은 날의 순번들: 앞의 rearm 일 동안 붙어 있지 않았던 날."""
+    out, last = [], None
+    for k, flag in enumerate(on):
+        if flag:
+            if last is None or k - last > rearm:
+                out.append(k)
+            last = k
+    return out
+
+
+def events(s: dict) -> dict:
+    """한 회사의 꼬리표별 새로 붙은 날 순번."""
+    pos = positions(s)
+    chg = s['c']
+    return {'pos_lo': starts([p is not None and p <= signals.POS_LO for p in pos], REARM),
+            'pos_hi': starts([p is not None and p >= signals.POS_HI for p in pos], REARM),
+            'spike_up': starts([c is not None and c >= signals.SPIKE for c in chg], SPIKE_GAP),
+            'spike_down': starts([c is not None and c <= -signals.SPIKE for c in chg], SPIKE_GAP)}
+
+
+# ---------- 그 뒤 수익률 ----------
+def forward(all_series: dict, code: str, k: int, h: int):
+    """code 의 k 번째 날에서 h 거래일 뒤까지: (그 회사 수익률, 동종 대비). 기간이 차지 않았거나 견줄 회사가 모자라면 None."""
+    s = all_series[code]
+    if k + h >= len(s['d']):
+        return None
+    d0, d1 = s['d'][k], s['d'][k + h]
+    own = s['a'][k + h] / s['a'][k] - 1
+    peers = []
+    for other, o in all_series.items():
+        if other == code:
+            continue
+        a, b = o['i'].get(d0), o['i'].get(d1)
+        if a is not None and b is not None:
+            peers.append(o['a'][b] / o['a'][a] - 1)
+    if len(peers) < MIN_PEERS:
+        return None
+    return own, own - mean(peers)
+
+
+def tally(pairs: list) -> dict:
+    """[(수익률, 동종 대비)] → 횟수, 동종 대비 평균과 중앙값, 동종보다 오른 비율, 수익률 평균. 적으면 횟수만."""
+    n = len(pairs)
+    if n < MIN_EVENTS:
+        return {'n': n}
+    rel = [r for _, r in pairs]
+    return {'n': n, 'rel': round(mean(rel), 4), 'med': round(median(rel), 4),
+            'hit': round(sum(1 for r in rel if r > 0) / n, 3), 'abs': round(mean(a for a, _ in pairs), 4)}
+
+
+def backtest(all_series: dict, start: str = START) -> list:
+    """주가만으로 정해지는 꼬리표 넷의 과거 기록."""
+    found = {code: events(s) for code, s in all_series.items()}
+    out = []
+    for kind, label, rule in BACK:
+        hits = [(code, k) for code, ev in found.items() for k in ev[kind] if all_series[code]['d'][k] >= start]
+        by = {}
+        for h in HORIZONS:
+            by[str(h)] = tally([p for p in (forward(all_series, code, k, h) for code, k in hits) if p])
+        days = sorted(all_series[code]['d'][k] for code, k in hits)
+        out.append({'k': kind, 'label': label, 'rule': rule, 'n': len(hits), 'firms': len({c for c, _ in hits}),
+                    'first': days[0] if days else None, 'last': days[-1] if days else None, 'by': by})
+    return out
+
+
+def baseline(all_series: dict, start: str = START) -> dict:
+    """꼬리표와 상관없이 회사마다 BASE_STEP 거래일 간격으로 고른 날의 그 뒤 기록. 꼬리표의 기록은 이것과 견줘 읽는다.
+    평균보다 오른 회사는 늘 절반에 못 미친다(크게 오른 몇 곳이 평균을 끌어올린다). 그래서 '동종보다 오른 비율'의 기준은 50%가 아니라 이 값이다."""
+    hits = [(code, k) for code, s in all_series.items() for k in range(0, len(s['d']), BASE_STEP) if s['d'][k] >= start]
+    return {str(h): tally([p for p in (forward(all_series, code, k, h) for code, k in hits) if p]) for h in HORIZONS}
+
+
+# ---------- 오늘의 꼬리표를 남긴다 ----------
+def todays(beauty: dict, mom_rows: list) -> tuple:
+    """화면(home.js reads)과 같은 규칙으로 오늘 붙은 꼬리표. (기준일, [(code, kind, label, value)])"""
+    mom = {r['c']: r for r in mom_rows}
+    rows, day = [], None
+    for f in beauty['firms']:
+        code, px, cq, nc = f['c'], f.get('px'), f.get('cq'), f.get('nc')
+        if px:
+            day = max(day or '', px['d'])
+            if px.get('pos') is not None and px['pos'] <= signals.POS_LO:
+                rows.append((code, 'pos_lo', '5년 저점 근처', px['pos']))
+            if px.get('pos') is not None and px['pos'] >= signals.POS_HI:
+                rows.append((code, 'pos_hi', '5년 고점 근처', px['pos']))
+        if cq and cq.get('op_m1') is not None and abs(cq['op_m1']) >= signals.CQ_MOVE:
+            rows.append((code, 'cq_up' if cq['op_m1'] > 0 else 'cq_down', LOGGED['cq_up' if cq['op_m1'] > 0 else 'cq_down'], cq['op_m1']))
+        k = (mom.get(code) or {}).get('k')
+        if f'mom_{k}' in LOGGED:
+            rows.append((code, f'mom_{k}', LOGGED[f'mom_{k}'], (mom[code] or {}).get('em1')))
+        if nc and nc.get('gap') is not None and nc.get('mae') is not None and abs(nc['gap']) > nc['mae']:
+            rows.append((code, 'gap_hi' if nc['gap'] > 0 else 'gap_lo', LOGGED['gap_hi' if nc['gap'] > 0 else 'gap_lo'], nc['gap']))
+        for x in f.get('flags') or []:
+            rows.append((code, f"flag_{x['k']}", x['label'], None))
+    return day, rows
+
+
+def record(conn, day: str, rows: list) -> int:
+    """그날 것을 갈아 끼운다(하루 한 벌)."""
+    conn.executescript(SCHEMA)
+    if not day:
+        return 0
+    conn.execute('DELETE FROM signal_day WHERE day = ?', (day,))
+    conn.executemany('INSERT OR REPLACE INTO signal_day VALUES (?,?,?,?,?)', [(day, c, k, label, v) for c, k, label, v in rows])
+    conn.commit()
+    return len(rows)
+
+
+def logged(conn, all_series: dict) -> dict:
+    """쌓인 꼬리표 → 종류마다 새로 붙은 횟수와, 기간이 찬 것의 그 뒤 기록.
+    새로 붙은 날 = 그 회사에 그 꼬리표가 남은 날 가운데, 바로 앞에 남은 날과 주가 기준으로 REARM 거래일 넘게 떨어진 날."""
+    conn.executescript(SCHEMA)
+    days = [r[0] for r in conn.execute('SELECT DISTINCT day FROM signal_day ORDER BY day')]
+    runs = {}
+    for code, kind, label, day in conn.execute('SELECT code, kind, label, day FROM signal_day ORDER BY code, kind, day'):
+        runs.setdefault((kind, label), {}).setdefault(code, []).append(day)
+    kinds = []
+    for (kind, label), per in sorted(runs.items()):
+        hits = []
+        for code, ds in per.items():
+            s, last = all_series.get(code), None
+            for d in ds:
+                k = s['i'].get(d) if s else None
+                if k is None:
+                    continue
+                if last is None or k - last > REARM:
+                    hits.append((code, k))
+                last = k
+        by = {str(h): tally([p for p in (forward(all_series, code, k, h) for code, k in hits) if p]) for h in HORIZONS}
+        kinds.append({'k': kind, 'label': label, 'n': len(hits), 'now': sum(1 for ds in per.values() if days and ds[-1] == days[-1]), 'by': by})
+    return {'start': days[0] if days else None, 'last': days[-1] if days else None, 'days': len(days), 'kinds': kinds}
+
+
+def build(beauty: dict, consumer: dict, hist, conn) -> dict:
+    codes = [f['c'] for f in beauty['firms']]
+    last = hist.execute('SELECT MAX(date) FROM hp').fetchone()[0]
+    span = int(last[:4]) - 2010 + 1
+    all_series = {c: series(rows) for c, rows in signals.load_prices(hist, codes, years=span).items() if rows}
+    day, rows = todays(beauty, ((consumer or {}).get('mom') or {}).get('rows') or [])
+    record(conn, day, rows)
+    nc = (consumer or {}).get('nowcast') or {}
+    return {'built_at': datetime.now(KST).isoformat(timespec='seconds'), 'to': last, 'from': START, 'firms': len(all_series),
+            'horizons': list(HORIZONS), 'min_events': MIN_EVENTS,
+            'back': backtest(all_series), 'base': baseline(all_series), 'log': logged(conn, all_series),
+            # 수출로 낸 분기 매출 추정의 지난 성적 (nowcast.py 가 이미 세어 둔 값을 옮겨 적는다)
+            'est': {'q': (nc.get('back') or {}).get('q'), 'n': (nc.get('back') or {}).get('n'), 'hit': (nc.get('back') or {}).get('hit'),
+                    'mae': (nc.get('mix') or {}).get('mae'), 'mae_flow': (nc.get('mix') or {}).get('mae_flow'), 'mae_n': (nc.get('mix') or {}).get('n'), 'mae_prev': (nc.get('mix') or {}).get('mae_prev')} if nc else None}
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    DB.parent.mkdir(exist_ok=True)
+    conn = sqlite3.connect(str(DB), timeout=30)
+    conn.executescript(SCHEMA)
+    if '--show' in argv:
+        for kind, label, n, first, last in conn.execute('SELECT kind, label, COUNT(*), MIN(day), MAX(day) FROM signal_day GROUP BY kind, label ORDER BY 3 DESC'):
+            print(f'{label}({kind}): {n}줄 ({first} ~ {last})')
+        return 0
+    hist_path = dash.DASH_DB / 'history.db'
+    if not (DATA / 'beauty.json').exists() or not hist_path.exists():
+        print('beauty.json 과 범스보드 history.db 가 먼저 있어야 함')
+        return 4
+    beauty = json.loads((DATA / 'beauty.json').read_text(encoding='utf-8'))
+    consumer = json.loads((DATA / 'consumer.json').read_text(encoding='utf-8')) if (DATA / 'consumer.json').exists() else {}
+    hist = sqlite3.connect(f'file:{hist_path}?mode=ro', uri=True)
+    out = build(beauty, consumer, hist, conn)
+    tmp = DATA / 'signal_check.json.tmp'
+    tmp.write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    tmp.replace(DATA / 'signal_check.json')
+    for b in out['back']:
+        t = b['by']['60']
+        print(f"{b['label']}: {b['n']}번 ({b['first']} ~ {b['last']}), 60거래일 뒤 동종 대비 "
+              + (f"{t['rel'] * 100:+.1f}%, 동종보다 오른 비율 {t['hit'] * 100:.0f}% (기간 찬 {t['n']}번)" if 'rel' in t else f"기간 찬 것 {t['n']}번, 평균 내기엔 모자람"))
+    t = out['base']['60']
+    print(f"견줄 기준(아무 날): 60거래일 뒤 동종 대비 {t['rel'] * 100:+.1f}%, 중앙값 {t['med'] * 100:+.1f}%, 동종보다 오른 비율 {t['hit'] * 100:.0f}% ({t['n']}번)")
+    log = out['log']
+    print(f"오늘 꼬리표: 기준일 {log['last']}, 쌓인 날 {log['days']}일, 종류 {len(log['kinds'])}")
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

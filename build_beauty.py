@@ -679,7 +679,7 @@ def build():
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
-            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms), 'brands': owners})
+            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms), 'brands': owners, 'rules': signals.RULES})
 
 
 def main():

@@ -48,7 +48,7 @@ DASH_ASSETS = ('css/app.css', 'js/util.js', 'js/plot.js', 'js/dartfmt.js', 'js/f
 FILES = {'consumer.json': 'consumer.json', 'consumer_calls_pub.json': 'consumer_calls.json', 'trends.json': 'trends.json',
          'naver_trends.json': 'naver_trends.json', 'news.json': 'news.json', 'ratios.json': 'ratios.json',
          'beauty.json': 'beauty.json', 'cuts.json': 'cuts.json', 'product_rankings.json': 'product_rankings.json', 'rankings.json': 'rankings.json', 'rankings-status.json': 'rankings-status.json',
-         'rank_moves.json': 'rank_moves.json'}
+         'rank_moves.json': 'rank_moves.json', 'signal_check.json': 'signal_check.json'}
 
 
 def _env_file() -> dict:

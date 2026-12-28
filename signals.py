@@ -17,6 +17,12 @@ MIN_DAYS = 120            # 이보다 짧은 기록은 자리를 재지 않는�
 REVISION_DAYS = 28        # 컨센서스를 견주는 간격
 REVISION_MIN_DAYS = 14    # 한 달 전 값이 없을 때 가장 오래된 값이라도 이만큼은 떨어져 있어야 견준다
 
+# 읽기 꼬리표의 기준. 화면(home.js)은 beauty.json 의 rules 로 받아 쓰고, 검증(signal_check.py)도 같은 값을 쓴다
+POS_LO, POS_HI = 0.1, 0.9   # 5년 자리가 이 아래면 '저점 근처', 이 위면 '고점 근처'
+CQ_MOVE = 0.03              # 분기 영업이익 컨센서스가 한 달에 이만큼 움직이면 '상향', '하향'
+SPIKE = 5.0                 # 하루 등락률 %가 이만큼 넘으면 '급등', '급락'
+RULES = {'pos_lo': POS_LO, 'pos_hi': POS_HI, 'cq_move': CQ_MOVE, 'spike': SPIKE}
+
 
 def _d(s: str) -> date:
     return date(int(s[:4]), int(s[5:7]), int(s[8:10]))

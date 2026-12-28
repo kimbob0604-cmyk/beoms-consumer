@@ -76,6 +76,8 @@ BUILD = ('소비재 빌드', ['build_consumer.py'], (0,), 'consumer.json 빌드 
 RATIOS = ('재무비율', ['build_ratios.py'], (0, 4), '재무비율(ratios.json) 계산 실패 — 직전 결과 유지')
 # 재무비율 뒤: 화장품 탭(수요 → 밸류체인 노드 → 다음 분기) → public/data/beauty.json. 원본이 없으면 4
 BEAUTY = ('화장품 탭', ['build_beauty.py'], (0, 4), '화장품 탭(beauty.json) 계산 실패 — 직전 결과 유지')
+# 화장품 탭 뒤: 판정표 꼬리표의 과거 기록을 세고 오늘 꼬리표를 남긴다 (db/signals.db) → public/data/signal_check.json. 원본이 없으면 4
+PROOF = ('꼬리표 검증', ['signal_check.py'], (0, 4), '꼬리표 검증(signal_check.json) 계산 실패 — 직전 결과 유지')
 # 빌드 뒤: 화장품 트렌드 엔진 — 일간 지표를 과거 분기로 시험하고 4분기 추정·범위를 하루 한 줄 기록 (db/nowcast.db trend_est, 공개 배포 안 함)
 TREND = ('트렌드 엔진', ['trend_nowcast.py'], (0, 4), '화장품 트렌드 엔진 실패 — 직전 결과 유지')
 # 빌드 뒤: 텔레그램 봇 아침 글(평일 데일리 브리프·매일 뉴스 모음·토요일 주간 모멘텀 — 13시 전, 하루 한 번, 꺼져 있으면 4)
@@ -105,7 +107,7 @@ def main() -> int:
     except BlockingIOError:
         print('이미 실행 중이라 건너뜀')
         return 0
-    steps = [BUILD, RATIOS, BEAUTY, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, RATIOS, BEAUTY, TREND, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
+    steps = [BUILD, RATIOS, BEAUTY, PROOF, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, RATIOS, BEAUTY, PROOF, TREND, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
     problems = []
     with open(LOG_DIR / f'daily_{datetime.now():%Y%m%d}.log', 'a', encoding='utf-8') as log:
         for step, args, ok, why in steps:

@@ -1,6 +1,7 @@
 // 홈. 오늘 가장 크게 움직인 브랜드의 무대(가격표 자리에 주가) → 오늘 달라진 것 → 종목 판정표 → 섹터 순위 → 라인업 → 채널별 순위 → 수출 한 줄 → 소식.
 // 자료: data/beauty.json (회사, 단계, 시총, POR, 제품, 5년 주가 자리 px, 다음 분기 컨센서스 cq, 브랜드 연결표 brands), data/consumer.json (컨센서스 변화, 수급, 수출 흐름), data/cuts.json (제품 그림),
-//       data/quotes.json (범스보드 공개 시세: 종목 [가격, 등락률%]), data/news.json, data/rankings.json (채널별 순위, ranking_input.py), data/rank_moves.json (지난번 순위와 견준 움직임, rank_history.py)
+//       data/quotes.json (범스보드 공개 시세: 종목 [가격, 등락률%]), data/news.json, data/rankings.json (채널별 순위, ranking_input.py), data/rank_moves.json (지난번 순위와 견준 움직임, rank_history.py),
+//       data/signal_check.json (꼬리표 검증, signal_check.py)
 // 시세는 30초마다 다시 읽는다. 받는 쪽(범스보드)은 장중 1~2분마다 올린다. 한 화면의 시가총액은 모두 지금 시세로 맞춘 값 하나다.
 (() => {
   const EVERY = 30000;
@@ -16,7 +17,7 @@
   const tone = v => (v == null || Math.abs(v) <= 0.004 ? '' : v > 0 ? 'up' : 'down');
   const tone1 = v => (v == null || Math.abs(v) <= 0.0005 ? '' : v > 0 ? 'up' : 'down');
 
-  let data = null, cons = null, quotes = null, news = null, ranks = null, rankMoves = null, moved = {}, checked = null, failed = false;
+  let data = null, cons = null, quotes = null, news = null, ranks = null, rankMoves = null, proof = null, moved = {}, checked = null, failed = false;
   let picked = null, touched = false, sort = 'mc', board = { key: 'mc', dir: -1, stage: '' };
   const open = new Set(), last = {};
 
@@ -138,12 +139,12 @@
   const READ = { up: '추정 상향, 주가 상승', lead: '추정 상향, 주가 하락', hold: '추정 하향, 주가 상승', down: '추정 하향, 주가 하락' };
   function reads(f, m) {
     const out = [], ch = chOf(f);
-    if (ch != null && Math.abs(ch) >= 5) out.push([ch > 0 ? '오늘 급등' : '오늘 급락', ch > 0 ? 'hot' : 'cold']);
+    if (ch != null && Math.abs(ch) >= rule('spike')) out.push([ch > 0 ? '오늘 급등' : '오늘 급락', ch > 0 ? 'hot' : 'cold']);
     if (m && READ[m.k]) out.push([READ[m.k], m.k]);
     if (f.nc?.gap != null && f.nc.mae != null && Math.abs(f.nc.gap) > f.nc.mae) out.push([f.nc.gap > 0 ? '추정이 컨센서스보다 높음' : '추정이 컨센서스보다 낮음', 'gap']);
     const sp = spot(f), cq = f.cq;
-    if (sp?.pos != null && (sp.pos >= 0.9 || sp.pos <= 0.1)) out.push([`${span(sp)} ${sp.pos >= 0.9 ? '고점' : '저점'} 근처`, 'pos', `${span(sp)} 최고 대비 ${pct1(sp.dd)}, 최저 대비 ${pct1(sp.up)}`]);
-    if (cq?.op_m1 != null && Math.abs(cq.op_m1) >= CQ_MOVE) out.push([`${+cq.q.slice(5)}분기 컨센서스 ${cq.op_m1 > 0 ? '상향' : '하향'}`, cq.op_m1 > 0 ? 'up' : 'down', `${+cq.q.slice(5)}분기 영업이익 컨센서스가 ${when(cq.from)}보다 ${pct1(cq.op_m1)}`]);
+    if (sp?.pos != null && (sp.pos >= rule('pos_hi') || sp.pos <= rule('pos_lo'))) out.push([`${span(sp)} ${sp.pos >= rule('pos_hi') ? '고점' : '저점'} 근처`, 'pos', `${span(sp)} 최고 대비 ${pct1(sp.dd)}, 최저 대비 ${pct1(sp.up)}`]);
+    if (cq?.op_m1 != null && Math.abs(cq.op_m1) >= rule('cq_move')) out.push([`${+cq.q.slice(5)}분기 컨센서스 ${cq.op_m1 > 0 ? '상향' : '하향'}`, cq.op_m1 > 0 ? 'up' : 'down', `${+cq.q.slice(5)}분기 영업이익 컨센서스가 ${when(cq.from)}보다 ${pct1(cq.op_m1)}`]);
     for (const x of f.flags || []) out.push([x.label, 'flag', x.why]);
     return out;
   }
@@ -156,7 +157,8 @@
   }
   const span = sp => (sp.full ? '5년' : `${sp.yrs}년`);
   const month = t => `${t.slice(2, 4)}년 ${+t.slice(5, 7)}월`;      // 여러 해에 걸친 날짜는 해를 같이 적는다
-  const CQ_MOVE = 0.03;      // 분기 영업이익 컨센서스가 한 달에 이만큼 움직이면 읽기에 적는다
+  // 꼬리표의 기준은 자료(beauty.json rules, signals.py)에서 받는다. 검증(signal_check.py)과 같은 값이다
+  const rule = k => data.rules?.[k] ?? ({ pos_lo: 0.1, pos_hi: 0.9, cq_move: 0.03, spike: 5 })[k];
   const COLS = [
     ['n', '회사', f => f.n, null, 1],
     ['ch', '오늘', f => chOf(f), '지금 시세의 전일 대비'],
@@ -200,6 +202,38 @@
       <p class="hm-note">시가총액과 POR 은 지금 시세로 맞춘 값입니다. 다음 분기 컨센은 증권사 추정 평균의 매출 전년비이고 작은 글씨는 영업이익 추정의 1개월 변화입니다. 추정 대 컨센은 수출로 낸 추정이 있는 회사만, 회사별 과거 오차 안이면 흐리게 적습니다. 5년 자리는 분할과 권리락을 반영한 주가로 잰 최근 5년 최저(0%)와 최고(100%) 사이의 자리입니다. 컨센서스, 주가 1개월, 수급은 ${m ? `${+m.date.slice(5, 7)}/${+m.date.slice(8, 10)}` : '최근'} 기준이고 수급은 외국인 / 기관 순서(억원)입니다. 수출 흐름이 '맞음'인 회사만 지역 수출을 매출의 앞선 신호로 읽습니다. 읽기는 숫자를 말로 옮긴 것이고 매수나 매도 의견이 아닙니다.</p>`;
     if (had?.col) $('board').querySelector(`[data-col="${had.col}"]`)?.focus({ preventScroll: true });
     else if (had && 'stage' in had) $('board').querySelector(`[data-stage="${had.stage}"]`)?.focus({ preventScroll: true });
+  }
+
+  // ---------- 꼬리표 검증 (data/signal_check.json, signal_check.py): 꼬리표가 새로 붙은 날 뒤의 주가를 같은 표의 다른 회사 평균과 견준 기록 ----------
+  const TERM = { 20: '1개월 뒤', 60: '3개월 뒤', 120: '6개월 뒤' };
+  const EDGE = 0.05;      // 동종보다 오른 비율이 기준과 이만큼 넘게 다를 때만 다르다고 적는다
+  function drawProof() {
+    const p = proof, box = $('proof');
+    if (!p?.back?.length || !p.base) { box.innerHTML = ''; return; }
+    const hs = p.horizons, far = String(hs[hs.length - 1]);
+    const cell = (t, base) => {
+      if (!t || t.rel == null) return `<td class="num">${none}<small>${t?.n ? `기간 찬 ${t.n}번` : '아직 없음'}</small></td>`;
+      const d = base ? t.hit - base.hit : 0;
+      const far = base && Math.abs(d) >= EDGE;      // 색은 견줄 기준과 다른 비율에만 넣는다
+      return `<td class="num"><b class="${!base || far ? '' : 'in'}">${pct1(t.med)}</b><small class="${far ? (d > 0 ? 'up' : 'down') : ''}">오른 비율 ${Math.round(t.hit * 100)}%</small></td>`;
+    };
+    const verdict = t => {
+      const b = p.base[far];
+      if (!t || t.rel == null) return '아직 모자람';
+      const d = t.hit - b.hit;
+      return Math.abs(d) < EDGE ? '아무 날과 비슷' : d > 0 ? '아무 날보다 나았음' : '아무 날보다 못했음';
+    };
+    const row = (label, rule, n, by, base, cls = '') => `<tr class="${cls}"><th scope="row">${esc(label)}<small>${esc(rule)}</small></th><td class="num">${comma(n)}번</td>${hs.map(h => cell(by[h], base && p.base[h])).join('')}<td>${base ? esc(verdict(by[far])) : '견줄 기준'}</td></tr>`;
+    const ready = (p.log?.kinds || []).filter(k => hs.some(h => k.by[h]?.rel != null));
+    const e = p.est, log = p.log;
+    const waiting = (log?.kinds || []).filter(k => !ready.includes(k));
+    box.innerHTML = `<div class="hm-head"><h2>꼬리표 검증</h2><p class="mall-sum">${p.from.slice(0, 4)}년부터 ${p.firms}곳</p></div>
+      <div class="tbl-wrap"><table class="tbl bd pf"><thead><tr><th>꼬리표</th><th class="num">새로 붙은 횟수</th>${hs.map(h => `<th class="num">${TERM[h] || `${h}거래일 뒤`}</th>`).join('')}<th>${TERM[far] || ''} 기준으로 읽기</th></tr></thead><tbody>
+        ${row('아무 날', `꼬리표와 상관없이 회사마다 ${hs[0]}거래일 간격으로 고른 날`, p.base[far].n, p.base, false, 'pf-base')}
+        ${p.back.map(b => row(b.label, b.rule, b.n, b.by, true)).join('')}
+        ${ready.map(k => row(k.label, `${when(log.start)}부터 남긴 기록`, k.n, k.by, true)).join('')}</tbody></table></div>
+      ${e?.mae != null ? `<p class="pf-est"><b>수출로 낸 분기 매출 추정</b> 지난 ${e.mae_n}번의 평균 오차는 ${(e.mae * 100).toFixed(1)}%입니다. 직전 분기 증가율을 그대로 쓴 경우 ${(e.mae_prev * 100).toFixed(1)}%, 수출만 쓴 경우 ${(e.mae_flow * 100).toFixed(1)}%.${e.n ? ` ${e.q.slice(0, 4)}년 ${e.q.slice(5)}분기는 ${e.n}곳 중 ${e.hit}곳이 늘고 줄어드는 방향을 맞혔습니다.` : ''}</p>` : ''}
+      <p class="hm-note">큰 숫자는 꼬리표가 새로 붙은 날부터 그 기간 동안 그 회사 주가가 같은 표의 다른 회사 평균보다 얼마나 더 올랐는지의 중앙값이고, 작은 글씨는 평균보다 더 오른 경우의 비율입니다. 몇 곳이 크게 올라 평균을 끌어올리기 때문에 아무 날을 골라도 이 비율은 절반에 못 미칩니다. 그래서 '아무 날' 줄과 견줘 읽습니다(${Math.round(EDGE * 100)}%p 넘게 다를 때만 색을 넣습니다). 지금 상장돼 있는 회사만 세어서 실제보다 좋게 보일 수 있습니다. 지난 일을 센 것이고 매수나 매도 의견이 아닙니다.${waiting.length ? ` 컨센서스 변화, 추정 대 컨센서스, 재무 꼬리표는 과거 기록이 없어 ${when(log.start)}부터 날마다 남기고 있습니다(지금 ${waiting.length}종류). ${p.min_events}번 넘게 모이고 기간이 찬 것부터 이 표에 올라옵니다.` : ''}</p>`;
   }
 
   // ---------- 섹터 순위: 소속 회사 등락의 시총 가중 평균 ----------
@@ -371,8 +405,8 @@
     $('hero').dataset.ready = '1';
     cons = await U.json('data/consumer.json').catch(() => null);    // 컨센서스 변화, 수급, 수출 흐름. 어느 종목이 화장품인지도 여기서 정해진다
     drawBrief(); drawBoard();
-    [ranks, rankMoves] = await Promise.all([U.json('data/rankings.json').catch(() => null), U.json('data/rank_moves.json').catch(() => null)]);
-    drawMalls();
+    [ranks, rankMoves, proof] = await Promise.all([U.json('data/rankings.json').catch(() => null), U.json('data/rank_moves.json').catch(() => null), U.json('data/signal_check.json').catch(() => null)]);
+    drawMalls(); drawProof();
     news = await U.json('data/news.json').catch(() => null);
     drawBrief(); drawNews();
     setInterval(() => { if (!document.hidden) poll(); }, EVERY);
