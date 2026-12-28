@@ -1,0 +1,62 @@
+# 저장한 페이지에서 세는 감시말. 한 줄에 하나: 화면 이름|별칭|별칭
+# 첫 칸은 이름이자 별칭. 영어 별칭은 낱말 단위로, 한글과 일본어는 그대로 찾음. 흔한 낱말과 겹치는 별칭은 넣지 않음.
+
+# 브랜드
+아누아|anua|アヌア
+메디큐브|medicube|メディキューブ
+VT|리들샷|reedle shot|リードルショット
+닥터리쥬올|dr.reju-all|reju-all|reju all
+달바|d'alba|ダルバ
+티르티르|tirtir
+조선미녀|beauty of joseon
+라네즈|laneige|ラネージュ
+설화수|sulwhasoo
+메디힐|mediheal|メディヒール
+토리든|torriden|トリデン
+넘버즈인|numbuzin|ナンバーズイン
+바이오던스|biodance
+스킨1004|skin1004
+코스알엑스|cosrx
+라운드랩|round lab
+에스트라|aestura
+일리윤|illiyoon
+닥터지|dr.g
+클리오|clio
+롬앤|rom&nd
+퓌|fwee
+셀리맥스|celimax
+믹순|mixsoon
+아비브|abib
+구달|goodal
+마녀공장|manyo
+티핏|tfit
+
+# 성분
+PDRN|피디알엔|연어주사
+펩타이드|peptide|ペプチド
+콜라겐|collagen|コラーゲン
+레티놀|retinol|レチノール
+나이아신아마이드|niacinamide|ナイアシンアミド
+판테놀|panthenol
+병풀|cica
+엑소좀|exosome|エクソソーム
+스피큘|spicule
+세라마이드|ceramide|セラミド
+트라넥사믹|tranexamic|トラネキサム
+글루타치온|glutathione|グルタチオン
+히알루론|hyaluron|hyaluronic|ヒアルロン
+비타민C|vitamin c|ビタミンC
+아젤라익|azelaic
+엑토인|ectoin
+
+# 제형
+선스틱|sun stick
+선세럼|sun serum
+토너패드|toner pad
+마스크팩|sheet mask|シートマスク
+립틴트|lip tint|ティント
+쿠션|cushion|クッション
+앰플|ampoule|アンプル
+세럼|serum|セラム
+미스트|mist|ミスト
+두피|scalp

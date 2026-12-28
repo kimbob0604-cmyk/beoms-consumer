@@ -66,6 +66,8 @@ STEPS = [
     # 산업부 '○월 수출입 동향'(매월 1일 09시) 품목 잠정치 — 전월 치가 있으면 바로 끝, 아직이면 4
     ('수출 잠정치', ['collect_motie.py'], (0, 4), '산업부 수출입 동향 잠정치 받기 실패 — PDF 모양 확인(collect_motie.py)'),
     ('아마존 Top 100', ['amazon_top100.py', '--scan'], (0,), '아마존 Top 100 PDF 읽기 실패 — 파일 모양 확인(amazon_top100.py)'),
+    # 저장 버튼(save_button.html)으로 ~/Downloads 에 내려받은 페이지 → research/saved/ 로 옮기고 감시말 세기 (없으면 바로 끝)
+    ('저장 페이지', ['saved_pages.py'], (0,), '저장 버튼 파일 읽기 실패 — ~/Downloads 의 beomsave 파일 확인(saved_pages.py)'),
 ]
 BUILD = ('소비재 빌드', ['build_consumer.py'], (0,), 'consumer.json 빌드 실패')
 # 빌드 뒤(환율을 consumer.json 에서 읽는다): 재무비율 → public/data/ratios.json. 원본이 아직 없으면 4
