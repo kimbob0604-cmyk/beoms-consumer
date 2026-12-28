@@ -320,3 +320,6 @@ main .cs-cand { display: block; margin-top: 2px; max-width: 46ch; font-size: 12p
 main .cs-g-pace { font-size: 12px; line-height: 1.4; }
 main .cs-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 main table.cs-nc-tbl td:last-child { white-space: normal; min-width: 230px; }   /* 되맞춤 설명이 길면 줄을 바꾼다(표가 가로로 밀리지 않게) */
+/* 전년비 아래에 걸음(전월 대비, 직전 3개월 대비)을 작은 줄로 */
+main table.tbl th small { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
+main table.tbl td.cs-step small { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; }

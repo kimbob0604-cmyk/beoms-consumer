@@ -34,6 +34,9 @@
   const pctB = (v, nd = 1) => (v == null ? '<span class="muted">–</span>' : `<b class="${U.cls(v)}">${U.pct(v, nd)}</b>`);
   const ymInt = m => +(m.replace('-', '') + '01');
   const ymLabel = m => `${m.slice(2, 4)}.${m.slice(5, 7)}`;
+  // 월별 값에서 마지막 span 개월 합 ÷ 그 앞 span 개월 합 − 1 (consumer.py step). 1 = 전월 대비(MoM), 3 = 직전 3개월 대비
+  const stepOf = (v, span = 1) => { const n = v?.length || 0; if (n < 2 * span) return null; let a = 0, b = 0;
+    for (let i = 0; i < span; i++) { const x = v[n - 1 - i], y = v[n - 1 - span - i]; if (x == null || y == null) return null; a += x; b += y; } return b > 0 ? a / b - 1 : null; };
   // 월별 값의 걸음(consumer.py pace): 3개월 합 전년비가 지금의 절반을 넘은 채 이어진 첫 달
   const sinceText = p => (!p || p.streak == null ? '' : p.open === 'zero' ? '1년 전에는 거의 없음' : !p.since ? '' : p.open === 'short' ? `${p.streak}개월 넘게` : p.streak > 36 ? '3년 넘게' : `${ymLabel(p.since)}부터 ${p.streak}개월째`);
   const inSector = x => st.sector === 'all' || x.sector === st.sector;
@@ -239,8 +242,8 @@
       ${data.us ? `<div class="col-head">${pg.seg('im', [['eu', 'EU'], ['us', '미국']])}</div>` : ''}
       <div class="eu-top">
         <dl class="eu-kpi">
-          <dt><i class="eu-dot kr"></i>한국산</dt><dd><b>${eur(kr3)}</b> ${pctB(r(kr3, krp))} <span class="muted">· ${ext} 수입 중</span> ${pp(kr3 / ext3)} <span class="muted">(작년 ${pp(krp / extp)})</span> <span class="muted">· 단가</span> ${e.cur || '€'}${kp ? kp.toFixed(1) : '–'}/kg</dd>
-          <dt><i class="eu-dot cn"></i>중국산</dt><dd><b>${eur(cn3)}</b> ${pctB(r(cn3, cnp))} <span class="muted">· ${ext} 수입 중</span> ${pp(cn3 / ext3)} <span class="muted">(작년 ${pp(cnp / extp)})</span> <span class="muted">· 단가</span> ${e.cur || '€'}${cp ? cp.toFixed(1) : '–'}/kg</dd>
+          <dt><i class="eu-dot kr"></i>한국산</dt><dd><b>${eur(kr3)}</b> ${pctB(r(kr3, krp))} <span class="muted">· ${ext} 수입 중</span> ${pp(kr3 / ext3)} <span class="muted">(작년 ${pp(krp / extp)})</span> <span class="muted">· 단가</span> ${e.cur || '€'}${kp ? kp.toFixed(1) : '–'}/kg<span class="muted">, 직전 3개월 대비</span> ${pctB(stepOf(e.kr, 3))}<span class="muted">, 전월 대비</span> ${pctB(stepOf(e.kr))}</dd>
+          <dt><i class="eu-dot cn"></i>중국산</dt><dd><b>${eur(cn3)}</b> ${pctB(r(cn3, cnp))} <span class="muted">· ${ext} 수입 중</span> ${pp(cn3 / ext3)} <span class="muted">(작년 ${pp(cnp / extp)})</span> <span class="muted">· 단가</span> ${e.cur || '€'}${cp ? cp.toFixed(1) : '–'}/kg<span class="muted">, 직전 3개월 대비</span> ${pctB(stepOf(e.cn, 3))}<span class="muted">, 전월 대비</span> ${pctB(stepOf(e.cn))}</dd>
           <dt>${ext}</dt><dd>${eur(ext3)} ${pctB(r(ext3, extp))}${(e.oth || []).map(([lb, v]) => ` <span class="muted">· ${lb}</span> ${eur(s3(v))} ${pctB(r(s3(v), s3(v, n - 12)))}`).join('')}</dd>
           <dt>톡신(300249)</dt><dd>한국산 ${eur(tox3)} ${pctB(r(tox3, toxp))} <span class="muted">· ${ext} 톡신 중</span> ${pp(tox3 && s3(e.tox.ext) ? tox3 / s3(e.tox.ext) : null)}</dd>
         </dl>
@@ -274,7 +277,7 @@
     const rows = t.nats.map(x => { const c = x.v[n - 1], p = at(x.v, `${y1}-${mm}`), b = at(x.v, `2019-${mm}`);
       return `<tr><td>${U.esc(x.n)}</td><td class="num">${man(c)}</td><td class="num">${pctB(r(c, p), 0)}</td><td class="num">${pctB(r(c, b), 0)}</td><td class="num">${cur ? `${(c / cur * 100).toFixed(1)}%` : '–'}</td><td class="num">${man(ytd(x.v, y0))}</td><td class="num">${pctB(r(ytd(x.v, y0), ytd(x.v, y1)), 0)}</td><td>${spark(x.v.slice(-24), 90, 20)}</td></tr>`; }).join('');
     $('tour').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>방한 외래관광객 <small class="muted">한국관광공사 외래객 입국(KOSIS) · ${ymLabel(last)}월까지 · 화장품 면세·로드숍, 피부과·성형외과 의료관광의 수요</small></h3></summary>
-      <dl class="eu-kpi tour-kpi"><dt>${+mm}월</dt><dd><b>${man(cur)}</b>명 <span class="muted">전년비</span> ${pctB(r(cur, py), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(cur, p19), 1)}</dd>
+      <dl class="eu-kpi tour-kpi"><dt>${+mm}월</dt><dd><b>${man(cur)}</b>명 <span class="muted">전년비</span> ${pctB(r(cur, py), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(cur, p19), 1)}<span class="muted">, 전월 대비</span> ${pctB(stepOf(t.total), 1)}<span class="muted">, 직전 3개월 대비</span> ${pctB(stepOf(t.total, 3), 1)}</dd>
         <dt>${y0}년 누계</dt><dd>${man(ytd(t.total, y0))}명 <span class="muted">(1~${+mm}월) 전년비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, y1)), 1)} <span class="muted">· 2019년 대비</span> ${pctB(r(ytd(t.total, y0), ytd(t.total, '2019')), 1)}</dd></dl>
       <svg class="eu-chart cs-bars tour-chart" role="img" aria-label="월별 입국자 막대 그래프. 최근 값은 위 숫자와 아래 표에 있음" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><text x="0" y="12">${man(hi)}</text>${bars}</svg>
       <div class="tbl-wrap"><table class="tbl" data-nosort><thead><tr><th>국적</th><th class="num">${+mm}월</th><th class="num">전년비</th><th class="num">2019년 대비</th><th class="num">비중</th><th class="num">누계</th><th class="num">누계 전년비</th><th class="nosort">24개월</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -533,7 +536,7 @@
       <div class="cs-cols3">
         <div><h4>국가별 <small class="muted">최근 12개월 비중, 3개월 전년비, 직전 3개월 대비</small></h4>
           <table class="cs-mini">${g.countries.map(c => `<tr><td>${U.esc(c.n)}</td><td class="num">${c.share != null ? `${(c.share * 100).toFixed(0)}%` : '–'}</td>
-            <td class="num">${pctB(c.yoy3, 0)}</td><td class="num"${c.pace?.streak != null ? ` title="${sinceText(c.pace)}"` : ''}>${pctB(c.pace?.q3, 0)}</td><td>${spark(c.usd.slice(-24), 80, 20, U.cls(c.yoy3))}</td></tr>`).join('') || '<tr><td class="muted">국가별 통계 없음</td></tr>'}</table></div>
+            <td class="num">${pctB(c.yoy3, 0)}</td><td class="num"${c.pace ? ` title="전월 대비(MoM) ${U.pct(c.pace.mom, 0)}${sinceText(c.pace) ? `. ${sinceText(c.pace)}` : ''}"` : ''}>${pctB(c.pace?.q3, 0)}</td><td>${spark(c.usd.slice(-24), 80, 20, U.cls(c.yoy3))}</td></tr>`).join('') || '<tr><td class="muted">국가별 통계 없음</td></tr>'}</table></div>
         <div><h4>세부 품목 <small class="muted">최근 12개월</small></h4>
           <table class="cs-mini">${g.items.map(i => `<tr><td title="HS ${i.hs}">${U.esc(i.n)}</td><td class="num">${usd(i.usd12)}</td></tr>`).join('')}</table></div>
         <div><h4>수출 상위 시군구 <small class="muted">신고인 소재지 · 12개월</small></h4>
@@ -662,7 +665,7 @@
     const list = data.stocks.filter(s => inSector(s) && shows[st.show](s) && (!q || s.n.toLowerCase().includes(q) || s.c.includes(q)));
     $('table').innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>종목 <span class="muted">${list.length}개 · 열 제목을 누르면 정렬 · 줄을 누르면 위에 상세</span></h3>${pg.seg('show', SHOWS)}</div>
       <table class="tbl cs-tbl"><thead><tr><th>종목</th><th>단계</th><th class="num">시총</th><th class="num" title="수정주가 기준 3개월 변화">시총 3개월</th><th class="num">내년 POR</th><th>대표 흐름</th>
-        <th class="num">${ymLabel(data.last_ym)}월 전년비</th><th class="num">3개월 전년비</th><th class="num" title="대표 흐름의 최근 3개월 합을 그 앞 3개월 합과 견준 값">직전 3개월 대비</th><th class="nosort">24개월</th>
+        <th class="num" title="대표 흐름의 마지막 달 전년비. 작은 글씨는 전월 대비(MoM): 마지막 달을 그 앞 달과 견준 값">${ymLabel(data.last_ym)}월 전년비<small>전월 대비</small></th><th class="num" title="대표 흐름의 최근 3개월 합 전년비. 작은 글씨는 직전 3개월 대비: 그 앞 3개월 합과 견준 값(분기로 치면 QoQ)">3개월 전년비<small>직전 3개월 대비</small></th><th class="nosort">24개월</th>
         <th class="num" title="분기 수출 전년비와 분기 매출 전년비의 상관 (최근 12분기)">매출 상관 r</th>
         <th class="num" title="최근 4분기 수출(원화 환산) ÷ 매출">수출÷매출</th><th title="수출로 본 이번 분기 매출 추정 vs 컨센서스">프리뷰</th><th class="num">컨콜·탐방</th></tr></thead>
       <tbody>${list.map(s => {
@@ -671,13 +674,13 @@
           <td class="name-cell">${Stock.link(s)} ${fitTag(s)}</td>
           <td class="muted">${s.stage}</td><td class="num" data-v="${s.mc ?? ''}">${U.eok(s.mc)}</td><td class="num" data-v="${s.ret3 ?? ''}">${pctB(s.ret3, 0)}</td><td class="num" data-v="${porNext(s) ?? ''}">${porNext(s) ? U.mult(porNext(s)) : '–'}</td>
           <td>${f ? `${U.esc(f.label)} <small class="muted">${BASIS[f.basis][0]}</small>` : '<span class="muted">–</span>'}</td>
-          <td class="num" data-v="${f?.yoy ?? ''}">${pctB(f?.yoy)}</td><td class="num" data-v="${f?.yoy3 ?? ''}">${pctB(f?.yoy3)}</td><td class="num" data-v="${f?.pace?.q3 ?? ''}">${pctB(f?.pace?.q3)}</td>
+          <td class="num cs-step" data-v="${f?.yoy ?? ''}">${pctB(f?.yoy)}${f?.pace?.mom != null ? `<small class="${U.cls(f.pace.mom)}">${U.pct(f.pace.mom, 1)}</small>` : ''}</td><td class="num cs-step" data-v="${f?.yoy3 ?? ''}">${pctB(f?.yoy3)}${f?.pace?.q3 != null ? `<small class="${U.cls(f.pace.q3)}">${U.pct(f.pace.q3, 1)}</small>` : ''}</td>
           <td>${f ? spark(f.usd.slice(-24), 90, 22, U.cls(f.yoy3)) : ''}</td>
           <td class="num" data-v="${f?.r ?? ''}">${f?.r != null ? `<b class="${f.ok ? 'up' : ''}">${f.r.toFixed(2)}</b> <small class="muted">${f.nq}분기${f.ok ? ' ✓' : ''}</small>` : '<span class="muted">–</span>'}</td>
           <td class="num" data-v="${f?.cover ?? ''}">${f?.cover != null && f.kind === 'sigungu' ? `${(f.cover * 100).toFixed(0)}%` : '<span class="muted">–</span>'}</td>
           <td>${verdictHtml(s.preview)}</td>
           <td class="num" data-v="${(s.calls?.n || 0) + (s.visits?.n || 0)}">${s.calls?.n ? `컨콜 ${s.calls.n}` : ''}${s.calls?.n && s.visits?.n ? ' · ' : ''}${s.visits?.n ? `탐방 ${s.visits.n}` : ''}</td></tr>`;
-      }).join('') || emptyRow(14, data.stocks.length, '종목')}</tbody></table></div>`;
+      }).join('') || emptyRow(13, data.stocks.length, '종목')}</tbody></table></div>`;
   }
 
   // ---------- 예측 계산식 (프록시·가정을 바꾸면 다시 계산) ----------
@@ -873,7 +876,7 @@
       <h4>수출 흐름 <small class="muted">누르면 아래 차트가 바뀝니다</small></h4>
       <div class="cs-flows">${s.flows.map(x => `<button class="cs-flow${f && x.id === f.id ? ' on' : ''}" data-f="${x.id}">
         <b>${U.esc(x.label)}</b><span class="pill" title="${BASIS[x.basis][1]}">${BASIS[x.basis][0]}</span>
-        <span>3개월 ${pctB(x.yoy3, 0)} · 매출 상관 ${x.r != null ? `<b>${x.r.toFixed(2)}</b>` : '<span class="muted">–</span>'}${x.cover != null && x.kind === 'sigungu' ? ` · 수출÷매출 ${(x.cover * 100).toFixed(0)}%` : ''}${x.ok ? ' · <b class="up">회사 수출로 확인 ✓</b>' : ''}</span>
+        <span>3개월 ${pctB(x.yoy3, 0)}${x.pace ? `, 직전 3개월 대비 ${pctB(x.pace.q3, 0)}, 전월 대비 ${pctB(x.pace.mom, 0)}` : ''} · 매출 상관 ${x.r != null ? `<b>${x.r.toFixed(2)}</b>` : '<span class="muted">–</span>'}${x.cover != null && x.kind === 'sigungu' ? ` · 수출÷매출 ${(x.cover * 100).toFixed(0)}%` : ''}${x.ok ? ' · <b class="up">회사 수출로 확인 ✓</b>' : ''}</span>
       </button>`).join('') || '<p class="muted small">품목 사전과 맞는 수출 흐름이 없습니다.</p>'}</div>
       <div id="f-chart"></div>
       <div class="cs-cols3">
@@ -903,11 +906,11 @@
   function renderSurge() {
     const rows = data.surge.filter(x => st.sector === 'all' || data.groups.find(g => g.id === x.g)?.sector === st.sector);
     $('surge').innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>급등 탐색 <span class="muted">시군구 × 품목, 최근 3개월 수출이 전년보다 50% 넘게 늘고 200만 달러 이상인 곳, 늘어난 금액 순</span></h3></div>
-      <p class="cs-note">회사 칸은 그 시군구에 본사나 공장을 둔 판정표 회사입니다. 없으면 공개 자료로 확인한 후보(비상장, 표 밖 상장사, 그 품목을 아직 잇지 않은 판정표 회사)를 적고, 그것도 없으면 '수출자 확인 못 함'과 살핀 내용을 적습니다. 관세청 통계는 수출자를 밝히지 않으므로 어느 쪽도 후보입니다.</p>
-      <table class="tbl"><thead><tr><th>품목</th><th>시군구 (신고인 소재지)</th><th class="num">3개월 수출</th><th class="num">전년비</th><th class="num" title="최근 3개월 합을 그 앞 3개월 합과 견준 값. 전년비가 커도 이 값이 0에 가깝거나 음수면 뛴 뒤 멈춘 흐름">직전 3개월 대비</th><th title="3개월 합 전년비가 지금의 절반을 넘은 채 이어진 첫 달">시작</th><th class="num">늘어난 금액</th><th class="nosort">24개월</th><th style="width:30%">이 지역의 회사</th></tr></thead>
+      <p class="cs-note">회사 칸은 그 시군구에 본사나 공장을 둔 판정표 회사입니다. 없으면 공개 자료로 확인한 후보(비상장, 표 밖 상장사, 그 품목을 아직 잇지 않은 판정표 회사)를 적고, 그것도 없으면 '수출자 확인 못 함'과 살핀 내용을 적습니다. 관세청 통계는 수출자를 밝히지 않으므로 어느 쪽도 후보입니다. 전년비(YoY)가 커도 직전 3개월 대비(분기로 치면 QoQ)와 전월 대비(MoM)가 0에 가깝거나 음수면 이미 뛴 뒤 멈춘 흐름입니다.</p>
+      <table class="tbl"><thead><tr><th>품목</th><th>시군구 (신고인 소재지)</th><th class="num">3개월 수출</th><th class="num">전년비</th><th class="num" title="최근 3개월 합을 그 앞 3개월 합과 견준 값. 전년비가 커도 이 값이 0에 가깝거나 음수면 뛴 뒤 멈춘 흐름">직전 3개월 대비</th><th class="num" title="MoM. 마지막 달을 그 앞 달과 견준 값">전월 대비</th><th title="3개월 합 전년비가 지금의 절반을 넘은 채 이어진 첫 달">시작</th><th class="num">늘어난 금액</th><th class="nosort">24개월</th><th style="width:26%">이 지역의 회사</th></tr></thead>
       <tbody>${rows.map(x => `<tr><td>${U.esc(x.label)} <small class="muted">${x.hs6}</small></td><td>${U.esc(x.sgg)}</td><td class="num" data-v="${x.usd3}">${usd(x.usd3)}</td>
-        <td class="num" data-v="${x.yoy3}">${pctB(x.yoy3, 0)}</td><td class="num" data-v="${x.pace?.q3 ?? ''}">${pctB(x.pace?.q3, 0)}</td><td class="muted" data-v="${x.pace?.streak ?? ''}">${sinceText(x.pace) || '–'}</td><td class="num" data-v="${x.inc}">${usd(x.inc)}</td><td>${spark(x.spark, 90, 22, 'up')}</td>
-        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : x.cand?.length ? `${x.cand.map(c => `${c.url ? `<a href="${U.esc(c.url)}" target="_blank" rel="noopener noreferrer">${U.esc(c.n)}</a>` : U.esc(c.n)} <small class="muted">${U.esc([c.kind, c.what].filter(Boolean).join(', '))}</small>`).join('<br>')}<small class="muted cs-cand">수출자 후보${x.note ? `. ${U.esc(x.note)}` : ''}</small>` : `<span class="muted">수출자 확인 못 함</span>${x.note ? `<small class="muted cs-cand">${U.esc(x.note)}</small>` : ''}`}</td></tr>`).join('') || emptyRow(9, data.surge.length, '급등 흐름')}</tbody></table></div>`;
+        <td class="num" data-v="${x.yoy3}">${pctB(x.yoy3, 0)}</td><td class="num" data-v="${x.pace?.q3 ?? ''}">${pctB(x.pace?.q3, 0)}</td><td class="num" data-v="${x.pace?.mom ?? ''}">${pctB(x.pace?.mom, 0)}</td><td class="muted" data-v="${x.pace?.streak ?? ''}">${sinceText(x.pace) || '–'}</td><td class="num" data-v="${x.inc}">${usd(x.inc)}</td><td>${spark(x.spark, 90, 22, 'up')}</td>
+        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : x.cand?.length ? `${x.cand.map(c => `${c.url ? `<a href="${U.esc(c.url)}" target="_blank" rel="noopener noreferrer">${U.esc(c.n)}</a>` : U.esc(c.n)} <small class="muted">${U.esc([c.kind, c.what].filter(Boolean).join(', '))}</small>`).join('<br>')}<small class="muted cs-cand">수출자 후보${x.note ? `. ${U.esc(x.note)}` : ''}</small>` : `<span class="muted">수출자 확인 못 함</span>${x.note ? `<small class="muted cs-cand">${U.esc(x.note)}</small>` : ''}`}</td></tr>`).join('') || emptyRow(10, data.surge.length, '급등 흐름')}</tbody></table></div>`;
   }
 
   function renderCalls() {

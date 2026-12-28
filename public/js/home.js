@@ -141,7 +141,7 @@
         `${[upM.length ? `상향 ${say(upM)}` : '', dnM.length ? `하향 ${say(dnM)}` : ''].filter(Boolean).join('. ')}. ${+cons.nowcast.last_ym.slice(5)}월 수출 반영`));
     }
     const d = data.demand;
-    out.push(cell('화장품 수출', `<a href="export.html">석 달 <b>${pct1(d.final.yoy)}</b></a>`, `${d.final.krw_yoy != null ? `원화로는 ${pct1(d.final.krw_yoy)}. ` : ''}${d.final.pace?.q3 != null ? `직전 석 달보다 ${pct1(d.final.pace.q3)}. ` : ''}${+d.last_ym.slice(5)}월까지 ${(d.final.usd / 1e8).toFixed(1)}억 달러. 다음 발표 ${nextRelease()}`));
+    out.push(cell('화장품 수출', `<a href="export.html">석 달 <b>${pct1(d.final.yoy)}</b></a>`, `${d.final.krw_yoy != null ? `원화로는 ${pct1(d.final.krw_yoy)}. ` : ''}${d.final.pace?.q3 != null ? `직전 석 달보다 ${pct1(d.final.pace.q3)}, 전월보다 ${pct1(d.final.pace.mom)}. ` : ''}${+d.last_ym.slice(5)}월까지 ${(d.final.usd / 1e8).toFixed(1)}억 달러. 다음 발표 ${nextRelease()}`));
     $('today').innerHTML = out.join('');
   }
 
@@ -185,7 +185,7 @@
     ['por', 'POR<small>컨센 이익 증가</small>', f => (f.por ? por(f) : null), '시가총액 ÷ 영업이익 컨센서스. 작은 글씨는 그 이익의 회계연도와, 그 컨센서스가 이미 나온 최근 네 분기 실적보다 얼마나 큰지(컨센서스가 전제한 이익 증가)'],
     ['band', 'POR 5년 범위<small>지금 / 중앙</small>', f => f.band?.pos, '이미 나온 최근 네 분기 영업이익으로 잰 POR 이 자기 5년 범위에서 어디쯤인지(그보다 낮았던 날의 비율). 줄의 양 끝은 범위의 아래 10%와 위 10%. 작은 글씨는 지금 배수와 5년 중앙값'],
     ['pos', '주가 5년 자리<small>1개월</small>', f => spot(f)?.pos, '최근 5년 수정주가의 최저(0%)와 최고(100%) 사이에서 지금 주가가 있는 자리. 상장한 지 5년이 안 된 회사는 상장 뒤 기간. 작은 글씨는 1개월 수익률'],
-    ['yoy', '분기 매출<small>전년 / 전분기</small>', f => f.yoy, `최근 분기 매출의 전년비. 작은 글씨는 전분기 대비이고, 작년 같은 분기의 전분기 대비보다 ${Math.round(rule('cool') * 100)}%p 넘게 낮으면 주황으로 적습니다(전년비는 높아도 분기 사이에는 식는 중). 올려 두면 최근 네 분기의 전년비 흐름`],
+    ['yoy', '분기 매출<small>전년 / 전분기</small>', f => f.yoy, `최근 분기 매출의 전년비. 작은 글씨는 전분기 대비이고, 작년 같은 분기의 전분기 대비보다 ${Math.round(rule('cool') * 100)}%p 넘게 낮으면 주황으로 적습니다(전년비는 높아도 분기 사이에는 식는 중). 올려 두면 최근 네 분기의 전년비 흐름과, 회사 지역 수출이 있으면 그 전월 대비(MoM)와 직전 석 달 대비`],
     ['cq', '다음 분기 컨센<small>매출 / 영업이익</small>', f => f.cq?.sales_yoy, '다음 분기 매출 컨센서스의 전년비. 작은 글씨는 영업이익 컨센서스의 전년비'],
     ['rev', '컨센 1개월<small>분기 / 연간</small>', f => f.cq?.op_m1 ?? momOf(f.c)?.em1, '다음 분기 영업이익 컨센서스의 1개월 변화. 작은 글씨는 연간 영업이익 컨센서스의 1개월 변화와 그 회계연도'],
     ['gap', '추정 대 컨센<small>수출 무게</small>', f => f.nc?.gap, '수출로 본 이번 분기 매출 추정 ÷ 컨센서스 − 1. 회사별 과거 오차 안이면 차이로 보지 않습니다. 작은 글씨는 수출 연동 판정과, 수출이 추정에 실제로 들어간 무게'],
@@ -227,8 +227,10 @@
       const cqCell = cq ? `<td class="num" title="${+cq.q.slice(5)}분기 컨센서스 매출 ${comma(cq.sales)}억, 영업이익 ${cq.op == null ? '없음' : `${comma(cq.op)}억`}${cq.op_ly != null ? `(작년 같은 분기 ${comma(cq.op_ly)}억)` : ''}">${cq.sales_yoy == null ? none : `<b class="${tone1(cq.sales_yoy)}">${pct1(cq.sales_yoy)}</b>`}${sub(opY)}</td>` : `<td class="num">${none}</td>`;
       const runTxt = (f.run || []).filter(r => r[1] != null).map(([q, v]) => `${qq(q)} ${pct0(v)}`).join(' → ');
       const cooling = f.qoq != null && f.qoq_ly != null && f.qoq - f.qoq_ly <= -rule('cool');
+      const st = cons?.stocks?.find(x => x.c === f.c), mf = st?.flows?.find(x => x.id === st.main), fp = mf?.kind === 'sigungu' ? mf.pace : null;      // 회사 지역 수출 흐름(월별)의 걸음
+      const flowTxt = fp ? ` 회사 지역 수출(${+cons.last_ym.slice(5)}월까지): 전월 대비 ${pct1(fp.mom)}, 직전 석 달 대비 ${pct1(fp.q3)}, 석 달 전년비 ${pct1(mf.yoy3)}.` : '';
       const yoyCell = f.yoy == null ? `<td class="num">${none}</td>`
-        : `<td class="num" title="${runTxt ? `전년비 흐름 ${runTxt}. ` : ''}${f.qoq != null ? `전분기 대비 ${pct1(f.qoq)}${f.qoq_ly != null ? `, 작년 같은 분기에는 ${pct1(f.qoq_ly)}` : ''}` : ''}"><b class="${tone1(f.yoy)}">${pct1(f.yoy)}</b>${sub(f.qoq != null ? pct0(f.qoq) : '', cooling ? 'warn' : '')}</td>`;
+        : `<td class="num" title="${runTxt ? `전년비 흐름 ${runTxt}. ` : ''}${f.qoq != null ? `전분기 대비 ${pct1(f.qoq)}${f.qoq_ly != null ? `, 작년 같은 분기에는 ${pct1(f.qoq_ly)}` : ''}.` : ''}${flowTxt}"><b class="${tone1(f.yoy)}">${pct1(f.yoy)}</b>${sub(f.qoq != null ? pct0(f.qoq) : '', cooling ? 'warn' : '')}</td>`;
       const yearRev = m?.em1 != null ? `${m.fy ? `${String(m.fy).slice(2)}E ` : ''}${pct1(m.em1)}` : '';
       const revCell = `<td class="num"${cq?.from ? ` title="${+cq.q.slice(5)}분기 영업이익 컨센서스, ${when(cq.from)} 대비${Math.abs(cq.op_m1 ?? 1) < 0.0005 ? '. 값이 같습니다(의견을 유지한 것인지 새 추정이 없었던 것인지는 이 자료로 가릴 수 없음)' : ''}"` : ''}>${cq?.op_m1 != null ? `<b class="${Math.abs(cq.op_m1) >= 0.005 ? tone1(cq.op_m1) : 'in'}">${Math.abs(cq.op_m1) < 0.0005 ? '그대로' : pct1(cq.op_m1)}</b>` : cq?.op_d ? `<b>${eok(cq.op_d)}억</b>` : none}${sub(yearRev)}</td>`;
       const how = nc ? [nc.w_exp != null ? `${Math.round(nc.w_exp * 100)}%` : fl?.text, nc.out ? '외삽' : ''].filter(Boolean).join(', ') : fl?.text || '';

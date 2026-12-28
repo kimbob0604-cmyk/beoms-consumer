@@ -405,3 +405,13 @@ class Pace(unittest.TestCase):
         cons = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
         self.assertIn('직전 3개월 대비', cons)
         self.assertIn("'cool': COOL", (root / 'build_beauty.py').read_text(encoding='utf-8'))
+
+    def test_month_on_month_is_on_every_monthly_table(self):
+        """전월 대비(MoM)가 직전 3개월 대비 옆에 빠지지 않는다 (2026-12-29 사용자 지적)."""
+        root = Path(__file__).resolve().parents[1]
+        cons = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
+        self.assertGreaterEqual(cons.count('전월 대비'), 8)              # 급등 탐색, 종목 표, 흐름 단추, 품목 상세, 수입국 통계, 관광객
+        self.assertIn('const stepOf', cons)
+        beauty = (root / 'public/js/beauty.js').read_text(encoding='utf-8')
+        self.assertGreaterEqual(beauty.count('전월 대비'), 5)            # 머리 숫자, 나라 표, 품목 표, 월별 표, 설명
+        self.assertIn('전월보다', (root / 'public/js/home.js').read_text(encoding='utf-8'))
