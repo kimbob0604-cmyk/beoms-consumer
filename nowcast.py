@@ -86,7 +86,8 @@ def blend(exp_q: Dict[str, float], rev_q: Dict[str, float], q: str, w: float) ->
     yoy = est / base - 1
     out = {'q': q, 'w': round(w, 3), 'base': base, 'x': e['x'] if e else None, 'g_exp': e['g'] if e else None,
            'est_exp': e['est'] if e else None, 'g_season': s['g'] if s else None, 'est_season': s['est'] if s else None,
-           'a': e['a'] if e else None, 'b': e['b'] if e else None, 'r2': e['r2'] if e else None, 'n': e['n'] if e else None}
+           'a': e['a'] if e else None, 'b': e['b'] if e else None, 'r2': e['r2'] if e else None, 'n': e['n'] if e else None,
+           'x_lo': e['x_lo'] if e else None, 'x_hi': e['x_hi'] if e else None, 'pts4': e['pts4'] if e else None}
     if yoy < LO or yoy > HI:
         return {**out, 'est': None, 'yoy': None, 'range': True}
     return {**out, 'est': est, 'yoy': yoy, 'range': False}

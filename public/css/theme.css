@@ -18,6 +18,7 @@
   --grid: #eceaef;
   --tip-bg: #ffffff;
   --up: #c9212f;
+  --ok: #0f6b48; --warn: #8a5300;      /* 자료 상태: 정상, 주의. 여섯 탭 공통 (12-29, 전에는 홈에만 있었다) */
   --down: #1a55c4;
   --accent: #8a1f52;
   --plum: #17141a;
@@ -49,7 +50,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --tint: 12%; --tint-on: 18%; --bg: #121013; --card: #121013; --surface: #1c1a1f; --text: #f5f3f6; --sub: #cfcad4; --muted: #a8a2af; --line: #343039; --hover: #1c1a1f; --chip: #26232a; --chip-on: #45404c;
-    --head-bg: #121013; --grid: #2a272e; --tip-bg: #26232a; --up: #ff7d7d; --down: #86afff; --accent: #ff9ebd; --plum: #f5f3f6; --rose: #6d6775; --bar: #a8566c; --focus: #f5f3f6; --shadow: none;
+    --head-bg: #121013; --grid: #2a272e; --tip-bg: #26232a; --up: #ff7d7d; --down: #86afff; --ok: #4fd3a0; --warn: #f0b45c; --accent: #ff9ebd; --plum: #f5f3f6; --rose: #6d6775; --bar: #a8566c; --focus: #f5f3f6; --shadow: none;
     --dc0: #e2688f; --dc1: #d98a44; --dc2: #5a90da; --dc3: #d9bb48; --dc4: #9d78d8; --dc5: #4f9c70; --dc6: #e3bccb; --dco: #5d5866;
   }
 }
@@ -69,6 +70,7 @@
   --grid: #2a272e;
   --tip-bg: #26232a;
   --up: #ff7d7d;
+  --ok: #4fd3a0; --warn: #f0b45c;
   --down: #86afff;
   --accent: #ff9ebd;
   --plum: #f5f3f6;
@@ -154,7 +156,7 @@ main .seg { background: none; padding: 0; border-radius: 0; gap: 4px 18px; flex-
 main .seg button { padding: 6px 0; border-radius: 0; color: var(--muted); font-size: 14px; border: 0; border-bottom: 1.5px solid transparent; }
 main .seg button:hover { color: var(--text); }
 main .seg button.on { background: none; box-shadow: none; color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
-main .filters { display: flex; margin: 0 0 28px; padding: 0; background: none; border: 0; box-shadow: none; }
+main .filters { position: static; display: flex; margin: 0 0 28px; padding: 0; background: none; border: 0; box-shadow: none; }   /* 붙여 두면 배경이 없어 표 머리글과 글자가 포개진다 */
 main .filters[hidden] { display: none; }
 main .filters .seg { display: none; }                 /* 분야 고르기는 화장품 하나라 필요 없다 */
 main .filters input[type="search"] { width: 240px; height: 42px; padding: 0 2px; border: 0; border-bottom: 1.5px solid var(--text); border-radius: 0; background: none; font-size: 15px; }
@@ -281,3 +283,43 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation: t
 .cs-lock input:focus { border-bottom-width: 3px; }
 .cs-lock button, .cs-lock button:hover { height: 50px; margin-top: 18px; border: 0; border-radius: 2px; background: var(--on-deep); color: var(--ink); font-size: 16px; font-weight: 600; }
 .cs-lock .down { color: inherit; font-weight: 600; }
+
+/* ---------- 2026-12-29 여섯 탭 맞춤: 옛 부품(consumer.css)의 상자, 굵은 글씨, 색칠 꼬리표를 새 체계로 ---------- */
+/* 꼬리표는 한 모양: 가는 테, 배경 없음, 12px (홈 .bd-tag 와 같은 값). 색은 테와 글자에만 */
+main :is(.cs-flag, .cs-fit, .pill, .mom-k, .news-k)[class] { display: inline-block; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--sub); white-space: nowrap; }
+main :is(.cs-flag.loss, .cs-flag.oploss, .cs-flag.error, .cs-flag.leverage, .cs-flag.liquidity)[class] { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); color: var(--text); }
+main .cs-fit.ok[class] { border-color: var(--text); color: var(--text); }
+main .pill.warn[class] { border-color: var(--warn); color: var(--warn); }
+/* 품목 카드: 색칠한 둥근 상자 대신 위쪽 가는 줄 */
+main .cs-g { background: none; border: 0; border-top: 1px solid var(--text); border-radius: 0; box-shadow: none; padding: 16px 0; }
+main .cs-g-main b { font-weight: 500; } main .cs-g-main small { font-size: 12px; }
+/* 밸류체인 기둥, 종목 상세, 계산기: 상자 속 상자를 걷고 가는 줄로 나눈다 */
+main .cs-stage, main .cs-chip, main .cs-detail, main .cs-calc { background: none; border-radius: 0; box-shadow: none; }
+main .cs-stage { border: 0; border-top: 1px solid var(--text); padding: 12px 0 0; }
+main .cs-chip { border: 0; border-bottom: 1px solid var(--hair, var(--line)); padding: 10px 0; }
+main .cs-detail { border: 0; border-top: 1px solid var(--text); padding-left: 0; padding-right: 0; }
+main .cs-calc { border: 0; border-top: 1px solid var(--line); padding-left: 0; padding-right: 0; }
+main .cs-d-head h3, main .cs-brief h3, main .cs-kpis b, main .cs-calc li b, main .cs-med td { font-weight: 500; }
+main .cs-d-head h3 { font-weight: 300; }
+main .col-head h3 .muted { background: none; padding: 0; }
+main .cs-nc-how p, main .cs-note, main .small { font-size: 12px; }
+@media (max-width: 760px) {
+  /* 좁은 화면의 넓은 표: 첫 칸(종목 이름)을 붙여 둔다 */
+  main .tbl-wrap table.tbl :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
+  /* 누르는 곳은 44px 로 넓히되 줄 높이는 그대로 (위아래 여백을 음수 바깥 여백으로 상쇄) */
+  main .tbl-wrap table.tbl td:first-child a, main .name-cell a, main .cs-firms .cs-pick { display: inline-block; min-height: 0; padding-block: 12px; margin-block: -12px; }
+}
+/* 12px 아래 글자는 쓰지 않는다 (옛 부품의 10~11px 설명 글씨) */
+main :is(.cs-nc-bin, .cs-nc-bin small, .cs-sub, .cs-watch td small, .cs-v, .cs-heat td small, .cs-g-main small, .alt-tbl small, .cs-tbl small) { font-size: 12px; }
+main .cs-miss { color: var(--warn); font-weight: 600; }
+/* 2차 (12-29): 진행 표시의 칠한 상자를 걷고, 남은 작은 글씨를 12px 로 */
+main .cs-nc-prog span[class], main .cs-nc-prog span { padding: 2px 0; margin-right: 14px; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+main .cs-nc-prog span.on { border-bottom-color: var(--text); color: var(--text); font-weight: 600; }
+main :is(.cs-nc-prog small, h4 small.muted, .cs-d-head small) { font-size: 12px; }
+main .cs-cand { display: block; margin-top: 2px; max-width: 46ch; font-size: 12px; line-height: 1.5; white-space: normal; }
+main .cs-g-pace { font-size: 12px; line-height: 1.4; }
+main .cs-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+main table.cs-nc-tbl td:last-child { white-space: normal; min-width: 230px; }   /* 되맞춤 설명이 길면 줄을 바꾼다(표가 가로로 밀리지 않게) */
+/* 전년비 아래에 걸음(전월 대비, 직전 3개월 대비)을 작은 줄로 */
+main table.tbl th small { display: block; font-weight: 400; font-size: 11px; opacity: .7; }
+main table.tbl td.cs-step small { display: block; font-size: 12px; font-weight: 400; line-height: 1.3; }

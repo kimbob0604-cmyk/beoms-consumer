@@ -8,7 +8,7 @@ import build_beauty as B
 
 ROOT = Path(__file__).resolve().parents[1]
 PUB = ROOT / 'public'
-KINDS = ('dropper', 'pump', 'tube', 'jar', 'compact', 'carton')
+KINDS = ('dropper', 'pump', 'tube', 'jar', 'compact', 'carton', 'lip', 'pouch')
 
 
 class GenericProductsTest(unittest.TestCase):
@@ -47,8 +47,22 @@ class GenericProductsTest(unittest.TestCase):
         self.assertEqual(sum(1 for p in out if p.get('generic')), 5)
 
 
+class ByFirm(unittest.TestCase):
+    def test_firm_table_overrides_the_stage_drawing(self):
+        firms = [{'c': '1', 'n': '씨앤씨인터내셔널', 'stage': 'ODM/OEM'}, {'c': '2', 'n': '제닉', 'stage': 'ODM/OEM'},
+                 {'c': '3', 'n': '에스엠씨지', 'stage': '용기/부자재'}, {'c': '4', 'n': '이름 없는 회사', 'stage': 'ODM/OEM'}]
+        out = {p['brand']: p for p in B.generic_products(firms, set())}
+        self.assertTrue(out['씨앤씨인터내셔널']['img'].endswith('lip.webp'))          # 립 색조 ODM 에 튜브가 붙지 않는다
+        self.assertTrue(out['제닉']['img'].endswith('pouch.webp'))
+        self.assertTrue(out['에스엠씨지']['img'].endswith('jar.webp'))
+        self.assertIn('상표 없는 그림', out['제닉']['product'])
+        self.assertRegex(out['이름 없는 회사']['img'], r'(tube|jar)\.webp$')
+        for kind, _ in B.GENERIC_BY_FIRM.values():
+            self.assertIn(kind, KINDS)
+
+
 class AssetsTest(unittest.TestCase):
-    def test_six_small_webp_files(self):
+    def test_small_webp_files(self):
         files = sorted(p.name for p in (PUB / 'assets' / 'containers').iterdir())
         self.assertEqual(files, sorted(f'{k}.webp' for k in KINDS))
         total = sum((PUB / 'assets' / 'containers' / f).stat().st_size for f in files)

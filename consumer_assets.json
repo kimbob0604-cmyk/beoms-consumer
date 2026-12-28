@@ -2347,7 +2347,8 @@
    "stage": "톡신·필러·스킨부스터",
    "groups": [
     "inject",
-    "mask"
+    "mask",
+    "skin"
    ],
    "memo": "스킨부스터(리쥬란)·화장품. 내수 의료기기 매출이 크다",
    "hq": "51:강릉시",
@@ -2384,6 +2385,23 @@
      "id": "n-mask",
      "kind": "national",
      "group": "mask",
+     "basis": "national",
+     "nature": "mixed"
+    },
+    {
+     "id": "c-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "51:강릉시"
+     ],
+     "basis": "channel",
+     "nature": "company"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
      "basis": "national",
      "nature": "mixed"
     }
@@ -2758,6 +2776,252 @@
      "id": "n-lens",
      "kind": "national",
      "group": "lens",
+     "basis": "national",
+     "nature": "mixed"
+    }
+   ],
+   "reviewed": false
+  },
+  {
+   "code": "226320",
+   "name": "잇츠한불",
+   "sector": "화장품",
+   "stage": "브랜드",
+   "groups": [
+    "skin"
+   ],
+   "memo": "자회사 네오팜이 연결 실적에 들어 있다",
+   "hq": "11:강남구",
+   "hq_addr": "서울특별시 강남구 학동로 311 주식회사 잇츠한불",
+   "flows": [
+    {
+     "id": "h-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "11:강남구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
+     "basis": "national",
+     "nature": "mixed"
+    }
+   ],
+   "reviewed": false
+  },
+  {
+   "code": "123690",
+   "name": "한국화장품",
+   "sector": "화장품",
+   "stage": "브랜드",
+   "groups": [
+    "skin",
+    "color"
+   ],
+   "memo": "",
+   "hq": "11:종로구",
+   "hq_addr": "서울특별시 종로구 청계천로 35",
+   "flows": [
+    {
+     "id": "h-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "11:종로구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
+     "basis": "national",
+     "nature": "mixed"
+    },
+    {
+     "id": "h-color",
+     "kind": "sigungu",
+     "group": "color",
+     "regions": [
+      "11:종로구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-color",
+     "kind": "national",
+     "group": "color",
+     "basis": "national",
+     "nature": "mixed"
+    }
+   ],
+   "reviewed": false
+  },
+  {
+   "code": "027050",
+   "name": "코리아나",
+   "sector": "화장품",
+   "stage": "브랜드",
+   "groups": [
+    "skin"
+   ],
+   "memo": "",
+   "hq": "44:천안시",
+   "hq_addr": "충청남도 천안시 서북구 성거읍 삼곡2길 6",
+   "flows": [
+    {
+     "id": "h-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "44:천안시"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
+     "basis": "national",
+     "nature": "mixed"
+    }
+   ],
+   "reviewed": false
+  },
+  {
+   "code": "260930",
+   "name": "씨티케이",
+   "sector": "화장품",
+   "stage": "ODM·OEM",
+   "groups": [
+    "skin",
+    "color"
+   ],
+   "memo": "용기와 완제품을 함께 대는 풀서비스",
+   "hq": "11:서초구",
+   "hq_addr": "서울특별시 서초구 효령로 234 씨티케이코스메틱스",
+   "flows": [
+    {
+     "id": "h-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "11:서초구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
+     "basis": "national",
+     "nature": "mixed"
+    },
+    {
+     "id": "h-color",
+     "kind": "sigungu",
+     "group": "color",
+     "regions": [
+      "11:서초구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-color",
+     "kind": "national",
+     "group": "color",
+     "basis": "national",
+     "nature": "mixed"
+    }
+   ],
+   "reviewed": false
+  },
+  {
+   "code": "217480",
+   "name": "에스디생명공학",
+   "sector": "화장품",
+   "stage": "브랜드",
+   "groups": [
+    "mask",
+    "skin"
+   ],
+   "memo": "마스크팩 브랜드 SNP",
+   "hq": "11:강서구",
+   "hq_addr": "서울특별시 강서구 마곡중앙8로1길 66 -",
+   "flows": [
+    {
+     "id": "h-mask",
+     "kind": "sigungu",
+     "group": "mask",
+     "regions": [
+      "11:강서구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-mask",
+     "kind": "national",
+     "group": "mask",
+     "basis": "national",
+     "nature": "mixed"
+    },
+    {
+     "id": "h-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "11:강서구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
+     "basis": "national",
+     "nature": "mixed"
+    }
+   ],
+   "reviewed": false
+  },
+  {
+   "code": "214260",
+   "name": "라파스",
+   "sector": "화장품",
+   "stage": "ODM·OEM",
+   "groups": [
+    "skin"
+   ],
+   "memo": "녹는 마이크로니들 패치",
+   "hq": "11:강서구",
+   "hq_addr": "서울특별시 강서구 마곡중앙8로1길 62 라파스  ;",
+   "flows": [
+    {
+     "id": "h-skin",
+     "kind": "sigungu",
+     "group": "skin",
+     "regions": [
+      "11:강서구"
+     ],
+     "basis": "hq",
+     "nature": "draft"
+    },
+    {
+     "id": "n-skin",
+     "kind": "national",
+     "group": "skin",
      "basis": "national",
      "nature": "mixed"
     }

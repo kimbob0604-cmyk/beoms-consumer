@@ -259,7 +259,9 @@ def flags(cur: dict, prev: dict, stage: str = '', th: dict = THRESHOLDS) -> list
     if gap is not None and abs(gap) >= th['equation_floor'] and abs(gap) > abs(cur['assets']) * th['equation_tol']:
         add('error', '자료 오류', f'자산 − 부채 − 자본 = {gap / 1e8:,.0f}억(통화 단위)')
     if cur.get('loss'):
-        add('loss', '적자', '최근 4분기 당기순손실')
+        add('loss', '순손실', '최근 4분기 당기순손실 (영업이익은 흑자일 수 있음)')
+    if m.get('op_margin') is not None and m['op_margin'] < 0:
+        add('oploss', '영업손실', f"최근 4분기 영업이익률 {m['op_margin'] * 100:.1f}%")
     if m.get('current_ratio') is not None and m['current_ratio'] < th['current_ratio_min']:
         add('liquidity', '유동성 주의', f"유동비율 {m['current_ratio'] * 100:.0f}% (< {th['current_ratio_min'] * 100:.0f}%)")
     if cur.get('eq_neg'):

@@ -38,6 +38,70 @@ def yoy(v: Sequence[Optional[float]], i: int = -1, span: int = 1) -> Optional[fl
     return sum(cur) / sum(prev) - 1
 
 
+PACE_MIN = 0.10     # 3개월 합 전년 대비가 이만큼은 돼야 '언제부터'를 센다
+PACE_BACK = 36      # 거슬러 올라가는 달 수의 한도
+
+
+def step(v: Sequence[Optional[float]], i: int = -1, span: int = 1) -> Optional[float]:
+    """i 번째 달까지 span 개월 합 ÷ 바로 그 앞 span 개월 합 − 1. span 1 = 전월 대비, 3 = 직전 3개월 대비(분기로 치면 전분기 대비).
+    값이 하나라도 없거나 앞 합이 0 이하면 None"""
+    n = len(v)
+    i = i if i >= 0 else n + i
+    if i - 2 * span + 1 < 0 or i >= n:
+        return None
+    cur, prev = v[i - span + 1:i + 1], v[i - 2 * span + 1:i - span + 1]
+    if any(x is None for x in cur) or any(x is None for x in prev) or sum(prev) <= 0:
+        return None
+    return sum(cur) / sum(prev) - 1
+
+
+def pace(v: Sequence[Optional[float]], ms: Optional[Sequence[str]] = None) -> Optional[dict]:
+    """월별 값에서 '얼마나, 언제부터 빨라졌나'를 읽는 값들. 전년 대비만으로는 한 번 뛴 수준이 열두 달 내내 같은 숫자로 보인다.
+
+    mom, q3      전월 대비, 최근 3개월 합의 직전 3개월 대비
+    mom_norm, q3_norm  지난 해들 같은 달(같은 구간)의 그 값의 중앙값. 두 해 이상 있을 때만. 계절을 견줄 '평소'
+    run          최근 여섯 달의 3개월 합 전년 대비 (옛 달부터)
+    acc          run 의 마지막 − 석 달 전 (%p 를 소수로)
+    streak, since, open  3개월 합 전년 대비가 같은 방향으로 지금의 절반을 넘은 채 이어진 달 수와 그 첫 달(ms 가 있을 때).
+                 open = 더 거슬러 가지 못한 까닭: 'zero' 1년 전 값이 없거나 0, 'short' 자료가 거기서 끝남. 끊긴 것이면 None
+    top          마지막 달이 자료 전체에서 가장 큰 값인가
+    전년 대비가 PACE_MIN 에 못 미치면 streak 는 내지 않는다."""
+    n = len(v)
+    if n < 2 or v[-1] is None:
+        return None
+    i = n - 1
+    out = {}
+    for key, span in (('mom', 1), ('q3', 3)):
+        past = [x for x in (step(v, i - 12 * k, span) for k in range(1, 6) if i - 12 * k >= 0) if x is not None]
+        past.sort()
+        mid = None if len(past) < 2 else past[len(past) // 2] if len(past) % 2 else (past[len(past) // 2 - 1] + past[len(past) // 2]) / 2
+        out[key], out[key + '_norm'] = step(v, i, span), mid
+    run = [yoy(v, i - k, 3) if i - k >= 0 else None for k in range(5, -1, -1)]
+    out['run'] = run
+    out['acc'] = run[-1] - run[-4] if run[-1] is not None and run[-4] is not None else None
+    y = run[-1]
+    if y is not None and abs(y) >= PACE_MIN:
+        k, why = 0, None
+        while k < PACE_BACK:
+            j = i - k - 1
+            if j - 14 < 0:
+                why = 'short'
+                break
+            z = yoy(v, j, 3)
+            if z is None:
+                why = 'zero'
+                break
+            if z * y <= 0 or abs(z) < abs(y) / 2:
+                break
+            k += 1
+        out['streak'], out['open'] = k + 1, why
+        if ms is not None and len(ms) == n:
+            out['since'] = ms[i - k]
+    vals = [x for x in v if x is not None]
+    out['top'] = bool(vals) and v[-1] >= max(vals)
+    return {k: (round(x, 4) if isinstance(x, float) else [None if r is None else round(r, 4) for r in x] if isinstance(x, list) else x) for k, x in out.items()}
+
+
 def quarter(ym: str) -> str:
     return f'{ym[:4]}Q{(int(ym[5:7]) - 1) // 3 + 1}'
 
@@ -165,7 +229,9 @@ def estimate(exp_q: Dict[str, float], rev_q: Dict[str, float], q: str, last: int
     est = rev_q[p] * (1 + g)
     if est <= 0:
         return None
-    return {'est': est, 'a': a, 'b': b, 'x': x, 'g': g, 'base': rev_q[p], 'exp': exp_q[q], 'exp_py': exp_q[p], 'r2': r2, 'n': len(pts)}
+    # x_lo, x_hi = 직선을 맞춘 분기들의 수출 전년비 범위. x 가 이 밖이면 본 적 없는 구간으로 직선을 늘려 쓴 것(외삽)이다
+    return {'est': est, 'a': a, 'b': b, 'x': x, 'g': g, 'base': rev_q[p], 'exp': exp_q[q], 'exp_py': exp_q[p], 'r2': r2, 'n': len(pts),
+            'x_lo': min(v for v, _ in pts), 'x_hi': max(v for v, _ in pts), 'pts4': [[round(v, 4), round(y, 4)] for v, y in pts[-4:]]}
 
 
 def hindcast(exp_q: Dict[str, float], rev_q: Dict[str, float], k: int = 4, last: int = 12) -> List[dict]:

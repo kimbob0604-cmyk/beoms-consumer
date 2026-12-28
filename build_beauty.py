@@ -19,7 +19,9 @@ from zoneinfo import ZoneInfo
 from statistics import median
 
 import brands
+import consumer as K
 import dash
+import fundamentals
 import signals
 
 ROOT = dash.ROOT
@@ -295,10 +297,10 @@ def demand(data, con):
     for name in dest_panel['names']:
         v = dest_panel['values'][name]
         now = month_sum(v, len(v))
-        dest.append({'n': name, 'usd': now, 'yoy': yoy(now, month_sum(v, len(v) - 12))})
+        dest.append({'n': name, 'usd': now, 'yoy': yoy(now, month_sum(v, len(v) - 12)), 'pace': K.pace(v, data['decomp']['months'])})
     tot = sum(sum(dest_panel['values'][n][-3:]) for n in dest_panel['names'])
     tot0 = sum(sum(dest_panel['values'][n][-15:-12]) for n in dest_panel['names'])
-    cats = [{'id': g['id'], 'n': g['label'], 'usd': month_sum(g['usd'], len(months)), 'yoy': g['yoy3'], 'kg': g.get('kg_yoy3'), 'price': g.get('price_yoy3')}
+    cats = [{'id': g['id'], 'n': g['label'], 'usd': month_sum(g['usd'], len(months)), 'yoy': g['yoy3'], 'kg': g.get('kg_yoy3'), 'price': g.get('price_yoy3'), 'pace': g.get('pace')}
             for i in CATS for g in data['groups'] if g['id'] == i]
     share = [{'cc': cc, 'n': name, **s} for cc, name in REPORTERS if (s := import_share(con, cc))]
     pre = next((g for g in (data.get('prelim') or {}).get('groups', []) if g.get('sector') == '화장품'), None)
@@ -308,10 +310,17 @@ def demand(data, con):
         before = next((x['yoy'] for x in pre.get('prev') or [] if x['ym'] < ym), None)
         prelim = {'ym': ym, 'usd': pre['usd'], 'yoy': pre['yoy'], 'prev': before, 'base': month_yoy(data['groups'], months, f'{int(ym[:4]) - 1}{ym[4:]}')}
     last3 = yoy(tot, tot0)
+    # 같은 석 달을 달마다의 평균 환율로 원화로 바꾼 증가율. 회사 매출은 원화라 달러 증가율만 보면 환율이 내린 해에는 크게 읽힌다
+    rates = (data.get('fx') or [])[-len(next(iter(dest_panel['values'].values()))):]
+    won = lambda lo, hi: sum(v * r for n in dest_panel['names'] for v, r in zip(dest_panel['values'][n][lo:hi], rates[lo:hi]) if v is not None and r)
+    full = len(rates) == len(next(iter(dest_panel['values'].values()))) and all(rates[-3:]) and all(rates[-15:-12])
+    krw = yoy(won(-3, None), won(-15, -12)) if full else None
     if prelim and prelim['ym'] <= data['last_ym']:
         prelim = None                                       # 확정치가 이미 나온 달의 잠정치는 쓰지 않는다
     stk = stacked(data, con)
-    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'], 'final': {'usd': tot, 'yoy': last3}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'stacked': stk, 'share': share,
+    whole = monthly_series(data['groups'], months, n=len(months))       # 전월 대비, 직전 3개월 대비와 '평소'는 긴 기록으로 잰다
+    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'],
+            'final': {'usd': tot, 'yoy': last3, 'krw_yoy': krw, 'pace': K.pace(whole['usd'], whole['months'])}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'stacked': stk, 'share': share,
             'online': kosis_yoy(con, 'DT_1KE10071', 'online:계'), 'xborder': kosis_yoy(con, 'DT_1KE10081', 'xborder:합계:계'),
             'xborder_cn': kosis_yoy(con, 'DT_1KE10081', 'xborder:중국:계')}
 
@@ -554,14 +563,21 @@ def next_answer(firms, nowcast):
     q = nowcast['q']
     months = sum(1 for p in nowcast['progress'] if p['done'])
     if not over and not under:
-        a = f'추정 있는 {len(have)}곳 모두 오차 안 — 다르다고 말할 근거 없음'
+        a = f'매출은 추정 있는 {len(have)}곳 모두 오차 안 — 다르다고 말할 근거 없음'
     else:
         a = ', '.join(x for x in (f"컨센서스 위: {', '.join(f['n'] for f in over)}" if over else '',
                                    f"아래: {', '.join(f['n'] for f in under)}" if under else '') if x)
     big = sorted(have, key=lambda f: -abs(f['nc']['gap']))[:3]
     why = [f"{q[2:4]}년 {q[-1]}분기 매출 추정이 있는 곳은 화장품 {len(firms)}곳 중 {len(have)}곳. 회사별 과거 오차(±{min(map(own, have)) * 100:.0f}~{max(map(own, have)) * 100:.0f}%) 안은 차이로 보지 않음",
            f'수출은 분기 석 달 중 {months}달만 반영됨' + (' — 아직 바뀔 수 있다' if months < 3 else ''),
-           '차이가 큰 곳: ' + ', '.join(f"{f['n']} {pct(f['nc']['gap'], 1)}" for f in big)]
+           '차이가 큰 곳: ' + ', '.join(f"{f['n']} {pct(f['nc']['gap'], 1)}" for f in big),
+           '매출만 견준 결론. 종목 탭의 영업이익 추정은 이익률을 최근 네 분기 평균으로 둔 참고 값이라(4분기 비용 계절성을 놓친다) 여기서는 쓰지 않는다']
+    weak = [f['n'] for f in have if f['nc'].get('w_exp') is not None and f['nc']['w_exp'] < 0.2]
+    if weak:
+        why.append(f"수출이 추정에 20% 미만으로 들어간 곳(사실상 직전 추세 추정): {', '.join(weak)}")
+    far = [f['n'] for f in have if f['nc'].get('out')]
+    if far:
+        why.append(f"수출 증가율이 맞춘 기간의 범위 밖이라 직선을 늘려 쓴 곳(외삽): {', '.join(far)}")
     return {'a': a, 'why': why, 'band': band}
 
 
@@ -574,8 +590,16 @@ GENERIC = {'원료/소재': (('dropper',), '#a9cfae', '원료 회사, 상표 없
            '유통/플랫폼': (('carton',), '#bfa2de', '유통 회사, 상표 없는 그림')}
 
 
+# 단계만으로 고르면 실제 주력과 어긋나는 회사는 그림을 따로 정한다 (2026-12-29 업계 점검: 색조 ODM 에 튜브, 마스크팩 회사에 튜브, 유리 용기 회사에 펌프가 붙어 있었다)
+GENERIC_BY_FIRM = {'씨앤씨인터내셔널': ('lip', '립 색조를 대신 만드는 회사, 상표 없는 그림'),
+                   '제닉': ('pouch', '마스크팩을 대신 만드는 회사, 상표 없는 그림'),
+                   '에스엠씨지': ('jar', '유리 용기 회사, 상표 없는 그림'),
+                   '한국콜마': ('tube', None), '코스맥스': ('compact', None), '코스메카코리아': ('tube', None),
+                   '한국화장품제조': ('jar', None), '잉글우드랩': ('jar', None)}
+
+
 def generic_products(firms, have):
-    """제품 사진이 없는 회사마다 단계에 맞는 상표 없는 그림 한 장. have = 이미 사진이 있는 회사 코드."""
+    """제품 사진이 없는 회사마다 상표 없는 그림 한 장: 회사별 지정(GENERIC_BY_FIRM)이 먼저, 없으면 단계에 맞는 그림. have = 이미 사진이 있는 회사 코드."""
     out, seen = [], {}
     for f in firms:
         if f['c'] in have or f.get('stage') not in GENERIC:
@@ -583,7 +607,8 @@ def generic_products(firms, have):
         kinds, tone, text = GENERIC[f['stage']]
         k = seen.get(f['stage'], 0)
         seen[f['stage']] = k + 1
-        out.append({'c': f['c'], 'brand': f['n'], 'product': text, 'img': f'assets/containers/{kinds[k % len(kinds)]}.webp',
+        kind, own = GENERIC_BY_FIRM.get(f.get('n'), (kinds[k % len(kinds)], None))
+        out.append({'c': f['c'], 'brand': f['n'], 'product': own or text, 'img': f'assets/containers/{kind}.webp',
                     'site': None, 'tone': tone, 'generic': True})
     return out
 
@@ -628,6 +653,143 @@ def long_signals(firms, q):
     return px, cq
 
 
+MIN_CAP = 500         # 범위 점검: 화장품 업종 보통주 가운데 시가총액이 이만큼(억) 넘는 곳은 표에 있거나 빠진 까닭이 적혀 있어야 한다
+
+
+def cover(sector: list, names: dict, caps: dict, firms: list, scope: dict = None) -> dict:
+    """거래소 화장품 업종 종목(sector = 코드들)과 견준 이 표의 범위. names = {코드: 이름}, caps = {코드: 시가총액 억}.
+
+    n = 업종 종목 수, hit = 그 가운데 표에 있는 수, cap, cap_in = 시가총액 합(억), extra = 업종 밖에서 더한 회사 이름,
+    out = 표에 없는 업종 종목 [{c, n, mc, why}] 시가총액 큰 순. why 는 기계적으로 가린다:
+    우선주(코드가 0 으로 끝나지 않음), 지주사(이름에 홀딩스, 또는 scope 의 holding, 업종 코드 64992), 시세 없음, 시총 MIN_CAP 아래,
+    공시 업종이 화장품 제조가 아니면 그 업종 이름. scope = beauty_scope.json (DART 기업개황 업종 코드). 거기 없는 종목은 '공시 업종 확인 전'."""
+    scope = scope or {}
+    ksic, held = scope.get('firms') or {}, set(scope.get('holding') or [])
+
+    def business(code):
+        k = ksic.get(code)
+        if not k:
+            return '공시 업종 확인 전'
+        return '화장품 제조, 다음에 넣을 곳' if k == '20423' else f"공시 업종이 {(scope.get('ksic') or {}).get(k, k)}"
+    mine = {f['c'] for f in firms}
+    rows = []
+    for code in sector:
+        if code in mine:
+            continue
+        name, cap = names.get(code) or code, caps.get(code) or 0
+        why = ('우선주' if not code.endswith('0') else '지주사' if '홀딩스' in name or code in held or ksic.get(code) == '64992'
+               else '시세 없음' if not cap else f'시총 {MIN_CAP}억 아래' if cap < MIN_CAP else business(code))
+        rows.append({'c': code, 'n': name, 'mc': round(cap), 'why': why})
+    rows.sort(key=lambda r: -r['mc'])
+    return {'n': len(sector), 'hit': sum(1 for c in sector if c in mine), 'cap': round(sum(caps.get(c) or 0 for c in sector)),
+            'cap_in': round(sum(caps.get(c) or 0 for c in sector if c in mine)), 'extra': [f['n'] for f in firms if f['c'] not in set(sector)],
+            'out': rows, 'min_cap': MIN_CAP}
+
+
+def coverage(firms):
+    """범스보드 DB(네이버 업종 분류, 이름, 시가총액) → cover(). 원본이 없으면 None."""
+    meta, hist = dash.DASH_DB / 'dashboard.db', dash.DASH_DB / 'history.db'
+    if not meta.exists() or not hist.exists():
+        return None
+    try:
+        con = ro(meta)
+        sector = [r[0] for r in con.execute("SELECT code FROM naver_sector WHERE name = '화장품'")]
+        names = dict(con.execute('SELECT code, name FROM stock_meta'))
+        con.close()
+        con = ro(hist)
+        names = {**dict(con.execute('SELECT code, name FROM hname')), **names}      # 범스보드 종목 표에 없는 곳은 시세 쪽 이름
+        last = con.execute('SELECT MAX(date) FROM hp').fetchone()[0]
+        caps = dict(con.execute('SELECT code, mcap FROM hp WHERE date = ?', (last,)))
+        con.close()
+    except sqlite3.OperationalError:
+        return None
+    path = ROOT / 'beauty_scope.json'
+    scope = json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
+    return {**cover(sector, names, caps, firms, scope), 'asof': last, 'source': '네이버 금융 업종 분류(화장품)'} if sector else None
+
+
+VAL_LO, VAL_HI = 1 / 3, 2 / 3   # 판단 지도: POR 5년 범위의 아래 셋째, 위 셋째
+EXP_MOVE = 0.02                 # 판단 지도: 영업이익 컨센서스 1개월 변화가 이만큼 넘어야 방향으로 센다
+COOL = 0.05                     # 전분기 대비가 작년 같은 분기의 전분기 대비보다 이만큼 넘게 낮으면 '식는 중'으로 표시
+
+
+def stance(f: dict, em1) -> dict:
+    """판단 지도에서 그 회사가 놓이는 자리. val = 실적 기준 POR 이 자기 5년 범위의 어디인가('lo' | 'mid' | 'hi' | None),
+    exp = 영업이익 컨센서스(다음 분기 op_m1, 연간 em1)의 1개월 방향('up' | 'down' | 'flat' | 'mixed' | None).
+    val 이 None 인 까닭은 why 에: 영업손실, 범위의 절반 넘게 영업손실, 기록 짧음. 값을 매기는 것이 아니라 지금 자리를 나눈 것이다."""
+    band = f.get('band')
+    why = None
+    if not band:
+        why = '기록 짧음'
+    elif band.get('pos') is None:
+        why = '영업손실'
+    elif (band.get('loss') or 0) >= 0.5:
+        why = '범위의 절반 넘게 영업손실'
+    pos = None if why else band['pos']
+    val = None if pos is None else 'lo' if pos <= VAL_LO else 'hi' if pos >= VAL_HI else 'mid'
+    moves = [v for v in ((f.get('cq') or {}).get('op_m1'), em1) if v is not None]
+    if not moves:
+        exp = None
+    elif max(moves) >= EXP_MOVE and min(moves) <= -EXP_MOVE:
+        exp = 'mixed'
+    elif max(moves) >= EXP_MOVE:
+        exp = 'up'
+    elif min(moves) <= -EXP_MOVE:
+        exp = 'down'
+    else:
+        exp = 'flat'
+    return {'val': val, 'exp': exp, 'why': why}
+
+
+def long_records(firms, data):
+    """범스보드 DB 에서 읽는 긴 기록 (fundamentals.py): 5년 밸류에이션 범위 {code: band}, 실적 발표 때 컨센서스와 벌어진 기록 {code: sp},
+    분기 실적 {code: {(연도, 분기): {sales, op}}} (원). DB 가 없으면 빈 값. 외화로 공시하는 회사는 consumer.json 의 달별 환율로 바꾼다."""
+    codes = [f['c'] for f in firms]
+    band, sp, qs = {}, {}, {}
+    hist, earn, fs = dash.DASH_DB / 'history.db', dash.DASH_DB / 'earn.db', dash.DASH_DB / 'dart_fs.db'
+    if hist.exists():
+        foreign = fundamentals.foreign_filers(fs)
+        con = ro(hist)
+        qs = fundamentals.load_quarters(con, codes, foreign, dict(zip(data.get('months') or [], data.get('fx') or [])))
+        band = fundamentals.load_bands(con, codes, qs)
+        con.close()
+    if earn.exists():
+        con = ro(earn)
+        sp = fundamentals.load_surprises(con, codes, {c: v for c, v in qs.items() if c not in foreign} if hist.exists() else None)
+        con.close()
+    return band, sp, qs
+
+
+MISMATCH = 0.3        # 연간 컨센서스에서 역산한 분기 영업이익과 분기 컨센서스가 이만큼 넘게 벌어지면 꼬리표
+MISMATCH_FLOOR = 10   # 억. 이보다 작은 차이는 보지 않는다
+
+
+def consensus_check(f, qs):
+    """다음 분기 컨센서스(cq)에 붙이는 견줄 값: 작년 같은 분기의 실제 영업이익과 이익률, 연간 컨센서스에서 역산한 값.
+    4분기일 때만 역산한다(연간 컨센서스 - 3분기 누적 실적). 어긋나면 꼬리표 하나를 돌려준다."""
+    cq = f.get('cq')
+    if not cq:
+        return None
+    year, n = int(cq['q'][:4]), int(cq['q'][5])
+    ago = (qs.get((year - 1, n)) or {})
+    if ago.get('op') is not None:
+        cq['op_ly'] = round(ago['op'] / 1e8, 1)
+        cq['opm_ly'] = round(ago['op'] / ago['sales'], 4) if ago.get('sales') else None
+        cq['op_yoy'] = yoy(cq['op'], cq['op_ly']) if cq.get('op') is not None and cq['op_ly'] > 0 else None
+    annual = next((op for y, op, est in f.get('ops') or [] if y == year and est), None)
+    done = fundamentals.cumulative(qs, year, 3)
+    if n != 4 or annual is None or done is None or cq.get('op') is None:
+        return None
+    implied = annual - done / 1e8
+    cq['op_annual'] = round(implied, 1)
+    gap = implied - cq['op']
+    if abs(gap) < max(MISMATCH_FLOOR, MISMATCH * abs(cq['op'])):
+        return None
+    return {'k': 'cns', 'label': '연간, 분기 컨센 어긋남',
+            'why': f"{year % 100}년 연간 영업이익 컨센서스 {annual:,.0f}억에서 3분기 누적 실적 {done / 1e8:,.0f}억을 빼면 4분기 {implied:,.0f}억인데 "
+                   f"4분기 컨센서스는 {cq['op']:,.0f}억. 연간 추정이 덜 갱신됐을 수 있고, 그러면 연간 이익으로 낸 POR 도 낮게 보인다"}
+
+
 def build():
     data = json.loads((DATA / 'consumer.json').read_text())
     ratios = json.loads((DATA / 'ratios.json').read_text())
@@ -648,9 +810,13 @@ def build():
         firms.append({'c': s['c'], 'n': s['n'], 'stage': label(s['stage']),
                       # p, ch 가 있으면 화면(util.js)이 실시간 시세로 시총을 맞춘다. op1(내년 영업이익)로 POR 도 같이 움직인다
                       'mc': s.get('mc'), 'p': s.get('p'), 'ch': s.get('ch'), 'por': por, 'op1': s['mc'] / por if por and s.get('mc') else None, 'rev': rev, 'full': s.get('rq') or {},
+                      'fy1': s['fy0'] + 1 if por and s.get('fy0') else None, 'ops': s.get('ops') or [],      # fy1 = POR 의 분모로 쓴 회계연도
                       'basis': basis, 'excluded': EXCLUDE.get(s['c']), 'opm': m.get('op_margin'), 'gm': m.get('gross_margin'), 'gm_prev': p.get('gross_margin'),
                       'dio': m.get('dio'), 'dio_prev': p.get('dio'), 'flags': r.get('flags') or [],
-                      'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns), 'mae': (nc.get('mix') or {}).get('mae')} if nc.get('est') is not None else None})
+                      'nc': {'q': nc['q'], 'est': nc['est'], 'cns': cns, 'gap': yoy(nc['est'], cns), 'mae': (nc.get('mix') or {}).get('mae'),
+                             # 수출이 추정에 실제로 들어간 무게: 수출 쪽 무게 w × 직전 전년비와 섞을 때의 무게 mix_w
+                             'w_exp': round(nc['w'] * (nc['mix_w'] if nc.get('mix_w') is not None else 1), 3),
+                             'out': bool(nc.get('out')), 'fit': (s.get('fit') or {}).get('k')} if nc.get('est') is not None else None})
 
     q = max(max(f['rev']) for f in firms if f['rev'])
     export_q = export_quarters(data['groups'], data['months'])
@@ -675,7 +841,9 @@ def build():
 
     ahead = [n for n in nodes if n['stat'] and export is not None and n['stat']['sum'] >= export - GAP]
     behind = [n for n in nodes if n['stat'] and export is not None and n['stat']['sum'] < export - GAP]
-    names = lambda ns: '/'.join(n['stage'].split('/')[0] for n in ns)
+    # 두세 곳뿐인 단계가 한 회사 때문에 수출만큼으로 보일 때는 결론 줄에 그 회사를 같이 적는다 (유통 = 실리콘투)
+    lone = lambda st: st['top'] if st['n'] < 5 and st['top_share'] and st['top_share'] >= 0.8 and st['rest'] is not None and st['rest'] < export - GAP else None
+    names = lambda ns: '/'.join(n['stage'].split('/')[0] + (f"({lone(n['stat'])} 비중 {n['stat']['top_share'] * 100:.0f}%)" if lone(n['stat']) else '') for n in ns)
     brand = stats['브랜드']
     who = {'a': (', '.join(x for x in (f'{names(ahead)}은 수출만큼' if ahead else '', f'{names(behind)}는 뒤처짐' if behind else '') if x)) or '자료 없음',
            'why': [f"{q[2:4]}년 {q[-1]}분기 매출 전년비(합계): " + ', '.join(f"{n['stage'].split('/')[0]} {pct(n['stat']['sum'])}" for n in nodes if n['stat'])
@@ -688,14 +856,27 @@ def build():
     note = lead_note(export_q, [('ODM', trends['ODM/OEM']), ('브랜드', trends['브랜드'])])
 
     px, cq = long_signals(firms, q)
-    owners, missing = brands.for_page(brands.load(), {f['n']: f['c'] for f in firms})
+    owners, missing = brands.for_page(brands.load(), {f['n']: f['c'] for f in firms}, brands.outside())
     for name in missing:
         print(f'  브랜드 연결표: 표에 없는 회사 {name}')
+    band, sp, qs = long_records(firms, data)
+    em1 = {r['c']: r.get('em1') for r in (data.get('mom') or {}).get('rows') or []}
     for f in firms:
         f['px'], f['cq'] = px.get(f['c']), cq.get(f['c'])
+        f['band'], f['sp'] = band.get(f['c']), sp.get(f['c'])
+        # g1 = 주가에 들어 있는 이익 증가: POR 의 분모(fy1 영업이익 컨센서스)가 최근 네 분기 실적보다 얼마나 큰가
+        f['g1'] = yoy(f['op1'], f['band']['op']) if f['band'] and f['op1'] and f['band']['op'] > 0 else None
+        f['stance'] = stance(f, em1.get(f['c']))
+        flag = consensus_check(f, qs.get(f['c']) or {})
+        if flag:
+            f['flags'] = [*f['flags'], flag]
         f['q'] = max(f['rev']) if f['rev'] else None
         f['yoy'] = yoy(f['rev'].get(q), f['rev'].get(year_ago(q)))
-        for k in ('rev', 'full', 'gm', 'gm_prev', 'dio_prev'):
+        # 전분기 대비와, 계절을 견줄 작년 같은 분기의 전분기 대비. run = 최근 네 분기의 전년비(옛 분기부터)
+        f['qoq'] = yoy(f['rev'].get(q), f['rev'].get(prev_q(q)))
+        f['qoq_ly'] = yoy(f['rev'].get(year_ago(q)), f['rev'].get(prev_q(q, 5)))
+        f['run'] = [[prev_q(q, k), yoy(f['rev'].get(prev_q(q, k)), f['rev'].get(prev_q(q, k + 4)))] for k in (3, 2, 1, 0)]
+        for k in ('rev', 'full', 'gm', 'gm_prev', 'dio_prev', 'ops'):
             del f[k]
     order = {st: i for i, st in enumerate(STAGES)}
     firms.sort(key=lambda f: (order.get(f['stage'], 9), -(f['mc'] or 0)))
@@ -703,7 +884,8 @@ def build():
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
-            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms), 'brands': owners, 'rules': signals.RULES})
+            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms), 'brands': owners, 'coverage': coverage(firms),
+            'rules': {**signals.RULES, **fundamentals.RULES, 'val_lo': VAL_LO, 'val_hi': VAL_HI, 'exp_move': EXP_MOVE, 'cool': COOL}})
 
 
 def main():

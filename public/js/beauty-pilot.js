@@ -31,7 +31,7 @@ function buildInsights(d){
     collar:['CONTAINER','칼라는 체결부와 마감 단가를 바꿉니다',heavy('용기/부자재')?`용기 단계는 ${heavy('용기/부자재')} 비중이 큽니다.`:part],
     dip:['CONTAINER','딥튜브는 점도와 잔량 설계에 닿습니다',part],
     spring:['CONTAINER','스프링은 반복 사용 내구성을 좌우합니다',part],
-    neck:['CONTAINER','유리 목은 체결 정밀도가 중요합니다',part]
+    neck:['CONTAINER','병목은 체결 정밀도가 중요합니다',part]
   };
 }
 // 채널마다 지금 시각으로 낡음을 다시 잰다. 파일에 적힌 freshness 는 변환한 순간의 값이라 쓰지 않는다
@@ -63,7 +63,7 @@ function paintInsight(){
 }
 function selectAsset(key,stageId="heroStage"){
   picked=key; if(insights) paintInsight();
-  document.querySelectorAll('#bp .asset').forEach(el=>el.classList.toggle('selected', el.closest('.bp-stage')?.id===stageId && el.dataset.key===key));
+  document.querySelectorAll('.bp .asset').forEach(el=>el.classList.toggle('selected', el.closest('.bp-stage')?.id===stageId && el.dataset.key===key));
 }
 
 class Draggable{
@@ -186,7 +186,7 @@ class Draggable{
     this.el.addEventListener('pointerleave',()=>{ if(!this.dragging){this.scale=1; this.animate();} });
   }
 }
-const draggables=[...document.querySelectorAll('#bp .draggable')].map(el=>new Draggable(el));
+const draggables=[...document.querySelectorAll('.bp .draggable')].map(el=>new Draggable(el));
 draggables.forEach(d=>d.animate());
 addEventListener('resize',()=>draggables.forEach(d=>{d.layout(); d.render();}));
 
@@ -208,6 +208,7 @@ document.getElementById('pumpReset').addEventListener('click',()=>draggables.fil
 let pumpExploded=true;
 document.getElementById('pumpToggle').addEventListener('click',()=>{
   pumpExploded=!pumpExploded;
+  document.getElementById('pumpToggle').textContent=pumpExploded?'부품 모으기':'부품 펼치기';
   draggables.filter(d=>d.stage.id==='pumpStage').forEach((d,i)=>{
     if(pumpExploded){ d.reset(); }
     else{
@@ -217,7 +218,7 @@ document.getElementById('pumpToggle').addEventListener('click',()=>{
     }
   });
 });
-document.querySelectorAll('#bp [data-part]').forEach(btn=>btn.addEventListener('click',()=>{
+document.querySelectorAll('.bp [data-part]').forEach(btn=>btn.addEventListener('click',()=>{
   selectAsset(btn.dataset.part,'pumpStage');
   const d=draggables.find(x=>x.stage.id==='pumpStage'&&x.key===btn.dataset.part);
   if(d){ d.scale=1.12; d.animate(); setTimeout(()=>{d.scale=1; d.animate();},420); d.el.focus(); }
@@ -254,14 +255,14 @@ viewport.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){ctarget=Math.ma
 renderCarousel();
 
 // Magnetic buttons and parallax
-document.querySelectorAll('#bp .magnetic').forEach(btn=>{
+document.querySelectorAll('.bp .magnetic').forEach(btn=>{
   btn.addEventListener('pointermove',e=>{
     if(reduced)return; const r=btn.getBoundingClientRect();
     btn.style.transform=`translate(${(e.clientX-r.left-r.width/2)*0.08}px,${(e.clientY-r.top-r.height/2)*0.12}px)`;
   });
   btn.addEventListener('pointerleave',()=>btn.style.transform='');
 });
-const parallax=[...document.querySelectorAll('#bp [data-parallax]')];
+const parallax=[...document.querySelectorAll('.bp [data-parallax]')];
 function onScroll(){
   if(reduced)return;
   const vh=innerHeight;
@@ -305,8 +306,8 @@ function paintHero(d){
   const word=y>=0.03?'늘고':y<=-0.03?'줄고':'버티고';
   const tail=y>=0.2?'전년보다 크게 늘었습니다':y>=0.03?'전년보다 늘었습니다':y<=-0.03?'전년보다 줄었습니다':'전년과 비슷합니다';
   document.getElementById('heroEyebrow').textContent=`밸류체인 / ${last_ym.slice(0,4)}년 ${+last_ym.slice(5,7)}월까지 확정`;
-  document.querySelector('#bp .bp-title').innerHTML=`화장품 수출이<br><em id="heroWord">${word}</em> 있습니다`;
-  document.getElementById('heroLede').textContent=`최근 3개월 확정 수출은 ${tail}. 에셋을 잡아 움직이면 단계 해석만 바뀌고 핵심 숫자와 순위는 고정됩니다.`;
+  document.querySelector('.bp .bp-title').innerHTML=`화장품 수출이<br><em id="heroWord">${word}</em> 있습니다`;
+  document.getElementById('heroLede').textContent=`최근 3개월 확정 수출은 ${tail}. 병과 용기를 잡아 움직이면 단계별 해석이 바뀝니다. 숫자는 그대로입니다.`;
   document.getElementById('metricValue').textContent=(final.usd/1e8).toFixed(1)+'억 달러';
   document.getElementById('metricLabel').textContent=`${last_ym}까지 최근 3개월 확정 수출, 전년비 ${y>0?'+':''}${(y*100).toFixed(1)}%. 관세청 기준입니다.`;
 }
@@ -346,18 +347,18 @@ fetch('data/rankings.json').then(r=>r.json()).then(d=>{
   if(banner){
     const notes=[];
     if(old.length) notes.push(`오래됨: ${old.join(', ')}. 지금 순위와 다를 수 있습니다.`);
-    if(d.status?.banner||d.is_fixture) notes.push((d.status?.banner?.message||'테스트 fixture 데이터입니다.')+' 무료 공개 경로 역설계 수집, 암호 잠금 내부 표시와 출처 표기 전제, 원문 재배포 금지.');
+    if(d.status?.banner||d.is_fixture) notes.push((d.status?.banner?.message||'시험용 자료입니다.'));
     banner.hidden=!notes.length; banner.textContent=notes.join(' ');
   }
   const strip=document.getElementById('channelStrip');
   if(strip) strip.innerHTML=chips.join('');
   renderCarousel();
-}).catch(()=>{const b=document.getElementById('rankingBanner'); if(b)b.textContent='순위 수집기 출력 JSON을 불러오지 못했습니다. 이전 성공 파일 유지와 오래됨 배너가 필요합니다.';});
+}).catch(()=>{const b=document.getElementById('rankingBanner'); if(b)b.textContent='순위를 불러오지 못했습니다.';});
 
 function loadDeferred(scope=document){scope.querySelectorAll('img[data-src]').forEach(img=>{img.src=img.dataset.src;img.removeAttribute('data-src')})}
 document.getElementById('explodeBtn').addEventListener('click',()=>loadDeferred(document.getElementById('heroStage')));
 const deferredObserver=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){loadDeferred(e.target);deferredObserver.unobserve(e.target)}})},{rootMargin:'0px'});
-document.querySelectorAll('#bp #pump').forEach(el=>deferredObserver.observe(el));
+document.querySelectorAll('#pump').forEach(el=>deferredObserver.observe(el));
 if(new URLSearchParams(location.search).get('state')==='light')setTheme('light');
 const demoState=new URLSearchParams(location.search).get('state');
 if(demoState==='dark')setTheme('dark');

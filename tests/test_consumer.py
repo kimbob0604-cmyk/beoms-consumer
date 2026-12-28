@@ -330,3 +330,88 @@ class ConfigTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UnmappedFlows(unittest.TestCase):
+    """종목을 잇지 못한 급등 흐름: '미매핑'이라고만 적지 않고 확인한 후보나 살핀 내용을 적는다 (2026-12-29)."""
+
+    def test_candidates_are_keyed_by_region_and_group(self):
+        import json as _json
+        import tempfile
+        from pathlib import Path as _Path
+        import build_consumer as bc
+        with tempfile.TemporaryDirectory() as d:
+            p = _Path(d) / 'u.json'
+            p.write_text(_json.dumps({'flows': [{'sgg': '서울특별시 강남구', 'groups': ['hair', 'skin'], 'cand': [{'n': '가', 'kind': '국내 비상장'}], 'note': 'x'},
+                                               {'sgg': '경기도 김포시', 'groups': ['skin'], 'cand': [], 'note': '못 찾음'}]}), encoding='utf-8')
+            got = bc.exporters(p)
+            self.assertEqual(got[('서울특별시 강남구', 'hair')]['cand'][0]['n'], '가')
+            self.assertEqual(got[('경기도 김포시', 'skin')], {'cand': [], 'note': '못 찾음'})
+            self.assertEqual(bc.exporters(_Path(d) / 'none.json'), {})
+
+    def test_file_names_regions_in_full_and_sources_every_candidate(self):
+        import json as _json
+        from pathlib import Path as _Path
+        root = _Path(__file__).resolve().parents[1]
+        flows = _json.loads((root / 'consumer_unmapped.json').read_text(encoding='utf-8'))['flows']
+        self.assertTrue(all(' ' in f['sgg'] for f in flows))                              # '경기도 김포시'처럼 시도까지 (급등 표의 이름과 같게)
+        self.assertTrue(all(c.get('url', '').startswith('https://') for f in flows for c in f['cand']))
+        self.assertTrue(all(f['cand'] or f.get('note') for f in flows))                   # 후보가 없으면 살핀 내용을 적는다
+        js = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
+        self.assertNotIn('미매핑', js)
+
+
+class Pace(unittest.TestCase):
+    """전년 대비만으로는 한 번 뛴 수준이 열두 달 같은 숫자로 보인다. 전월 대비, 직전 3개월 대비, 이어진 달을 같이 낸다 (2026-12-29)."""
+
+    def test_step_is_month_on_month_or_three_on_three(self):
+        v = [100, 100, 100, 110, 121, 133.1]
+        self.assertAlmostEqual(K.step(v), 0.1)
+        self.assertAlmostEqual(K.step(v, span=3), (110 + 121 + 133.1) / 300 - 1)
+        self.assertIsNone(K.step(v[:5], span=3))                      # 앞 석 달이 모자라다
+        self.assertIsNone(K.step([0, 5]))                             # 앞 값이 0 이면 비율을 내지 않는다
+        self.assertIsNone(K.step([None, 5]))
+
+    def test_level_shift_shows_as_flat_steps_with_a_start_month(self):
+        ms = K.months('2023-01', '2026-04')                           # 40개월
+        v = [100.0] * 30 + [200.0] * 10
+        p = K.pace(v, ms)
+        self.assertEqual((p['mom'], p['q3'], p['acc']), (0.0, 0.0, 0.0))          # 전년비는 +100%지만 요즘은 그대로
+        self.assertEqual(p['run'][-1], 1.0)
+        self.assertEqual((p['streak'], p['since'], p['open']), (9, ms[31], None))  # 석 달 합이 지금의 절반(+50%)을 넘은 첫 달부터
+        self.assertTrue(p['top'])
+
+    def test_streak_says_why_it_could_not_go_further_back(self):
+        fresh = [0.0] * 20 + [10.0] * 8 + [100.0] * 12
+        p = K.pace(fresh, K.months('2023-01', '2026-04'))
+        self.assertEqual((p['streak'], p['open']), (8, 'zero'))                    # 1년 전 값이 0 인 달에서 멈춘다
+        short = K.pace([100.0] * 12 + [200.0] * 4)
+        self.assertEqual((short['streak'], short['open']), (2, 'short'))            # 자료가 거기서 끝난다
+        self.assertNotIn('since', short)                                            # 달 이름을 주지 않으면 첫 달은 내지 않는다
+        self.assertNotIn('streak', K.pace([100.0] * 30 + [105.0] * 6))             # 전년비가 작으면 '언제부터'를 세지 않는다
+        self.assertIsNone(K.pace([1.0, None]))
+
+    def test_usual_step_for_the_same_month_needs_two_past_years(self):
+        year = [100.0] * 11 + [200.0]                                 # 해마다 12월에 두 배
+        p = K.pace(year * 4)
+        self.assertEqual((p['mom'], p['mom_norm']), (1.0, 1.0))                     # 평소 같은 달과 같으면 계절일 뿐이다
+        self.assertIsNone(K.pace(year * 2)['mom_norm'])                             # 지난 해가 하나뿐이면 '평소'를 내지 않는다
+
+    def test_pages_show_the_steps(self):
+        root = Path(__file__).resolve().parents[1]
+        home = (root / 'public/js/home.js').read_text(encoding='utf-8')
+        self.assertIn('전년 / 전분기', home)
+        self.assertIn('xl-pace', home)
+        cons = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
+        self.assertIn('직전 3개월 대비', cons)
+        self.assertIn("'cool': COOL", (root / 'build_beauty.py').read_text(encoding='utf-8'))
+
+    def test_month_on_month_is_on_every_monthly_table(self):
+        """전월 대비(MoM)가 직전 3개월 대비 옆에 빠지지 않는다 (2026-12-29 사용자 지적)."""
+        root = Path(__file__).resolve().parents[1]
+        cons = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
+        self.assertGreaterEqual(cons.count('전월 대비'), 8)              # 급등 탐색, 종목 표, 흐름 단추, 품목 상세, 수입국 통계, 관광객
+        self.assertIn('const stepOf', cons)
+        beauty = (root / 'public/js/beauty.js').read_text(encoding='utf-8')
+        self.assertGreaterEqual(beauty.count('전월 대비'), 5)            # 머리 숫자, 나라 표, 품목 표, 월별 표, 설명
+        self.assertIn('전월보다', (root / 'public/js/home.js').read_text(encoding='utf-8'))

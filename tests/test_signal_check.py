@@ -5,6 +5,7 @@ import unittest
 from datetime import date, timedelta
 from pathlib import Path
 
+import fundamentals
 import signal_check as sc
 import signals
 
@@ -78,7 +79,8 @@ class Forward(unittest.TestCase):
 
     def test_backtest_and_baseline_shapes(self):
         back = sc.backtest(self.all, start='2015-01-01')
-        self.assertEqual([b['k'] for b in back], ['pos_lo', 'pos_hi', 'spike_up', 'spike_down'])
+        self.assertEqual([b['k'] for b in back], ['pos_lo', 'pos_hi', 'por_lo', 'por_hi', 'spike_up', 'spike_down'])
+        self.assertEqual(back[2]['n'], 0)                       # 실적 기록을 주지 않으면 POR 꼬리표는 없다
         hi = back[1]
         self.assertEqual((hi['n'], hi['firms']), (1, 1))        # A 가 오르기 시작한 날 한 번
         self.assertEqual(set(hi['by']), {'20', '60', '120'})
@@ -120,7 +122,9 @@ class Log(unittest.TestCase):
         js = (ROOT / 'public/js/home.js').read_text(encoding='utf-8')
         for k in signals.RULES:
             self.assertIn(f"rule('{k}')", js)
-        self.assertIn("'rules': signals.RULES", (ROOT / 'build_beauty.py').read_text(encoding='utf-8'))
+        for k in fundamentals.RULES:
+            self.assertIn(f"rule('{k}')", js)
+        self.assertIn("'rules': {**signals.RULES, **fundamentals.RULES,", (ROOT / 'build_beauty.py').read_text(encoding='utf-8'))
 
     def test_no_advice_words_in_labels(self):
         text = ' '.join([b[1] + b[2] for b in sc.BACK] + list(sc.LOGGED.values()))
@@ -130,3 +134,74 @@ class Log(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class Judge(unittest.TestCase):
+    """'아무 날'과 다르다고 적는 기준: 겹치는 기간은 한 묶음, z 는 높게."""
+
+    def setUp(self):
+        n = 400
+        self.all = {'A': sc.series(rows([100 + k * 0.5 for k in range(n)]))}
+        for i in range(6):
+            self.all[f'P{i}'] = sc.series(rows([100.0] * n))
+
+    def test_overlapping_windows_count_once(self):
+        by = sc.follow(self.all, [('A', k) for k in range(100, 130)])       # 30일 연속으로 붙은 꼬리표
+        self.assertEqual(by['20']['n'], 30)
+        self.assertEqual(by['20']['eff'], 2)                                # 20거래일 구간 둘에 걸친다
+        self.assertEqual(by['120']['eff'], 2)                               # 100~119, 120~129
+        self.assertEqual(sc.follow(self.all, [('A', 120 * k) for k in range(1, 3)])['120'], {'n': 2})
+
+    def test_needs_a_high_z_to_call_it_different(self):
+        base = {'20': {'hit': 0.43}}
+        weak = {'20': {'n': 100, 'eff': 100, 'hit': 0.52}}                  # z 1.8: 한 번만 보면 그럴듯하지만 기준 아래
+        strong = {'20': {'n': 400, 'eff': 400, 'hit': 0.52}}                # z 3.6
+        few = {'20': {'n': 400, 'eff': 20, 'hit': 0.6}}                     # 횟수는 많아도 묶음이 적다
+        for by in (weak, strong, few):
+            sc.judge(by, base)
+        self.assertFalse(weak['20']['sig'])
+        self.assertTrue(strong['20']['sig'])
+        self.assertFalse(few['20']['sig'])
+        untouched = {'20': {'n': 5}}
+        sc.judge(untouched, base)
+        self.assertNotIn('sig', untouched['20'])
+
+    def test_neighbouring_conditions_must_agree(self):
+        base = {'20': {'hit': 0.43}}
+        cell = lambda hit: {'20': {'n': 400, 'eff': 400, 'hit': hit}}
+        item = {'by': cell(0.52), 'alt': [{'name': '자리 기준 8%', 'by': cell(0.5)}, {'name': '실적 적용일 7일 늦춤', 'by': cell(0.45)}]}
+        for by in (item['by'], *(a['by'] for a in item['alt'])):
+            sc.judge(by, base)
+        sc.steady(item)
+        self.assertTrue(item['by']['20']['sig'])
+        self.assertFalse(item['by']['20']['firm'])                          # 이웃 조건 하나가 기준(Z_SOFT)에 못 미친다
+        item['alt'][1]['by'] = cell(0.5)
+        sc.judge(item['alt'][1]['by'], base)
+        sc.steady(item)
+        self.assertTrue(item['by']['20']['firm'])
+        self.assertGreaterEqual(sc.Z_MIN, 3.0)
+        n = len(self.all['A']['d'])
+        pos = [None] * 150 + [0.5] * 50 + [0.09] * 30 + [0.5] * (n - 230)
+        back = {b['k']: b for b in sc.backtest(self.all, start='2015-01-01', bands={'A': pos}, late={'A': pos})}
+        self.assertEqual([a['name'] for a in back['por_lo']['alt']], ['자리 기준 8%', '자리 기준 12%', '실적 적용일 7일 늦춤'])
+        self.assertNotIn('alt', back['pos_lo'])
+        js = (ROOT / 'public/js/home.js').read_text(encoding='utf-8')
+        self.assertIn('경계선', js)
+
+    def test_por_band_events_come_from_given_positions(self):
+        n = len(self.all['A']['d'])
+        pos = [None] * 150 + [0.5] * 50 + [0.05] * 30 + [0.5] * (n - 230)
+        back = {b['k']: b for b in sc.backtest(self.all, start='2015-01-01', bands={'A': pos})}
+        self.assertEqual((back['por_lo']['n'], back['por_hi']['n']), (1, 0))
+        self.assertEqual(back['por_lo']['first'], self.all['A']['d'][200])
+
+    def test_estimate_record_is_cosmetics_only_with_naive_baseline(self):
+        past = lambda y2, a2, y3, a3: [{'q': '2026Q2', 'yoy': y2, 'act_yoy': a2}, {'q': '2026Q3', 'yoy': y3, 'act_yoy': a3}]
+        consumer = {'nowcast': {'back': {'q': '2026Q3', 'n': 9, 'hit': 9}, 'mix': {'cos': 2, 'n': 20, 'mae': 0.08, 'mae_flow': 0.1, 'mae_prev': 0.09}},
+                    'stocks': [{'sector': '화장품', 'nc': {'past': past(0.1, 0.2, 0.1, 0.3)}},          # 추정도 단순 기준도 맞음
+                               {'sector': '화장품', 'nc': {'past': past(0.1, 0.2, 0.1, -0.1)}},         # 둘 다 틀림
+                               {'sector': '식음료', 'nc': {'past': past(0.1, 0.2, 0.1, 0.3)}}]}        # 화장품이 아니면 세지 않는다
+        e = sc.estimate_record(consumer)
+        self.assertEqual((e['n'], e['hit'], e['naive_n'], e['naive']), (2, 1, 2, 1))
+        self.assertEqual((e['firms'], e['mae_prev']), (2, 0.09))
+        self.assertIsNone(sc.estimate_record({'nowcast': {}}))
