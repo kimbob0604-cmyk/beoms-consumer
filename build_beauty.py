@@ -18,7 +18,9 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from statistics import median
 
+import brands
 import dash
+import signals
 
 ROOT = dash.ROOT
 DATA = ROOT / 'public' / 'data'
@@ -578,6 +580,30 @@ def products(firms, path=ROOT / 'beauty_products.json'):
     return out
 
 
+def long_signals(firms, q):
+    """범스보드 DB 에서 읽는 두 가지 (signals.py): 5년 주가 자리 {code: px}, 다음 분기 컨센서스와 한 달 변화 {code: cq}.
+    DB 가 없으면 빈 값. 컨센서스의 전년비는 연결 전체 매출(full)과 견준다(컨센서스가 연결 기준이라 부문 매출과 견주지 않는다)."""
+    codes = [f['c'] for f in firms]
+    px, cq = {}, {}
+    hist, board = dash.DASH_DB / 'history.db', dash.DASH_DB / 'dashboard.db'
+    if hist.exists():
+        con = ro(hist)
+        for code, rows in signals.load_prices(con, codes).items():
+            r = signals.price_position(rows)
+            if r:
+                px[code] = r
+        con.close()
+    if board.exists():
+        con = ro(board)
+        nq = signals.next_q(q)
+        cq = signals.load_quarter_consensus(con, codes, nq)
+        con.close()
+        full = {f['c']: f['full'] for f in firms}
+        for code, r in cq.items():
+            r['sales_yoy'] = yoy(r['sales'], full[code].get(signals.year_ago(nq)))
+    return px, cq
+
+
 def build():
     data = json.loads((DATA / 'consumer.json').read_text())
     ratios = json.loads((DATA / 'ratios.json').read_text())
@@ -637,7 +663,12 @@ def build():
             who['why'].append(f"{stage.split('/')[0]}은 {st['n']}곳뿐 — {st['top']} 빼면 {pct(st['rest'])}")
     note = lead_note(export_q, [('ODM', trends['ODM/OEM']), ('브랜드', trends['브랜드'])])
 
+    px, cq = long_signals(firms, q)
+    owners, missing = brands.for_page(brands.load(), {f['n']: f['c'] for f in firms})
+    for name in missing:
+        print(f'  브랜드 연결표: 표에 없는 회사 {name}')
     for f in firms:
+        f['px'], f['cq'] = px.get(f['c']), cq.get(f['c'])
         f['q'] = max(f['rev']) if f['rev'] else None
         f['yoy'] = yoy(f['rev'].get(q), f['rev'].get(year_ago(q)))
         for k in ('rev', 'full', 'gm', 'gm_prev', 'dio_prev'):
@@ -648,7 +679,7 @@ def build():
             'answers': [{'q': '수요는 늘고 있나', **demand_answer(d), 'to': 'demand'},
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
-            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms)})
+            'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms), 'brands': owners})
 
 
 def main():
@@ -657,7 +688,8 @@ def main():
         return 4
     out = build()
     (DATA / 'beauty.json').write_text(json.dumps(out, ensure_ascii=False, separators=(',', ':')))
-    print(f"beauty.json: {out['q']}, 노드 {len(out['nodes'])}, 회사 {len(out['firms'])}")
+    print(f"beauty.json: {out['q']}, 노드 {len(out['nodes'])}, 회사 {len(out['firms'])}, "
+          f"5년 주가 {sum(1 for f in out['firms'] if f['px'])}곳, 분기 컨센서스 {sum(1 for f in out['firms'] if f['cq'])}곳")
     for a in out['answers']:
         print(f"  {a['q']} → {a['a']}")
     return 0

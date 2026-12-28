@@ -52,6 +52,8 @@ STEPS = [
     ('무료 순위 수집', ['free_collectors.py'], (0, 4), '무료 순위 수집 일부 실패: 이전 값 유지'),
     # 변환은 맥북 세션 행(free-collection/mac-session-output.json)을 합친 뒤 한다. 같은 channel, category, rank 는 맥북 세션 행이 이기고, 두 채널 행이 없으면 이전 값을 오래됨 표시로 유지하거나 변환을 실패시킨다
     ('무료 순위 변환', ['ranking_input.py', 'convert', 'free-collection/collector-output.json', '--session-input', 'free-collection/mac-session-output.json', '--schedule', 'ranking_schedule.json', '--out', 'public/data/rankings.json', '--status-out', 'public/data/rankings-status.json', '--data-origin', 'collector'], (0, 4), '무료 순위 변환 연결 확인 필요: 이전 값 유지'),
+    # 변환한 순위를 채널마다 받은 날 기준으로 한 벌씩 쌓는다(db/rankings.db) → 지난번과 견준 움직임 public/data/rank_moves.json. rankings.json 이 없으면 4
+    ('순위 기록', ['rank_history.py'], (0, 4), '순위 기록(rank_history.py) 실패: 다음 실행에서 다시 쌓음'),
     # 관심 종목·키워드 기사 제목(네이버 뉴스 검색). 장중에는 범스보드 live.py 가 15분마다 따로 부른다
     ('섹터 뉴스', ['collect_news.py'], (0, 4), '섹터 뉴스(네이버 검색) 일부 실패'),
     # newsbot 의 Amazon·TikTok·Reddit 집계(하루 한 번, 공개 배포 안 함)
