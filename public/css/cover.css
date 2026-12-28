@@ -1,29 +1,32 @@
 /* 탭 표지 (docs/design-plan.md 13절, 지금은 수출 탭 견본).
    첫 화면은 색면에 문장, 핵심 숫자 하나, 큰 제품. 내려가면 제품은 머물고 색이 바탕색으로 옅어지며 자료가 시작된다.
-   색 옅어짐은 배경 그라데이션이라 스크롤만으로 되고, 글과 숫자는 늘 단색 색면 위에 있어 대비가 변하지 않는다. */
+   색 옅어짐은 배경 그라데이션이라 스크롤만으로 되고, 글과 숫자는 늘 깊은 색면(--field-deep) 위에 있어 대비가 변하지 않는다.
+   빛은 제품 뒤에만 고이고 움직이지 않는다 (theme.css 의 색면 규칙과 같다). */
 .cover { --first: calc(100vh - 64px); --first: calc(100svh - 64px);
   display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); grid-template-rows: auto auto;
   column-gap: 40px; padding: 0 max(40px, calc(50vw - 680px));
-  color: var(--on-field); background: var(--field); }
+  --cover-lit: var(--grain), linear-gradient(90deg, var(--field-deep) 42%, transparent 62%) 0 0 / 100% var(--first) no-repeat,
+    radial-gradient(min(32vw, 500px) calc(var(--first) * .46) at 77% calc(var(--first) * .5), var(--field-glow) 0%, color-mix(in oklab, var(--field) 62%, transparent) 36%, transparent 100%);
+  color: var(--on-deep); background: var(--cover-lit), linear-gradient(100deg, var(--field-dusk) 0%, var(--field-deep) 52%, var(--field-dusk) 100%); }
 .cover-copy { min-width: 0; overflow-wrap: anywhere; grid-column: 1; grid-row: 1; min-height: min(var(--first), 860px); display: flex; flex-direction: column; justify-content: center; padding: 28px 0; }
-.cover h1 { margin: 0; max-width: 11em; font-size: clamp(32px, 3.6vw, 48px); line-height: 1.18; letter-spacing: -.035em; }
+.cover h1 { margin: 0; max-width: 11em; font-size: clamp(32px, 3.6vw, 48px); font-weight: 300; line-height: 1.18; letter-spacing: -.04em; }
 .cover-num { min-height: 300px; margin: 18px 0 0; }
 .cover-num p { margin: 0; font-size: 15px; font-weight: 500; }
 .cover-num .cover-ans { margin: 0 0 22px; font-size: clamp(19px, 2vw, 25px); font-weight: 500; line-height: 1.45; letter-spacing: -.02em; }
 .cover-ans b { font-weight: 800; }
 .cover-ans span { display: block; margin-top: 4px; font-size: 14px; letter-spacing: 0; }
 .cover-num strong, .cover-num .d { font-variant-numeric: tabular-nums; }
-.cover-num strong { display: block; margin: 4px 0 2px; font-size: clamp(52px, 7vw, 100px); line-height: 1.02; letter-spacing: -.05em; }
+.cover-num strong { display: block; margin: 4px 0 2px; font-size: clamp(52px, 7vw, 100px); font-weight: 200; line-height: 1.02; letter-spacing: -.055em; }
 .cover-num .d { font-size: 19px; font-weight: 700; }
-.cover-num small { display: block; max-width: 40em; margin-top: 8px; font-size: 13px; line-height: 1.55; color: var(--on-field); }
-.cover-go { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; margin-top: 24px; padding: 0 22px; border-radius: 999px; background: var(--on-field); color: var(--field); font-size: 15px; font-weight: 700; text-decoration: none; }
+.cover-num small { display: block; max-width: 40em; margin-top: 8px; font-size: 13px; line-height: 1.55; color: color-mix(in oklab, var(--on-deep) 84%, transparent); }
+.cover-go { align-self: flex-start; min-height: 44px; display: inline-flex; align-items: center; margin-top: 24px; padding: 0 22px; border-radius: 999px; background: var(--on-deep); color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: none; }
 .cover-note { margin: 14px 0 0; font-size: 12px; }
-body .cover :focus-visible { outline: 2px solid var(--on-field); outline-offset: 3px; }
+body .cover :focus-visible { outline: 2px solid var(--on-deep); outline-offset: 3px; }
 
 /* 제품은 머문다 (sticky) */
 .cover-art { grid-column: 2; grid-row: 1 / 3; align-self: start; position: sticky; top: 64px; height: var(--first); max-height: 924px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 .cover-art .cover-shot { min-width: 0; max-width: 100%; height: 88%; display: flex; align-items: center; justify-content: center; }
-.cover-art .st-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 34px 34px color-mix(in srgb, var(--field) 45%, #2a1420 55%));
+.cover-art .st-img { height: 100%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 50%; filter: drop-shadow(0 34px 38px rgba(8, 6, 10, .55));
   animation: cover-reveal .9s var(--ease) backwards; }
 /* Mask Reveal: 사진이 들어올 때 한 번. 다른 곳에는 쓰지 않는다 */
 @keyframes cover-reveal { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(-50% -80% -50% -80%); } }
@@ -43,7 +46,7 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 /* 머무는 장면은 스크롤 연동을 지원하고 움직임을 줄이지 않은 화면에서만. 나머지는 한 화면짜리 표지다 */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-height: 600px) {
-    .cover { --tail: 70vh; --tail: 70svh; view-timeline: --cover block; background: linear-gradient(var(--field) var(--first), var(--bg) 100%); }
+    .cover { --tail: 70vh; --tail: 70svh; view-timeline: --cover block; background: var(--cover-lit), linear-gradient(var(--field-deep) var(--first), var(--bg) 100%); }
     .cover-next { display: block; margin-top: 6svh; margin-bottom: calc(var(--tail) - 320px); }
     .cover-art .cover-shot { animation: cover-settle linear both; animation-timeline: --cover; animation-range: exit-crossing 0% exit-crossing 45%; transform-origin: 90% 0; }
     @keyframes cover-settle { to { transform: scale(.7); } }
@@ -78,7 +81,8 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 
 @media (max-width: 760px) {
   /* 좁은 화면은 한 줄: 답과 숫자, 그 아래 제품. 머무는 제품 위로 글이 지나가지 않게 */
-  .cover { --first: calc(100vh - 56px - 58px); --first: calc(100svh - 56px - 58px); display: block; padding: 0 18px; }
+  .cover { --first: calc(100vh - 56px - 58px); --first: calc(100svh - 56px - 58px); display: block; padding: 0 18px;
+    --cover-lit: var(--grain), radial-gradient(82vw 25svh at 50% calc(var(--first) * .76), var(--field-glow) 0%, color-mix(in oklab, var(--field) 62%, transparent) 36%, transparent 100%); }
   .cover-copy { min-height: 0; padding: 16px 0 0; }
   .cover h1 { font-size: 32px; }
   .cover-num { min-height: 220px; margin-top: 12px; }
@@ -115,7 +119,7 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 
 /* 사진 없는 표지 (공개 주소, 또는 로컬의 ?cover=text): 국가 순위가 사진 자리를 대신하는 한 화면.
    머무는 제품이 없으므로 둘째 장면과 안내 카드도 없다. 위 규칙보다 뒤에 두어야 한다 */
-.cover.no-shot { display: block; background: var(--field); }
+.cover.no-shot { display: block; background: var(--grain), radial-gradient(40% 56% at 100% 0%, color-mix(in oklab, var(--field) 64%, transparent) 0%, transparent 100%), linear-gradient(100deg, var(--field-dusk) 0%, var(--field-deep) 60%, var(--field-dusk) 100%); }
 .cover.no-shot::after { content: none; }
 .cover.no-shot .cover-art, .cover.no-shot .cover-note, .cover.no-shot .cover-next, .cover.no-shot .cover-ans { display: none; }
 .cover.no-shot .cover-copy { min-height: min(var(--first), 760px); }
@@ -130,7 +134,7 @@ body .cover .cover-next :focus-visible { outline-color: var(--focus); outline-of
 .cover-rank .n { font-size: clamp(24px, 3vw, 40px); font-weight: 800; letter-spacing: -.03em; }
 .cover-rank b { font-size: clamp(20px, 2.4vw, 32px); }
 .cover-rank .y { min-width: 7.5em; text-align: right; font-size: 14px; font-weight: 600; }
-.cover-rank i { grid-column: 1 / -1; height: 10px; margin-top: 8px; border-radius: 999px; background: var(--on-field); }
+.cover-rank i { grid-column: 1 / -1; height: 10px; margin-top: 8px; border-radius: 999px; background: var(--on-deep); }
 .cover-rank li:not(:first-child) i { opacity: .55; }
 @media (max-width: 760px) {
   .cover.no-shot .cover-copy { min-height: 0; padding-bottom: 28px; }

@@ -1,6 +1,7 @@
 /* 여섯 탭 공통. 화장품 브랜드 사이트의 뼈대에 주식 자료를 얹는다.
    흰 바탕 + 탭마다 제품에서 가져온 색 한 칸(--field) + 담백한 표. 글꼴은 Pretendard 하나, 크기와 굵기로만 가른다.
-   색면 위 글자는 늘 --on-field(먹색)이고, 오름/내림 색은 흰 바탕(가격표, 표)에서만 쓴다.
+   2026-12-28: 색면은 한 가지 색으로 칠하지 않는다. 제품 색을 먹에 섞은 깊은 색(--field-deep) 위에 제품 쪽으로만 빛이 고인다(.stage, .hero).
+   깊은 색면 위 글자는 늘 --on-deep(밝은 색), 납작한 색 조각(팔레트, 견본) 위 글자는 --on-field(먹색). 오름/내림 색은 흰 바탕(가격표, 표)에서만 쓴다.
    글자 대비는 tests/test_theme.py 가 계산으로 지킨다. */
 :root {
   --bg: #ffffff;
@@ -32,6 +33,14 @@
   /* 쌓은 막대의 품목과 나라 색. 이웃한 색은 색각 이상에서도 갈린다 (OKLab 거리 15 넘게) */
   --dc0: #d8527c; --dc1: #f0975a; --dc2: #5c8fd6; --dc3: #e6bd3a; --dc4: #8a63c4; --dc5: #5fae80; --dc6: #7d3145; --dco: #cfcbd4;
   --on-field: #17141a;
+  --ink: #121013;
+  --on-deep: #f5f3f6;
+  --deep-mix: 34%;
+  --field-deep: color-mix(in oklab, var(--field) var(--deep-mix), var(--ink));
+  --field-dusk: color-mix(in oklab, var(--field) 15%, var(--ink));
+  --field-glow: color-mix(in oklab, var(--field) 80%, #ffffff);
+  --hair: color-mix(in oklab, var(--field) 46%, transparent);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
   --ease: cubic-bezier(.16, 1, .3, 1);
   --rail: 176px;
   --tint: 26%; --tint-on: 34%;
@@ -76,35 +85,43 @@ body { background: var(--bg); color: var(--text); line-height: 1.55; font-varian
 ::selection { background: var(--field); color: var(--on-field); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 main { max-width: 1440px; margin: 0 auto; padding: 56px 40px 80px calc(40px + var(--rail)); }
-h1, h2, .hm-head h2 { font-weight: 600; text-wrap: balance; }
+h1, h2, .hm-head h2 { font-weight: 500; text-wrap: balance; }
 
 /* ---------- 머리: 색면 위에 바로 얹는다 ---------- */
-body .top { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 36px; height: 64px; padding: 0 40px; background: var(--field); color: var(--on-field); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
-body .top .brand { font-weight: 700; font-size: 19px; letter-spacing: -.03em; color: inherit; text-decoration: none; }
+body .top { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 40px; height: 64px; padding: 0 40px; background: var(--bg); color: var(--text); border: 0; border-bottom: 1px solid var(--line); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body .top .brand { font-weight: 600; font-size: 13px; letter-spacing: .24em; text-transform: uppercase; color: inherit; text-decoration: none; white-space: nowrap; }
 body .top .brand::before { content: none; }
 body .top .tabs { display: flex; gap: 24px; overflow: visible; }
-body .top .tab, body .top .tab.on { padding: 8px 0; border-radius: 0; background: none; color: inherit; font-weight: 500; font-size: 15px; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 5px) / 0 1.5px no-repeat; transition: background-size .35s var(--ease); }
-body .top .tab.on { font-weight: 700; background-size: 100% 1.5px; }
+body .top .tab, body .top .tab.on { padding: 8px 0; border-radius: 0; background: none; color: inherit; font-weight: 400; font-size: 14px; letter-spacing: .01em; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 calc(100% - 5px) / 0 1.5px no-repeat; transition: background-size .35s var(--ease); }
+body .top .tab.on { font-weight: 600; background-size: 100% 1.5px; }
 body .top .tab:hover { background-size: 100% 1.5px; }
 body .top .top-right { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 13px; }
 body .top .ui-status { color: inherit; font-weight: 600; font-size: 13px; }
 body .top .ui-status i { background: #0d6b42; }
 body .top #asof { color: inherit; white-space: nowrap; }
 body .top .icon-btn { width: 36px; height: 36px; display: grid; place-items: center; background: none; border: 0; border-radius: 50%; color: inherit; }
-body .top .icon-btn:hover { background: color-mix(in srgb, var(--on-field) 10%, transparent); }
-body .top .gsearch input, body .top .gsearch input:focus { width: 150px; height: 36px; padding: 0 2px; border: 0; border-bottom: 1.5px solid var(--on-field); border-radius: 0; background: none; color: inherit; font-size: 14px; }
+body .top .icon-btn:hover { background: var(--hover); }
+body .top .gsearch input, body .top .gsearch input:focus { width: 150px; height: 36px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--text); border-radius: 0; background: none; color: inherit; font-size: 14px; }
 body .top .gsearch input::placeholder { color: inherit; opacity: .8; }
-body .top .gsearch input:focus-visible { outline: 2px solid var(--on-field); outline-offset: 2px; }
+body .top .gsearch input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 body .top .gsearch ul { color: var(--text); background: var(--bg); border: 0; border-radius: 8px; box-shadow: 0 18px 40px -16px rgba(23, 20, 26, .45); }
-body .top :focus-visible { outline-color: var(--on-field); }
+body .top :focus-visible { outline-color: var(--focus); }
 
-/* ---------- 탭 머리의 색면 ---------- */
-.stage { position: relative; overflow: hidden; height: 300px; background: var(--field); color: var(--on-field); }
+/* ---------- 탭 머리의 색면: 깊은 색 위에 제품 쪽으로만 빛이 고인다. 그라데이션은 움직이지 않는다 ----------
+   글자가 놓이는 쪽은 --veil 까지 깊은 색 그대로다. 빛(--pool)은 그 바깥에만 고여서, 글자 밑에 비치는 제품 색이 두 할을 넘지 않는다 (tests/test_theme.py) */
+.stage, .hero, .lit { background-color: var(--field-deep); color: var(--on-deep);
+  background-image: var(--grain),
+    linear-gradient(to top, color-mix(in oklab, var(--ink) 62%, transparent), transparent 42%),
+    linear-gradient(90deg, var(--field-deep) var(--veil, 44%), transparent calc(var(--veil, 44%) + 22%)),
+    radial-gradient(var(--pool, 30% 78%) at var(--pool-at, 82% 44%), var(--field-glow) 0%, color-mix(in oklab, var(--field) 62%, transparent) 34%, transparent 100%),
+    linear-gradient(100deg, var(--field-dusk) 0%, var(--field-deep) 52%, var(--field-dusk) 100%); }
+.stage { position: relative; overflow: hidden; height: 300px; }
 .stage-copy { position: relative; z-index: 2; max-width: 1440px; height: 100%; margin: 0 auto; padding: 0 40px 44px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
-.stage h1 { margin: 0; max-width: 14em; font-size: clamp(44px, 6.4vw, 84px); line-height: 1.08; letter-spacing: -.04em; }
-.stage p { max-width: 34em; margin: 16px 0 0; font-size: 16px; line-height: 1.6; }
+.stage h1 { margin: 0; max-width: min(14em, 54vw); font-size: clamp(44px, 6.4vw, 84px); font-weight: 300; line-height: 1.08; letter-spacing: -.045em; }
+.stage p { max-width: min(34em, 54vw); margin: 16px 0 0; font-size: 16px; line-height: 1.6; color: color-mix(in oklab, var(--on-deep) 82%, transparent); }
+.stage :focus-visible { outline-color: var(--on-deep); }
 .stage-art { position: absolute; z-index: 1; top: 6px; bottom: -120px; right: max(40px, calc(50vw - 680px)); width: 420px; display: flex; justify-content: center; align-items: flex-start; }
-.st-img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 0; filter: drop-shadow(0 34px 34px color-mix(in srgb, var(--field) 45%, #2a1420 55%)); }
+.st-img { width: auto; height: 100%; max-width: 100%; object-fit: contain; object-position: 50% 0; filter: drop-shadow(0 34px 38px rgba(8, 6, 10, .55)); }
 .st-img.is-raw { mix-blend-mode: multiply; filter: none; }
 
 /* ---------- 본문 공통: 상자 대신 여백과 가는 줄 ---------- */
@@ -219,7 +236,7 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation: t
   main { padding: 0 18px 56px; }
   body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
   body .top { position: relative; height: 56px; gap: 0 12px; padding: 0 18px; view-transition-name: none; }
-  body .top .brand { font-size: 19px; }
+  body .top .brand { font-size: 12px; letter-spacing: .18em; }
   body .top .top-right { order: 0; width: auto; justify-content: flex-end; gap: 4px; }
   body .top .ui-status { display: none; }
   body .top .gsearch { flex: 0 1 120px; } body .top .gsearch input, body .top .gsearch input:focus { width: 100%; height: 40px; font-size: 16px; }
@@ -237,7 +254,7 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation: t
   .rail a, .rail #views button { display: flex; align-items: center; width: auto; min-height: 48px; padding: 0; border: 0; border-bottom: 3px solid transparent; border-top: 3px solid transparent; white-space: nowrap; }
   .rail a[aria-current], .rail #views button.on { padding: 0; border-left-width: 0; border-bottom-color: var(--field); }
   main > section { scroll-margin-top: 66px; }
-  .stage { height: 236px; }
+  .stage { height: 236px; --pool: 34% 70%; --pool-at: 86% 40%; }
   .stage-copy { padding: 0 18px 26px; }
   .stage h1 { font-size: 46px; } .stage p { max-width: 62%; margin-top: 10px; font-size: 14px; line-height: 1.5; }
   .stage-art { right: -34px; width: 190px; top: 6px; bottom: -60px; }
@@ -254,12 +271,13 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation: t
 @media (prefers-reduced-motion: reduce) { html, *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
 
 /* 암호 화면: 첫인상도 같은 색면 */
-.cs-lock { background: var(--field); color: var(--on-field); }
+.cs-lock { color: var(--on-deep); background-color: var(--field-deep);
+  background-image: var(--grain), radial-gradient(80% 36% at 50% 0%, color-mix(in oklab, var(--field) 64%, transparent) 0%, transparent 100%), linear-gradient(to top, var(--field-dusk), var(--field-deep) 60%); }
 .cs-lock form.card { width: min(440px, calc(100vw - 48px)); padding: 0; background: none; border: 0; box-shadow: none; color: inherit; text-align: left; }
-.cs-lock h2 { margin: 0 0 14px; font-weight: 700; font-size: clamp(32px, 9.8vw, 52px); line-height: 1.05; letter-spacing: -.04em; white-space: nowrap; }
+.cs-lock h2 { margin: 0 0 14px; font-weight: 300; font-size: clamp(32px, 9.8vw, 52px); line-height: 1.05; letter-spacing: -.04em; white-space: nowrap; }
 .cs-lock p.muted { margin: 0 0 22px; color: inherit; font-size: 15px; }
-.cs-lock input, .cs-lock input:focus { height: 48px; padding: 0 2px; border: 0; border-bottom: 1.5px solid var(--on-field); border-radius: 0; background: none; color: inherit; font-size: 17px; outline: 0; box-shadow: none; }
+.cs-lock input, .cs-lock input:focus { height: 48px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--on-deep); border-radius: 0; background: none; color: inherit; font-size: 17px; outline: 0; box-shadow: none; }
 .cs-lock input::placeholder { color: inherit; opacity: .75; }
 .cs-lock input:focus { border-bottom-width: 3px; }
-.cs-lock button, .cs-lock button:hover { height: 50px; margin-top: 18px; border: 0; border-radius: 6px; background: var(--on-field); color: #fff; font-size: 16px; font-weight: 600; }
+.cs-lock button, .cs-lock button:hover { height: 50px; margin-top: 18px; border: 0; border-radius: 2px; background: var(--on-deep); color: var(--ink); font-size: 16px; font-weight: 600; }
 .cs-lock .down { color: inherit; font-weight: 600; }
