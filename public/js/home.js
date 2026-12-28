@@ -381,7 +381,7 @@
     return !hit ? null : hit.c ? firm(hit.c) : { n: hit.n, out: hit.k || '표 밖 상장사' };      // 코드가 없는 줄은 회사 목록 밖의 상장사: 이름만 적는다
   }
   const when = t => `${+t.slice(5, 7)}월 ${+t.slice(8, 10)}일${t.length > 10 ? ` ${t.slice(11, 16)}` : ''}`;
-  const KIND = { oliveyoung: '한국 인기 순위', hwahae: '급상승 순위, 판매 순위 아님', musinsa: '뷰티 순위', kakao_gift: '선물 순위', amazon_us: '뷰티 전체 순위' };
+  const KIND = { oliveyoung_global: '글로벌몰 주문 순위', oliveyoung: '국내 판매 순위', hwahae: '급상승 순위, 판매 순위 아님', musinsa: '뷰티 순위', kakao_gift: '뷰티 선물 순위', amazon_us: '뷰티 전체 순위', tiktok_shop_us: '30일 판매수량, 추정' };
   function drawMalls() {
     const chans = (ranks?.sections || []).filter(s => s.id !== 'tiktok_content').flatMap(s => s.channels || []).filter(c => c.items?.some(x => x.rank != null));
     if (!chans.length) { $('malls').innerHTML = ''; return; }
@@ -403,7 +403,7 @@
     }).join('');
     $('malls').innerHTML = `<div class="hm-head"><h2>채널별 순위</h2><p class="mall-sum">${all}줄 중 판정표 회사 <b>${hit}줄</b>${['표 밖 상장사', '국내 비상장', '해외 기업', '화장품 아님'].filter(k => outs[k]).map(k => `, ${k} ${outs[k]}줄`).join('')}${all - hit - Object.values(outs).reduce((a, b) => a + b, 0) ? `, 회사 확인 못 함 ${all - hit - Object.values(outs).reduce((a, b) => a + b, 0)}줄` : ''}</p></div>
       <div class="malls">${cols}</div>
-      <p class="hm-note">채널이 공개한 순위에서 10위까지입니다. 받은 때는 채널마다 다르고, 사흘 넘게 새로 받지 못한 채널은 오래됨으로 적습니다. 화해는 급상승 순위라 판매 순위와 다릅니다. 오른쪽 화살표는 지난번 받은 날의 순위와 견준 움직임이고, 기록이 이틀 넘게 쌓인 채널에만 붙습니다. 회사 이름 옆에 오늘 주가 등락이 붙은 줄이 판정표 회사입니다. 그 밖의 줄은 표 밖 상장사, 국내 비상장, 해외 기업, 화장품 아님 가운데 무엇인지만 적고, 운영 회사를 확인하지 못한 줄은 비워 둡니다. 채널의 뷰티 순위를 그대로 옮긴 것이라 헤어 기기나 음료처럼 화장품이 아닌 줄도 섞여 있습니다.</p>`;
+      <p class="hm-note">채널이 공개한 순위에서 10위까지입니다. 받은 때는 채널마다 다르고, 사흘 넘게 새로 받지 못한 채널은 오래됨으로 적습니다. 화해는 급상승 순위라 판매 순위와 다릅니다. 올리브영은 글로벌몰 주문 순위와 국내 판매 순위를 따로 싣고, 틱톡샵은 제3자가 추정한 최근 30일 판매수량 순위입니다. 오른쪽 화살표는 지난번 받은 날의 순위와 견준 움직임이고, 기록이 이틀 넘게 쌓인 채널에만 붙습니다. 회사 이름 옆에 오늘 주가 등락이 붙은 줄이 판정표 회사입니다. 그 밖의 줄은 표 밖 상장사, 국내 비상장, 해외 기업, 화장품 아님 가운데 무엇인지만 적고, 운영 회사를 확인하지 못한 줄은 비워 둡니다. 채널의 뷰티 순위를 그대로 옮긴 것이라 헤어 기기나 음료처럼 화장품이 아닌 줄도 섞여 있습니다.</p>`;
     paint();
   }
 

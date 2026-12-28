@@ -325,7 +325,7 @@ fetch('data/rankings.json').then(r=>r.json()).then(d=>{
   (d.sections||[]).forEach(sec=>(sec.channels||[]).forEach(ch=>{
     const items=ch.items||[], st=channelState(ch,now), trend=sec.id==='tiktok_content';
     if(st.stale) old.push(`${ch.label} (마지막 성공 ${short(ch.last_success_at)})`);
-    const sub=(trend?'판매 순위 아님':ch.channel==='hwahae'?'급상승 순위, 판매 순위 아님':ch.channel==='oliveyoung'?'Top in Korea':sec.id==='amazon'?'아마존 카테고리 순위':'수집 항목 처음 3개 중 하나')+', 실제 제품 사진 없음'+(st.stale?', 오래됨':'');
+    const sub=(trend?'판매 순위 아님':ch.channel==='hwahae'?'급상승 순위, 판매 순위 아님':ch.channel==='oliveyoung'?'Top in Korea':ch.channel==='oliveyoung_global'?'글로벌몰 주문 순위':sec.id==='tiktok_shop'?'최근 30일 판매수량, 제3자 추정':sec.id==='amazon'?'아마존 카테고리 순위':'수집 항목 처음 3개 중 하나')+', 실제 제품 사진 없음'+(st.stale?', 오래됨':'');
     items.slice(0,3).forEach(it=>{
       const price=ch.channel==='oliveyoung'?priceText(it):'';
       const head=trend?`콘텐츠 트렌드 / ${esc(ch.label)}`:`${String(it.rank).padStart(2,'0')} / ${esc(ch.label)}`;

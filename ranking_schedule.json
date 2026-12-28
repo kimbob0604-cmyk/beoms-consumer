@@ -57,15 +57,15 @@
     },
     "kakao_gift": {
       "collector_id": "domestic_mall_collector",
-      "dependency": "mac_browser_session",
-      "dependency_note": "맥북 Chrome 세션이 없으면 수집하지 않고 이전 성공 파일 유지와 오래됨 배너 표시. 쿠키와 토큰 추출 금지.",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
       "enabled": true,
       "interval_hours": 24,
       "permission_status": "free_reverse_internal",
       "run_times_kst": [
         "08:00"
       ],
-      "source_policy": "무료 공개 경로 역설계, 맥북 Chrome 화면 읽기, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "source_policy": "무료 공개 경로 역설계, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
       "stale_after_hours": 72,
       "warn_after_hours": 36
     },
@@ -86,7 +86,7 @@
     "oliveyoung": {
       "collector_id": "domestic_mall_collector",
       "dependency": "mac_browser_session",
-      "dependency_note": "맥북 Chrome 세션이 없으면 수집하지 않고 이전 성공 파일 유지와 오래됨 배너 표시. 쿠키와 토큰 추출 금지.",
+      "dependency_note": "Top in Korea 는 브라우저가 아닌 접근을 막아 맥북 Chrome 화면 읽기로만 받는다. 세션이 없으면 이전 성공 파일 유지와 오래됨 배너 표시. 쿠키와 토큰 추출 금지.",
       "enabled": true,
       "interval_hours": 24,
       "permission_status": "free_reverse_internal",
@@ -94,6 +94,20 @@
         "08:00"
       ],
       "source_policy": "무료 공개 경로 역설계, 맥북 Chrome 화면 읽기, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "oliveyoung_global": {
+      "collector_id": "domestic_mall_collector",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "08:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
       "stale_after_hours": 72,
       "warn_after_hours": 36
     },
@@ -108,6 +122,20 @@
         "09:00"
       ],
       "source_policy": "허용된 공식 경로나 서면 허용이 확인된 집계 출처만 사용",
+      "stale_after_hours": 72,
+      "warn_after_hours": 36
+    },
+    "tiktok_shop_us": {
+      "collector_id": "tiktok_shop_collector",
+      "dependency": "none",
+      "dependency_note": "공개 경로 수집. 실패 시 이전 성공 파일 유지와 오래됨 배너와 알림.",
+      "enabled": true,
+      "interval_hours": 24,
+      "permission_status": "free_reverse_internal",
+      "run_times_kst": [
+        "09:00"
+      ],
+      "source_policy": "무료 공개 경로 역설계, 암호 잠금 내부 표시, 출처 표기, 원문 재배포 금지",
       "stale_after_hours": 72,
       "warn_after_hours": 36
     },

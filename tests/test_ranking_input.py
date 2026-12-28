@@ -64,7 +64,7 @@ class RankingInputTest(unittest.TestCase):
 
         sections = {s["id"]: s for s in output["sections"]}
         self.assertEqual(set(sections),
-                         {"domestic_mall", "amazon", "tiktok_content"})
+                         {"domestic_mall", "amazon", "tiktok_shop", "tiktok_content"})
         self.assertIn("판매 순위 아님", sections["tiktok_content"]["badge"])
 
         domestic_ranks = []
