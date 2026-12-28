@@ -124,7 +124,7 @@ class Log(unittest.TestCase):
             self.assertIn(f"rule('{k}')", js)
         for k in fundamentals.RULES:
             self.assertIn(f"rule('{k}')", js)
-        self.assertIn("'rules': {**signals.RULES, **fundamentals.RULES}", (ROOT / 'build_beauty.py').read_text(encoding='utf-8'))
+        self.assertIn("'rules': {**signals.RULES, **fundamentals.RULES,", (ROOT / 'build_beauty.py').read_text(encoding='utf-8'))
 
     def test_no_advice_words_in_labels(self):
         text = ' '.join([b[1] + b[2] for b in sc.BACK] + list(sc.LOGGED.values()))
@@ -165,6 +165,28 @@ class Judge(unittest.TestCase):
         untouched = {'20': {'n': 5}}
         sc.judge(untouched, base)
         self.assertNotIn('sig', untouched['20'])
+
+    def test_neighbouring_conditions_must_agree(self):
+        base = {'20': {'hit': 0.43}}
+        cell = lambda hit: {'20': {'n': 400, 'eff': 400, 'hit': hit}}
+        item = {'by': cell(0.52), 'alt': [{'name': '자리 기준 8%', 'by': cell(0.5)}, {'name': '실적 적용일 7일 늦춤', 'by': cell(0.45)}]}
+        for by in (item['by'], *(a['by'] for a in item['alt'])):
+            sc.judge(by, base)
+        sc.steady(item)
+        self.assertTrue(item['by']['20']['sig'])
+        self.assertFalse(item['by']['20']['firm'])                          # 이웃 조건 하나가 기준(Z_SOFT)에 못 미친다
+        item['alt'][1]['by'] = cell(0.5)
+        sc.judge(item['alt'][1]['by'], base)
+        sc.steady(item)
+        self.assertTrue(item['by']['20']['firm'])
+        self.assertGreaterEqual(sc.Z_MIN, 3.0)
+        n = len(self.all['A']['d'])
+        pos = [None] * 150 + [0.5] * 50 + [0.09] * 30 + [0.5] * (n - 230)
+        back = {b['k']: b for b in sc.backtest(self.all, start='2015-01-01', bands={'A': pos}, late={'A': pos})}
+        self.assertEqual([a['name'] for a in back['por_lo']['alt']], ['자리 기준 8%', '자리 기준 12%', '실적 적용일 7일 늦춤'])
+        self.assertNotIn('alt', back['pos_lo'])
+        js = (ROOT / 'public/js/home.js').read_text(encoding='utf-8')
+        self.assertIn('경계선', js)
 
     def test_por_band_events_come_from_given_positions(self):
         n = len(self.all['A']['d'])

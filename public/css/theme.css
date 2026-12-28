@@ -18,6 +18,7 @@
   --grid: #eceaef;
   --tip-bg: #ffffff;
   --up: #c9212f;
+  --ok: #0f6b48; --warn: #8a5300;      /* 자료 상태: 정상, 주의. 여섯 탭 공통 (12-29, 전에는 홈에만 있었다) */
   --down: #1a55c4;
   --accent: #8a1f52;
   --plum: #17141a;
@@ -49,7 +50,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --tint: 12%; --tint-on: 18%; --bg: #121013; --card: #121013; --surface: #1c1a1f; --text: #f5f3f6; --sub: #cfcad4; --muted: #a8a2af; --line: #343039; --hover: #1c1a1f; --chip: #26232a; --chip-on: #45404c;
-    --head-bg: #121013; --grid: #2a272e; --tip-bg: #26232a; --up: #ff7d7d; --down: #86afff; --accent: #ff9ebd; --plum: #f5f3f6; --rose: #6d6775; --bar: #a8566c; --focus: #f5f3f6; --shadow: none;
+    --head-bg: #121013; --grid: #2a272e; --tip-bg: #26232a; --up: #ff7d7d; --down: #86afff; --ok: #4fd3a0; --warn: #f0b45c; --accent: #ff9ebd; --plum: #f5f3f6; --rose: #6d6775; --bar: #a8566c; --focus: #f5f3f6; --shadow: none;
     --dc0: #e2688f; --dc1: #d98a44; --dc2: #5a90da; --dc3: #d9bb48; --dc4: #9d78d8; --dc5: #4f9c70; --dc6: #e3bccb; --dco: #5d5866;
   }
 }
@@ -69,6 +70,7 @@
   --grid: #2a272e;
   --tip-bg: #26232a;
   --up: #ff7d7d;
+  --ok: #4fd3a0; --warn: #f0b45c;
   --down: #86afff;
   --accent: #ff9ebd;
   --plum: #f5f3f6;
@@ -304,8 +306,14 @@ main .cs-nc-how p, main .cs-note, main .small { font-size: 12px; }
 @media (max-width: 760px) {
   /* 좁은 화면의 넓은 표: 첫 칸(종목 이름)을 붙여 둔다 */
   main .tbl-wrap table.tbl :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
-  main .tbl-wrap table.tbl td:first-child a, main .name-cell a { display: inline-flex; align-items: center; min-height: 44px; }
+  /* 누르는 곳은 44px 로 넓히되 줄 높이는 그대로 (위아래 여백을 음수 바깥 여백으로 상쇄) */
+  main .tbl-wrap table.tbl td:first-child a, main .name-cell a, main .cs-firms .cs-pick { display: inline-block; min-height: 0; padding-block: 12px; margin-block: -12px; }
 }
 /* 12px 아래 글자는 쓰지 않는다 (옛 부품의 10~11px 설명 글씨) */
 main :is(.cs-nc-bin, .cs-nc-bin small, .cs-sub, .cs-watch td small, .cs-v, .cs-heat td small, .cs-g-main small, .alt-tbl small, .cs-tbl small) { font-size: 12px; }
 main .cs-miss { color: var(--warn); font-weight: 600; }
+/* 2차 (12-29): 진행 표시의 칠한 상자를 걷고, 남은 작은 글씨를 12px 로 */
+main .cs-nc-prog span[class], main .cs-nc-prog span { padding: 2px 0; margin-right: 14px; border-radius: 0; background: none; border-bottom: 1px solid var(--line); }
+main .cs-nc-prog span.on { border-bottom-color: var(--text); color: var(--text); font-weight: 600; }
+main :is(.cs-nc-prog small, h4 small.muted, .cs-d-head small) { font-size: 12px; }
+main .cs-cand { display: block; margin-top: 2px; max-width: 46ch; font-size: 12px; line-height: 1.5; white-space: normal; }

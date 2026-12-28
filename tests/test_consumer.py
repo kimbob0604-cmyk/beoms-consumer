@@ -330,3 +330,32 @@ class ConfigTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class UnmappedFlows(unittest.TestCase):
+    """종목을 잇지 못한 급등 흐름: '미매핑'이라고만 적지 않고 확인한 후보나 살핀 내용을 적는다 (2026-12-29)."""
+
+    def test_candidates_are_keyed_by_region_and_group(self):
+        import json as _json
+        import tempfile
+        from pathlib import Path as _Path
+        import build_consumer as bc
+        with tempfile.TemporaryDirectory() as d:
+            p = _Path(d) / 'u.json'
+            p.write_text(_json.dumps({'flows': [{'sgg': '서울특별시 강남구', 'groups': ['hair', 'skin'], 'cand': [{'n': '가', 'kind': '국내 비상장'}], 'note': 'x'},
+                                               {'sgg': '경기도 김포시', 'groups': ['skin'], 'cand': [], 'note': '못 찾음'}]}), encoding='utf-8')
+            got = bc.exporters(p)
+            self.assertEqual(got[('서울특별시 강남구', 'hair')]['cand'][0]['n'], '가')
+            self.assertEqual(got[('경기도 김포시', 'skin')], {'cand': [], 'note': '못 찾음'})
+            self.assertEqual(bc.exporters(_Path(d) / 'none.json'), {})
+
+    def test_file_names_regions_in_full_and_sources_every_candidate(self):
+        import json as _json
+        from pathlib import Path as _Path
+        root = _Path(__file__).resolve().parents[1]
+        flows = _json.loads((root / 'consumer_unmapped.json').read_text(encoding='utf-8'))['flows']
+        self.assertTrue(all(' ' in f['sgg'] for f in flows))                              # '경기도 김포시'처럼 시도까지 (급등 표의 이름과 같게)
+        self.assertTrue(all(c.get('url', '').startswith('https://') for f in flows for c in f['cand']))
+        self.assertTrue(all(f['cand'] or f.get('note') for f in flows))                   # 후보가 없으면 살핀 내용을 적는다
+        js = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
+        self.assertNotIn('미매핑', js)

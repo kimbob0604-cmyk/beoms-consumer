@@ -634,8 +634,22 @@ def nowcast_board(stocks: list, last_ym: str, nc_conn=None) -> dict | None:
             'lo': NC.LO, 'hi': NC.HI, 'r_low': NC.R_LOW, 'rev_min': NC.REV_MIN}
 
 
+def exporters(path: Path | None = None) -> dict:
+    """consumer_unmapped.json → {(시군구 이름, 품목 묶음 id): {'cand': [{n, kind, what, url}], 'note'}}.
+    종목을 잇지 못한 지역 흐름마다 공개 자료로 확인한 수출자 후보. 관세청 통계는 수출자를 밝히지 않으므로 후보일 뿐이다."""
+    path = path or ROOT / 'consumer_unmapped.json'
+    if not path.exists():
+        return {}
+    out = {}
+    for row in json.loads(path.read_text(encoding='utf-8')).get('flows', []):
+        for g in row.get('groups') or []:
+            out[(row['sgg'], g)] = {'cand': row.get('cand') or [], 'note': row.get('note') or ''}
+    return out
+
+
 def surges(t: Trade, assets: dict) -> list:
     out = []
+    known = exporters()
     fac = json.loads(FACTORIES.read_text(encoding='utf-8')) if FACTORIES.exists() else {}
     for g in t.hs['groups']:
         if g.get('mixed') or g.get('sgg_mixed') or g.get('hidden'):
@@ -651,7 +665,8 @@ def surges(t: Trade, assets: dict) -> list:
                 stocks = [s['name'] for s in assets['stocks'] for f in with_factories(s, fac)
                           if f['kind'] == 'sigungu' and f['group'] == g['id'] and K.region_match(sido, name, f['regions'])]
                 out.append({'g': g['id'], 'label': g['label'], 'hs6': hs6, 'sgg': name, 'usd3': round(cur), 'yoy3': y,
-                            'inc': round(cur - cur / (1 + y)), 'stocks': sorted(set(stocks)), 'spark': tail(v, 24)})
+                            'inc': round(cur - cur / (1 + y)), 'stocks': sorted(set(stocks)), 'spark': tail(v, 24),
+                            **({} if stocks else known.get((name, g['id'])) or {})})
     return sorted(out, key=lambda x: -x['inc'])[:40]
 
 

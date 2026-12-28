@@ -35,6 +35,23 @@ def load(path: Path = PATH, products: Path = PRODUCTS) -> list:
     return list(out.items())
 
 
+def clean(text) -> str:
+    """견주기 전에 소문자로, 굽은 따옴표는 곧은 따옴표로 (AGE20’S, d’Alba 처럼 채널마다 다르게 적는다)."""
+    return str(text or '').lower().replace('’', "'").replace('‘', "'").replace('`', "'")
+
+
+OUTSIDE_KINDS = ('표 밖 상장사', '국내 비상장', '해외 기업', '화장품 아님')
+
+
+def outside(path: Path = PATH) -> list:
+    """판정표에 없는 회사의 [(회사 이름, [표기], 종류)]. 종류는 OUTSIDE_KINDS 가운데 하나(없으면 '표 밖 상장사').
+    순위에 주가 없이 이름과 종류만 적는 데 쓴다: 회사를 잇지 못한 줄이 비상장인지, 해외 기업인지, 화장품이 아닌지 가려 보이려는 것."""
+    if not path.exists():
+        return []
+    return [(o.get('company'), [clean(a) for a in o.get('brands', [])], o.get('kind') or OUTSIDE_KINDS[0])
+            for o in json.loads(path.read_text(encoding='utf-8')).get('outside', [])]
+
+
 def matches(alias: str, text: str) -> bool:
     """표기가 글 안에 있는지. '=' 로 시작하는 표기는 낱말로 떨어져 있을 때만 맞는다(앞뒤가 글자나 숫자가 아님).
     짧거나 다른 말에 섞이기 쉬운 이름(루나, 려, vt)에 쓴다. 화면(home.js ownerOf)도 같은 규칙이다."""
@@ -51,19 +68,21 @@ def matches(alias: str, text: str) -> bool:
 
 def owner_of(brand, product, owners: list):
     """순위 한 줄의 브랜드 칸과 제품 이름에 표기가 들어 있는 첫 회사 이름. 없으면 None."""
-    text = f"{brand or ''} {product or ''}".lower()
-    for company, aliases in owners:
+    text = clean(f"{brand or ''} {product or ''}")
+    for company, aliases, *_ in owners:
         if any(matches(a, text) for a in aliases):
             return company
     return None
 
 
-def for_page(owners: list, codes: dict) -> tuple:
-    """화면에 실을 모양 [{'c': 종목 코드, 'a': [표기]}] 과, 표(beauty.json 회사 목록)에 없어 빠진 회사 이름들."""
+def for_page(owners: list, codes: dict, others: list | None = None) -> tuple:
+    """화면에 실을 모양 [{'c': 종목 코드, 'a': [표기]}] 과, 표(beauty.json 회사 목록)에 없어 빠진 회사 이름들.
+    others(outside() 결과)는 코드 없이 [{'n': 회사 이름, 'a': [표기], 'k': 종류}] 로 뒤에 붙는다. 표 안에 든 회사는 뺀다."""
     rows, missing = [], []
     for company, aliases in owners:
         if company in codes:
             rows.append({'c': codes[company], 'a': aliases})
         else:
             missing.append(company)
+    rows += [{'n': company, 'a': aliases, 'k': kind} for company, aliases, kind in others or [] if company not in codes]
     return rows, missing

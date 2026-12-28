@@ -1,7 +1,9 @@
 """fundamentals.py: 분기 실적에서 네 분기 합, 실적 기준 POR 의 5년 범위, 실적 발표 때 컨센서스와 벌어진 기록."""
 
+import json
 import unittest
 from datetime import date, timedelta
+from pathlib import Path
 
 import build_beauty as B
 import consumer as K
@@ -130,3 +132,63 @@ class Extrapolation(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SecondPass(unittest.TestCase):
+    """2026-12-29 2차: 실적을 쓸 수 있게 된 날에 접수일을 반영하고, 상회/하회 기록은 공시된 연결 실적과 맞는 글만."""
+
+    def test_trailing_waits_for_a_late_filing(self):
+        rows = [(2025, c, 'CFS', 'op', 10, 10 * i, n) for i, (c, n) in enumerate(
+            [('11013', '20250514000001'), ('11012', '20250814000001'), ('11014', '20251230000001')], 1)]
+        rows.append((2025, '11011', 'CFS', 'op', 40, 40, '20260318000001'))
+        qs = F.quarters(rows)
+        self.assertEqual(qs[(2025, 3)]['filed'], '2025-12-30')
+        ttm = F.trailing(qs)
+        self.assertEqual(ttm[-1][0], '2026-03-31')                         # 사업보고서: 기한(90일)이 접수일보다 늦다
+        late = F.quarters([r if r[1] != '11011' else (*r[:6], '20260520000001') for r in rows])
+        self.assertEqual(F.trailing(late)[-1][0], '2026-05-21')            # 기한을 넘겨 낸 보고서는 접수일 다음 날부터
+        self.assertEqual(F.trailing(late, delay=7)[-1][0], '2026-05-28')
+        self.assertNotIn('filed', F.quarters([r[:6] for r in rows])[(2025, 1)])     # 접수번호가 없는 옛 자료도 그대로 돈다
+
+    def test_surprise_uses_the_post_that_matches_the_consolidated_figure(self):
+        rows = [('2026Q2', '2026-08-12 09:14', 708, 942, '영업(잠정)실적(공정공시)'),                  # 별도 실적이 먼저 올라온다
+                ('2026Q2', '2026-08-12 09:15', 1103, 952, '연결재무제표기준영업(잠정)실적(공정공시)'),
+                ('2026Q1', '2026-05-08 09:09', 512, 662, '영업(잠정)실적(공정공시)')]
+        s = F.surprise(rows, actual={'2026Q2': 1103.4, '2026Q1': 789.0})
+        self.assertEqual((s['n'], s['beat'], s['miss'], s['skip']), (1, 1, 0, 1))      # 1분기는 맞는 글이 없어 뺀다
+        self.assertEqual((s['from'], s['to']), ('2026Q2', '2026Q2'))
+        loose = F.surprise(rows)                                                        # 공시 값이 없으면 제목에 '연결'이 든 글을 먼저
+        self.assertEqual(loose['last'][-1][2], 1103)
+        self.assertEqual(loose['last'][0][2], 512)
+
+
+class Scope(unittest.TestCase):
+    """회사 범위와 판단 지도의 자리."""
+
+    def test_cover_counts_what_is_in_and_says_why_the_rest_is_out(self):
+        firms = [{'c': '000010', 'n': '가'}, {'c': '000020', 'n': '업종 밖'}]
+        c = B.cover(['000010', '000030', '000035', '000040', '000050', '000060'],
+                    {'000030': '나홀딩스', '000035': '나우', '000040': '작은곳', '000050': '큰곳'},
+                    {'000010': 1000, '000030': 800, '000035': 50, '000040': 100, '000050': 900}, firms)
+        self.assertEqual((c['n'], c['hit'], c['cap'], c['cap_in'], c['extra']), (6, 1, 2850, 1000, ['업종 밖']))
+        why = {o['n']: o['why'] for o in c['out']}
+        self.assertEqual(why, {'나홀딩스': '지주사', '나우': '우선주', '작은곳': '시총 500억 아래', '큰곳': '공시 업종 확인 전', '000060': '시세 없음'})
+        scope = {'ksic': {'204': '기타 화학제품 제조'}, 'firms': {'000050': '204', '000040': '20423'}, 'holding': ['000050']}
+        self.assertEqual(B.cover(['000050'], {'000050': '큰곳'}, {'000050': 900}, firms, scope)['out'][0]['why'], '지주사')
+        scope['holding'] = []
+        self.assertEqual(B.cover(['000050'], {'000050': '큰곳'}, {'000050': 900}, firms, scope)['out'][0]['why'], '공시 업종이 기타 화학제품 제조')
+        self.assertEqual(B.cover(['000040'], {}, {'000040': 900}, firms, scope)['out'][0]['why'], '화장품 제조, 다음에 넣을 곳')
+        real = json.loads((Path(B.__file__).parent / 'beauty_scope.json').read_text(encoding='utf-8'))
+        self.assertLessEqual(set(real['firms'].values()), set(real['ksic']))                # 업종 코드마다 이름이 있다
+        self.assertEqual([o['n'] for o in c['out']][:2], ['큰곳', '나홀딩스'])          # 시가총액 큰 순
+
+    def test_stance_splits_valuation_and_expectation(self):
+        band = lambda pos, loss=0.0: {'pos': pos, 'loss': loss}
+        self.assertEqual(B.stance({'band': band(0.1), 'cq': {'op_m1': 0.05}}, None), {'val': 'lo', 'exp': 'up', 'why': None})
+        self.assertEqual(B.stance({'band': band(0.9), 'cq': {'op_m1': -0.05}}, 0.0)['exp'], 'down')
+        self.assertEqual(B.stance({'band': band(0.5), 'cq': {'op_m1': 0.05}}, -0.05), {'val': 'mid', 'exp': 'mixed', 'why': None})
+        self.assertEqual(B.stance({'band': band(0.5), 'cq': {'op_m1': 0.01}}, 0.0)['exp'], 'flat')
+        self.assertEqual(B.stance({'band': band(None)}, None), {'val': None, 'exp': None, 'why': '영업손실'})
+        self.assertEqual(B.stance({'band': band(0.05, 0.6)}, 0.1)['why'], '범위의 절반 넘게 영업손실')
+        self.assertEqual(B.stance({'band': None}, None)['why'], '기록 짧음')
+        self.assertIn("'val_lo': VAL_LO", Path(B.__file__).read_text(encoding='utf-8'))      # 화면이 같은 기준을 읽는다

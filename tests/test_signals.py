@@ -147,6 +147,27 @@ class Brands(unittest.TestCase):
         self.assertEqual(brands.owner_of('CNP', 'Propolis Ampule', owners), 'LG생활건강')
         self.assertEqual(brands.owner_of('루나', '롱래스팅 팁 컨실러', owners), '애경산업')
 
+    def test_curly_quotes_and_spaced_names(self):
+        owners = brands.load()
+        self.assertEqual(brands.owner_of('AGE20’S', 'Essence Cover Pact', owners), '애경산업')        # 채널마다 따옴표가 다르다
+        self.assertEqual(brands.owner_of('더 후', '비첩 자생 에센스', owners), 'LG생활건강')
+        self.assertEqual(brands.owner_of('Dr. Groot', 'Shampoo', owners), 'LG생활건강')
+        self.assertIsNone(brands.owner_of('biope', 'x', owners))                                       # iope 는 낱말로 떨어져 있을 때만
+        js = (ROOT / 'public/js/home.js').read_text(encoding='utf-8')
+        self.assertIn("replace(/[’‘`]/g", js)
+
+    def test_outside_companies_carry_a_kind_and_no_code(self):
+        out = brands.outside()
+        kinds = {kind for _, _, kind in out}
+        self.assertLessEqual(kinds, set(brands.OUTSIDE_KINDS))
+        self.assertEqual(brands.owner_of('innisfree', 'Green Tea Seed Serum', out), '아모레퍼시픽홀딩스')
+        self.assertEqual(brands.owner_of('Anua', 'PDRN Serum', out), '더파운더즈')
+        self.assertEqual({k for c, _, k in out if c == '보다나'}, {'화장품 아님'})
+        raw = json.loads((ROOT / 'beauty_brands.json').read_text(encoding='utf-8'))['outside']
+        self.assertTrue(all(o.get('src') for o in raw if o['kind'] != '표 밖 상장사'))                 # 표 밖 회사는 근거 주소가 있어야 한다
+        rows, missing = brands.for_page([('가', ['a'])], {'가': '000010', '나': '000020'}, [('나', ['b'], '표 밖 상장사'), ('다', ['c'], '국내 비상장')])
+        self.assertEqual(rows, [{'c': '000010', 'a': ['a']}, {'n': '다', 'a': ['c'], 'k': '국내 비상장'}])      # 표 안에 든 회사는 표 밖 줄에서 뺀다
+
     def test_equal_sign_alias_matches_whole_words_only(self):
         self.assertTrue(brands.matches('=루나', '루나 컨실러'))
         self.assertTrue(brands.matches('=vt', '[vt] reedle shot 100'))

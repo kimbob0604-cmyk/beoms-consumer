@@ -606,7 +606,7 @@
       <div class="cs-d-head"><h3>수출로 본 ${qLabel(b.q)} 매출 <small class="muted">${lastM}월 수출까지 · 회사 지역 흐름이 있는 ${all.length}곳${st.sector !== 'all' ? ` 중 ${U.esc(st.sector)} ${rows.length}곳` : ''}</small></h3></div>
       <p class="cs-nc-lead">${lastM}월 수출로 보면 <b>${shown.length}곳 중 <span class="up">${up}곳</span></b>은 작년 같은 분기보다 매출이 늘고 <b class="down">${shown.length - up}곳</b>은 줄어드는 계산${out.length ? ` <small class="muted">(범위 밖 ${out.length}곳 제외)</small>` : ''}</p>
       <div class="cs-nc-top">
-        <div class="cs-nc-bins">${bins.map(([l, n, pos]) => `<div class="cs-nc-bin"><b>${n}</b><i class="${pos ? 'up' : 'down'}" style="height:${Math.round(n / top * 54) + 2}px"></i><small>${l}</small></div>`).join('')}</div>
+        <div class="cs-nc-bins">${bins.map(([l, n, pos]) => `<div class="cs-nc-bin"><b>${n}</b><i class="${pos ? 'up' : 'down'}" style="height:${Math.round(n / top * 54) + 2}px"></i><small>${l.replace('~', '~<wbr>')}</small></div>`).join('')}</div>
         <div class="cs-nc-side">
           <div><span class="muted">${qLabel(b.q)} 수출 반영</span> <b>${b.progress.filter(p => p.done).length}/3개월</b></div>
           <div class="cs-nc-prog">${b.progress.map(p => `<span class="${p.done ? 'on' : ''}">${+p.ym.slice(5)}월 ${p.done ? '✓' : `<small>${p.eta} 예상</small>`}</span>`).join('')}</div>
@@ -675,7 +675,7 @@
   }
 
   // ---------- 예측 계산식 (프록시·가정을 바꾸면 다시 계산) ----------
-  // ① 수출 전년비 → ② 매출 전년비 = a + b×① → ③ 매출 = 전년 같은 분기 매출 × (1+②) → ④ 영업이익 = ③ × 영업이익률 → ⑤ 연환산 POR
+  // ① 수출 전년비 → ② 매출 전년비 = a + b×① → ③ 매출 = 전년 같은 분기 매출 × (1+②) → ④ 영업이익 = ③ × 영업이익률
   // 프록시 = 매출을 대신 보여 준다고 보는 수출 흐름(들의 합). 프록시·맞춤 기간을 바꾸면 a·b·상관·되맞춤 오차부터 다시 계산한다.
   // 계산은 consumer.py 의 estimate·hindcast·yoy_corr·partial_quarter 와 같은 식이다 (기본 프록시로는 서버가 낸 프리뷰와 같은 값이 나온다).
   // 고친 값(프록시, 맞춤 기간, ①, 영업이익률)은 종목별로 이 브라우저에 남는다.
@@ -770,8 +770,7 @@
           <span><input type="number" step="1" data-in="x" value="${(x * 100).toFixed(1)}" aria-label="수출 전년비 가정"${i ? ' disabled' : ''}>%</span></li>
         <li><span>② 매출 전년비</span><span>${pp(e.a)} + ${e.b.toFixed(2)} × ① <i class="muted">(지난 ${e.n}분기 수출 전년비 → 매출 전년비 직선, R² ${e.r2.toFixed(2)})</i> =</span><b data-out="g"></b></li>
         <li><span>③ 매출 추정</span><span>${py} 매출 ${U.eok(e.base)} × (1 + ②) =</span><b data-out="rev"></b><small data-out="revc"></small></li>
-        ${opm != null ? `<li><span>④ 영업이익 추정</span><span>③ × 영업이익률 <input type="number" step="0.5" data-in="opm" value="${(opm * 100).toFixed(1)}" aria-label="영업이익률 가정">% <i class="muted">(기본값 ${(s.opm * 100).toFixed(1)}% = 최근 4분기 합산)</i> =</span><b data-out="op"></b><small data-out="opc"></small></li>
-        <li><span>⑤ 연환산 POR</span><span>시총 ${U.eok(s.mc)} ÷ (④ × 4) <i class="muted">(이 분기 이익이 1년 이어진다고 볼 때 — 계절성은 무시)</i> =</span><b data-out="por"></b></li>` : ''}
+        ${opm != null ? `<li><span>④ 영업이익 추정</span><span>③ × 영업이익률 <input type="number" step="0.5" data-in="opm" value="${(opm * 100).toFixed(1)}" aria-label="영업이익률 가정">% <i class="muted">(기본값 ${(s.opm * 100).toFixed(1)}% = 최근 4분기 합산)</i> =</span><b data-out="op"></b><small data-out="opc"></small></li>` : ''}
       </ol>
       ${Math.abs(e.a) >= 0.2 ? `<p class="cs-warn">절편이 ${pp(e.a, 0)} 로 큽니다 — 수출이 그대로여도 매출이 이만큼 변한다고 본다는 뜻이라, 추정의 대부분이 수출이 아니라 지난 성장 추세에서 나옵니다.</p>` : ''}
       ${e.b < 0.2 ? `<p class="cs-warn">기울기가 ${e.b.toFixed(2)} 로 작습니다 — 수출이 변해도 추정 매출이 거의 움직이지 않습니다.</p>` : ''}
@@ -818,7 +817,6 @@
     if (op != null) {
       set('op', U.eok(op));
       set('opc', vs(op, c.cnsOp));
-      set('por', op > 0 && c.mc ? U.mult(c.mc / (op * 4)) : '영업손실');
     }
   }
 
@@ -856,7 +854,7 @@
         <div>${U.porTable(s.mc, s) || '<p class="muted small">영업이익 컨센서스가 없어 POR 을 계산하지 못합니다.</p>'}
           ${p ? `<div class="cs-prev"><b>수출로 본 ${p.q} 매출 추정 ${U.eok(p.est)}</b>${p.cns ? ` · 컨센서스 ${U.eok(p.cns)} 대비 ${pctB(p.diff)} ${p.verdict ? `<i class="cs-v ${p.verdict.replace(' ', '')}">${p.verdict}</i>` : ''}` : ' · 분기 컨센서스 없음'}
             <small class="muted">전년 같은 분기 매출 × (수출 전년비로 본 매출 전년비). 지난 ${p.n}개 분기로 맞춤(R² ${p.r2.toFixed(2)})${p.mae != null ? `, 지난 분기 평균 오차 ${(p.mae * 100).toFixed(0)}%` : ''}.
-              ${p.cns && !p.verdict ? `오차가 ${data.mae_ok * 100}% 를 넘어 BEAT·MISS 판정은 내지 않습니다. ` : ''}${s.nc?.mix && s.nc.q === p.q ? '이 값은 수출만 본 것이고, 직전 분기 흐름까지 섞은 추정은 아래 추정판 값입니다. ' : ''}어림값이며 매매 권유가 아닙니다.</small></div>` : ''}
+              ${p.cns && !p.verdict ? `오차가 ${data.mae_ok * 100}% 를 넘어 BEAT, MISS 판정은 내지 않습니다. ` : ''}${s.nc?.mix && s.nc.q === p.q ? '이 값은 수출만 본 것이고, 직전 분기 흐름까지 섞은 추정은 아래 추정판 값입니다. ' : ''}어림값이며 매매 권유가 아닙니다.</small></div>` : ''}
           ${s.next ? `<div class="cs-prev"><b>진행 중인 ${s.next.q} — ${s.next.months}개월 수출만으로 어림한 매출 ${U.eok(s.next.est)}</b>${s.next.cns ? ` · 컨센서스 ${U.eok(s.next.cns)} 대비 ${pctB(s.next.diff)}` : ''}
             <small class="muted">들어온 달의 수출에 전년 같은 분기의 달별 비중을 적용해 분기 수출을 어림했습니다. 달이 다 차기 전이라 판정은 내지 않습니다.${s.nc?.mix && s.nc.q === s.next.q ? ' 직전 분기 흐름까지 섞은 추정은 아래 추정판 값입니다.' : ''}</small></div>` : ''}
           ${s.nc ? `<div class="cs-prev"><b>추정판 ${s.nc.q} 매출 ${s.nc.est != null ? `${U.eok(s.nc.est)} (작년 ${U.eok(s.nc.base)} 대비 ${pctB(s.nc.yoy)})` : '범위 밖'}</b> ${ncHow(s.nc)}
@@ -898,11 +896,12 @@
   // ---------- 급등 탐색 · 컨콜 ----------
   function renderSurge() {
     const rows = data.surge.filter(x => st.sector === 'all' || data.groups.find(g => g.id === x.g)?.sector === st.sector);
-    $('surge').innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>급등 탐색 <span class="muted">시군구 × 품목, 최근 3개월 수출이 전년보다 50% 넘게 늘고 200만 달러 이상인 곳 · 늘어난 금액 순</span></h3></div>
-      <table class="tbl"><thead><tr><th>품목</th><th>시군구 (신고인 소재지)</th><th class="num">3개월 수출</th><th class="num">전년비</th><th class="num">늘어난 금액</th><th class="nosort">24개월</th><th>매핑된 종목</th></tr></thead>
+    $('surge').innerHTML = `<div class="tbl-wrap card"><div class="col-head"><h3>급등 탐색 <span class="muted">시군구 × 품목, 최근 3개월 수출이 전년보다 50% 넘게 늘고 200만 달러 이상인 곳, 늘어난 금액 순</span></h3></div>
+      <p class="cs-note">회사 칸은 그 시군구에 본사나 공장을 둔 판정표 회사입니다. 없으면 공개 자료로 확인한 후보(비상장, 표 밖 상장사, 그 품목을 아직 잇지 않은 판정표 회사)를 적고, 그것도 없으면 '수출자 확인 못 함'과 살핀 내용을 적습니다. 관세청 통계는 수출자를 밝히지 않으므로 어느 쪽도 후보입니다.</p>
+      <table class="tbl"><thead><tr><th>품목</th><th>시군구 (신고인 소재지)</th><th class="num">3개월 수출</th><th class="num">전년비</th><th class="num">늘어난 금액</th><th class="nosort">24개월</th><th style="width:34%">이 지역의 회사</th></tr></thead>
       <tbody>${rows.map(x => `<tr><td>${U.esc(x.label)} <small class="muted">${x.hs6}</small></td><td>${U.esc(x.sgg)}</td><td class="num" data-v="${x.usd3}">${usd(x.usd3)}</td>
         <td class="num" data-v="${x.yoy3}">${pctB(x.yoy3, 0)}</td><td class="num" data-v="${x.inc}">${usd(x.inc)}</td><td>${spark(x.spark, 90, 22, 'up')}</td>
-        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : '<span class="muted">미매핑</span>'}</td></tr>`).join('') || emptyRow(7, data.surge.length, '급등 흐름')}</tbody></table></div>`;
+        <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : x.cand?.length ? `${x.cand.map(c => `${c.url ? `<a href="${U.esc(c.url)}" target="_blank" rel="noopener noreferrer">${U.esc(c.n)}</a>` : U.esc(c.n)} <small class="muted">${U.esc([c.kind, c.what].filter(Boolean).join(', '))}</small>`).join('<br>')}<small class="muted cs-cand">수출자 후보${x.note ? `. ${U.esc(x.note)}` : ''}</small>` : `<span class="muted">수출자 확인 못 함</span>${x.note ? `<small class="muted cs-cand">${U.esc(x.note)}</small>` : ''}`}</td></tr>`).join('') || emptyRow(7, data.surge.length, '급등 흐름')}</tbody></table></div>`;
   }
 
   function renderCalls() {
@@ -1031,11 +1030,11 @@
         <b>본사 소재지</b> = DART 본사 주소, <b>전국 업황</b> = 회사가 아니라 품목 전체, <b>자동 탐색 후보</b> = 매출과 같이 움직인 지역을 기계적으로 찾은 것(판정에 쓰지 않음).</p>
       <p>종목 옆 표시: <b>수출 연동 ✓</b> 회사 수출로 확인 · <b>따로 논다</b> 매출의 상당 부분인 지역 수출이 있지만 매출과 같이 움직이지 않음 · <b>수출 작음</b> 지역 수출이 매출의 10% 미만(해외 생산·내수·다른 사업)
         · <b>지역 혼합</b> 지역 수출이 매출보다 커 다른 회사 물량이 대부분 · <b>판정 보류</b> 비교할 분기가 모자람 · <b>업황만</b> 회사 지역 흐름 없음.
-        종목 매핑은 공시·채널 기록으로 기계적으로 만든 것이라 틀린 곳이 있을 수 있습니다.</p>
+        종목과 지역 흐름의 연결은 공시와 채널 기록으로 기계적으로 만든 것이라 틀린 곳이 있을 수 있습니다.</p>
       <p>
         매출 상관 r 은 분기 수출 전년비와 분기 매출 전년비의 상관입니다. r 이 ${data.r_ok} 이상이고 최근 4분기 수출이 매출의 ${data.cover_min * 100}~${data.cover_max * 100}% 인 지역 흐름만 '회사 수출로 확인(✓)'으로 보고 프리뷰를 냅니다
         (상관만 높고 매출의 1~2%인 흐름, 수출이 매출보다 훨씬 큰 흐름은 다른 회사 물량이거나 우연입니다).
-        예측 계산식: ① 수출 전년비 → ② 매출 전년비 = a + b × ① (지난 12분기로 맞춘 직선) → ③ 매출 = 전년 같은 분기 매출 × (1 + ②) → ④ 영업이익 = ③ × 최근 4분기 영업이익률 → ⑤ 연환산 POR = 시총 ÷ (④ × 4). 프리뷰는 지난 분기 되맞춤 오차가 ${data.mae_ok * 100}% 이하일 때만 컨센서스 대비 ±${data.band * 100}% 로 BEAT·MISS 를 냅니다.</p>
+        예측 계산식: ① 수출 전년비 → ② 매출 전년비 = a + b × ① (지난 12분기로 맞춘 직선) → ③ 매출 = 전년 같은 분기 매출 × (1 + ②) → ④ 영업이익 = ③ × 최근 4분기 영업이익률(참고 값: 4분기 비용 계절성은 담지 못합니다). 프리뷰는 지난 분기 되맞춤 오차가 ${data.mae_ok * 100}% 이하일 때만 컨센서스 대비 ±${data.band * 100}% 로 BEAT, MISS 를 냅니다.</p>
       <p class="muted">출처: 관세청 수출입무역통계(공공데이터포털), DART, FnGuide 컨센서스(네이버 종목분석). 매달 15일경 전월 확정치가 올라옵니다. 품목 단위 10일 속보는 없습니다. 투자 판단의 참고용이며 정확성을 보장하지 않습니다.</p>`;
     document.dispatchEvent(new CustomEvent('cs:data', { detail: data }));       // 표지와 지역 지표 표(cover.js)도 같이 갱신
   }

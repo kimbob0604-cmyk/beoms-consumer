@@ -12,7 +12,9 @@
 """
 
 import bisect
+import sqlite3
 from datetime import date, timedelta
+from pathlib import Path
 
 YEARS = 5
 MIN_DAYS = 120                 # 배수를 구한 날이 이보다 적으면 범위를 재지 않는다
@@ -37,20 +39,21 @@ def _back(d: date, years: int) -> date:
 
 
 def quarters(rows: list, fx: dict | None = None) -> dict:
-    """rows = [(연도, 보고서 코드, 'CFS'|'OFS', 'sales'|'op'|'ni', 그 분기 값, 누적 값)] → {(연도, 분기): {'sales', 'op'}} (원).
+    """rows = [(연도, 보고서 코드, 'CFS'|'OFS', 'sales'|'op'|'ni', 그 분기 값, 누적 값[, 접수번호])] → {(연도, 분기): {'sales', 'op'[, 'filed']}} (원).
+    접수번호(앞 여덟 자리가 접수일)가 있으면 'filed' = 'YYYY-MM-DD' 를 같이 싣는다. trailing() 이 그 값을 쓸 수 있게 된 날을 정할 때 쓴다.
 
     같은 분기에 연결(CFS)과 별도(OFS)가 다 있으면 연결을 쓴다. 사업보고서(4분기)는 한 해 값이라 3분기 누적을 빼서 분기 값을 만든다.
     fx = {'YYYY-MM': 원/달러} 를 주면 외화로 공시한 값으로 보고 그 분기 석 달 평균 환율로 바꾼다(환율이 없는 분기는 뺀다)."""
     best = {}
-    for year, reprt, fs, acc, cur, add in rows:
+    for year, reprt, fs, acc, cur, add, *more in rows:
         q = QUARTER.get(reprt)
         if q is None or acc not in ('sales', 'op'):
             continue
         key = (year, q, acc)
         if key not in best or fs == 'CFS':
-            best[key] = (cur, add)
+            best[key] = (cur, add, str(more[0])[:8] if more and more[0] else None)
     out = {}
-    for (year, q, acc), (cur, add) in best.items():
+    for (year, q, acc), (cur, add, filed) in best.items():
         if q < 4:
             v = cur
         else:
@@ -61,12 +64,16 @@ def quarters(rows: list, fx: dict | None = None) -> dict:
             rates = [r for r in rates if r]
             v = v * sum(rates) / len(rates) if rates else None
         out.setdefault((year, q), {})[acc] = v
+        if filed and len(filed) == 8 and filed.isdigit():
+            day = f'{filed[:4]}-{filed[4:6]}-{filed[6:]}'
+            out[(year, q)]['filed'] = max(day, out[(year, q)].get('filed') or '')
     return out
 
 
-def trailing(qs: dict) -> list:
+def trailing(qs: dict, delay: int = 0) -> list:
     """{(연도, 분기): {...}} → [(쓸 수 있는 첫날, 네 분기 영업이익 합, 네 분기 매출 합, 'YYYYQn')] 오름차순.
-    네 분기가 이어져 있고 영업이익이 다 있을 때만."""
+    네 분기가 이어져 있고 영업이익이 다 있을 때만. 쓸 수 있는 첫날 = 법정 기한(분기 끝 뒤 45일, 사업보고서 90일)과
+    접수일 다음 날 가운데 늦은 날. 기한을 넘겨 냈거나 정정본만 남은 보고서를 미리 쓰지 않게 한다. delay 는 그 날을 더 늦춘다(검증의 이웃 조건)."""
     keys = sorted(qs)
     out = []
     for i in range(3, len(keys)):
@@ -77,6 +84,10 @@ def trailing(qs: dict) -> list:
             continue
         year, q = keys[i]
         ready = date(year, *END[q]) + timedelta(days=LAG[q])
+        filed = qs[keys[i]].get('filed')
+        if filed:
+            ready = max(ready, _d(filed) + timedelta(days=1))
+        ready += timedelta(days=delay)
         sales = [qs[k].get('sales') for k in four]
         out.append((ready.isoformat(), sum(qs[k]['op'] for k in four),
                     sum(sales) if all(s is not None for s in sales) else None, f'{year}Q{q}'))
@@ -143,15 +154,28 @@ def band_positions(caps: list, ttm: list, years: int = YEARS) -> list:
     return out
 
 
+def foreign_filers(path) -> set:
+    """재무제표를 원화가 아닌 돈으로 공시하는 회사 코드 (dart_fs.db fs_line.currency). 파일이 없으면 빈 집합."""
+    if not Path(path).exists():
+        return set()
+    con = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
+    try:
+        return {r[0] for r in con.execute("SELECT DISTINCT code FROM fs_line WHERE currency != 'KRW'")}
+    except sqlite3.OperationalError:
+        return set()
+    finally:
+        con.close()
+
+
 def load_quarters(hist, codes: list, foreign: set | None = None, fx: dict | None = None) -> dict:
     """history.db fin → {code: quarters(...)} (원). foreign 에 든 회사는 외화 공시라 fx 로 바꾸고, fx 가 없으면 뺀다."""
     if not codes:
         return {}
     marks = ','.join('?' * len(codes))
     fin = {}
-    for code, year, reprt, fs, acc, cur, add in hist.execute(
-            f"SELECT code, year, reprt, fs, acc, cur, cur_add FROM fin WHERE acc IN ('sales', 'op') AND code IN ({marks})", codes):
-        fin.setdefault(code, []).append((year, reprt, fs, acc, cur, add))
+    for code, year, reprt, fs, acc, cur, add, rcept in hist.execute(
+            f"SELECT code, year, reprt, fs, acc, cur, cur_add, rcept FROM fin WHERE acc IN ('sales', 'op') AND code IN ({marks})", codes):
+        fin.setdefault(code, []).append((year, reprt, fs, acc, cur, add, rcept))
     out = {}
     for code, rows in fin.items():
         if foreign and code in foreign and not fx:
@@ -187,16 +211,29 @@ def cumulative(qs: dict, year: int, upto: int, acc: str = 'op') -> float | None:
     return sum(vals) if vals and all(v is not None for v in vals) else None
 
 
-def surprise(rows: list, n: int = SURPRISE_N) -> dict | None:
-    """rows = [(분기 'YYYYQn', 올라온 때, 실제 영업이익, 그때 컨센서스 영업이익)] → 최근 n 번 발표의 기록.
+def surprise(rows: list, n: int = SURPRISE_N, actual: dict | None = None) -> dict | None:
+    """rows = [(분기 'YYYYQn', 올라온 때, 실제 영업이익, 그때 컨센서스 영업이익[, 글 제목])] → 최근 n 번 발표의 기록.
 
-    분기마다 가장 먼저 올라온 글만 쓴다. gap = 실제 / 컨센서스 - 1 (컨센서스가 0 이하면 None).
-    상회, 하회는 컨센서스의 5% 넘게 벌어졌을 때(컨센서스가 0 이하면 차이의 부호로). 나머지는 부합."""
-    first = {}
-    for q, ts, o, oe in sorted(rows, key=lambda r: (r[0], r[1])):
+    분기마다 글 하나만 쓴다. actual = {'YYYYQn': 공시된 연결 영업이익(억)} 이 있는 분기는 그 값과 5%(또는 1억) 안에서 맞는 글 가운데
+    가장 먼저 올라온 것을 쓰고, 맞는 글이 없으면 그 분기는 뺀다(별도 실적이나 누적 값을 연결 컨센서스와 견주지 않게).
+    actual 이 없는 분기는 제목에 '연결'이 든 글을 먼저, 없으면 가장 먼저 올라온 글.
+    gap = 실제 / 컨센서스 - 1 (컨센서스가 0 이하면 None). 상회, 하회는 컨센서스의 5% 넘게 벌어졌을 때(컨센서스가 0 이하면 차이의 부호로). 나머지는 부합."""
+    posts = {}
+    for q, ts, o, oe, *more in sorted(rows, key=lambda r: (r[0], r[1])):
         if o is None or oe is None:
             continue
-        first.setdefault(q, (o, oe))
+        posts.setdefault(q, []).append((o, oe, str(more[0]) if more and more[0] else ''))
+    first, skipped = {}, 0
+    for q, cand in posts.items():
+        real = (actual or {}).get(q)
+        if real is not None:
+            cand = [c for c in cand if abs(c[0] - real) <= max(abs(real) * 0.05, 1)]
+            if not cand:
+                skipped += 1
+                continue
+        else:
+            cand = [c for c in cand if '연결' in c[2]] or cand
+        first[q] = cand[0][:2]
     if not first:
         return None
     recent = sorted(first)[-n:]
@@ -210,16 +247,18 @@ def surprise(rows: list, n: int = SURPRISE_N) -> dict | None:
         elif o < oe - edge:
             miss += 1
         last.append([q, round(o / oe - 1, 4) if oe > 0 else None, o, oe])
-    return {'n': len(recent), 'beat': beat, 'miss': miss, 'meet': len(recent) - beat - miss, 'last': last[-4:], 'from': recent[0]}
+    return {'n': len(recent), 'beat': beat, 'miss': miss, 'meet': len(recent) - beat - miss, 'last': last[-4:], 'from': recent[0], 'to': recent[-1],
+            'skip': skipped}
 
 
-def load_surprises(earn, codes: list) -> dict:
-    """earn.db earn_post → {code: surprise(...)}"""
+def load_surprises(earn, codes: list, qs: dict | None = None) -> dict:
+    """earn.db earn_post → {code: surprise(...)}. qs = load_quarters() 결과(원화 공시 회사만 넘긴다)가 있으면 공시된 연결 값과 맞는 글만 쓴다."""
     if not codes:
         return {}
     marks = ','.join('?' * len(codes))
     rows = {}
-    for code, q, ts, o, oe in earn.execute(
-            f'SELECT code, period, ts, o, oe FROM earn_post WHERE code IN ({marks}) AND period IS NOT NULL', codes):
-        rows.setdefault(code, []).append((q, ts, o, oe))
-    return {code: s for code, r in rows.items() if (s := surprise(r))}
+    for code, q, ts, o, oe, report in earn.execute(
+            f'SELECT code, period, ts, o, oe, report FROM earn_post WHERE code IN ({marks}) AND period IS NOT NULL', codes):
+        rows.setdefault(code, []).append((q, ts, o, oe, report))
+    real = {code: {f'{y}Q{q}': v['op'] / 1e8 for (y, q), v in per.items() if v.get('op') is not None} for code, per in (qs or {}).items()}
+    return {code: s for code, r in rows.items() if (s := surprise(r, actual=real.get(code)))}

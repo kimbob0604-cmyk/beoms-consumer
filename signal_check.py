@@ -44,7 +44,10 @@ REARM = 20                    # 상태 꼬리표: 이만큼 떨어져 있다가 
 SPIKE_GAP = 5                 # 급등, 급락: 이 안에 겹치면 한 번
 MIN_PEERS = 5
 MIN_EVENTS = 20               # 이보다 적게 모인 꼬리표는 평균을 내지 않는다
-Z_MIN = 2.9                   # '아무 날'과 다르다고 적는 기준. 꼬리표 여섯에 기간 셋을 한꺼번에 보므로 한 번 볼 때의 1.96 보다 높게 잡는다
+Z_MIN = 3.0                   # '아무 날'과 다르다고 적는 기준. 꼬리표 여섯에 기간 셋을 한꺼번에 보므로 한 번 볼 때의 1.96 보다 높게 잡는다
+Z_SOFT = 2.0                  # 이웃 조건(자리 기준, 실적 적용일을 조금 바꾼 것)에서도 이 값은 넘어야 '높았음, 낮았음'으로 적는다
+ALT_CUTS = (0.08, 0.12)       # POR 자리 기준(10%)의 이웃 값
+ALT_DELAY = 7                 # 실적을 쓸 수 있게 된 날을 이만큼 늦춘 이웃 조건(달력일)
 BASE_STEP = 20                # 견줄 기준: 회사마다 이 간격으로 아무 날이나 골랐을 때의 기록
 
 BACK = [('pos_lo', '5년 저점 근처', f'최근 5년 주가 범위의 아래 {round(signals.POS_LO * 100)}% 안으로 들어온 날'),
@@ -174,20 +177,44 @@ def judge(by: dict, base: dict) -> None:
         t['z'], t['sig'] = round(z, 2), abs(z) >= Z_MIN
 
 
-def backtest(all_series: dict, start: str = START, bands: dict | None = None) -> list:
+def steady(item: dict) -> None:
+    """이웃 조건(item['alt'])에서도 같은 쪽으로 Z_SOFT 를 넘는 칸만 firm = True. 기준값이나 실적 적용일을 조금 바꾸면 사라지는 결과를 '높았음'으로 적지 않으려는 것."""
+    for h, t in item['by'].items():
+        if not t.get('sig'):
+            continue
+        zs = [(a['by'].get(h) or {}).get('z') for a in item.get('alt') or []]
+        t['alt'] = zs
+        t['firm'] = all(z is not None and z * t['z'] > 0 and abs(z) >= Z_SOFT for z in zs)
+
+
+def backtest(all_series: dict, start: str = START, bands: dict | None = None, late: dict | None = None) -> list:
     """과거 기록으로 다시 만들 수 있는 꼬리표의 그 뒤 기록: 주가만으로 정해지는 넷, 그리고 실적과 시가총액으로 정해지는 POR 자리 둘.
-    bands = {code: 날마다의 POR 자리(all_series 의 날짜와 같은 순서)}. 없으면 POR 꼬리표는 0 번."""
+    bands = {code: 날마다의 POR 자리(all_series 의 날짜와 같은 순서)}. 없으면 POR 꼬리표는 0 번.
+    POR 꼬리표에는 이웃 조건의 결과(alt)를 같이 싣는다: 자리 기준을 ALT_CUTS 로 바꾼 것, 그리고 late(실적 적용일을 ALT_DELAY 일 늦춘 자리)가 있으면 그것."""
     found = {code: events(s) for code, s in all_series.items()}
-    for code, pos in (bands or {}).items():
-        found[code]['por_lo'] = starts([p is not None and p <= fundamentals.BAND_LO for p in pos], REARM)
-        found[code]['por_hi'] = starts([p is not None and p >= fundamentals.BAND_HI for p in pos], REARM)
+
+    def cuts(src, lo, hi):
+        return {code: {'por_lo': starts([p is not None and p <= lo for p in pos], REARM),
+                       'por_hi': starts([p is not None and p >= hi for p in pos], REARM)} for code, pos in (src or {}).items()}
+
+    def tally_of(per, kind):
+        hits = [(code, k) for code, ev in per.items() for k in ev.get(kind, []) if all_series[code]['d'][k] >= start]
+        return hits, follow(all_series, hits)
+
+    for code, ev in cuts(bands, fundamentals.BAND_LO, fundamentals.BAND_HI).items():
+        found[code].update(ev)
+    alts = [(f'자리 기준 {lo * 100:.0f}%', cuts(bands, lo, 1 - lo)) for lo in ALT_CUTS] if bands else []
+    if late:
+        alts.append((f'실적 적용일 {ALT_DELAY}일 늦춤', cuts(late, fundamentals.BAND_LO, fundamentals.BAND_HI)))
     out = []
     for kind, label, rule in BACK:
-        hits = [(code, k) for code, ev in found.items() for k in ev.get(kind, []) if all_series[code]['d'][k] >= start]
-        by = follow(all_series, hits)
+        hits, by = tally_of(found, kind)
         days = sorted(all_series[code]['d'][k] for code, k in hits)
-        out.append({'k': kind, 'label': label, 'rule': rule, 'n': len(hits), 'firms': len({c for c, _ in hits}),
-                    'first': days[0] if days else None, 'last': days[-1] if days else None, 'by': by})
+        item = {'k': kind, 'label': label, 'rule': rule, 'n': len(hits), 'firms': len({c for c, _ in hits}),
+                'first': days[0] if days else None, 'last': days[-1] if days else None, 'by': by}
+        if kind in ('por_lo', 'por_hi') and alts:
+            item['alt'] = [{'name': name, 'by': tally_of(per, kind)[1]} for name, per in alts]
+        out.append(item)
     return out
 
 
@@ -263,20 +290,21 @@ def logged(conn, all_series: dict) -> dict:
     return {'start': days[0] if days else None, 'last': days[-1] if days else None, 'days': len(days), 'kinds': kinds}
 
 
-def por_history(hist, codes: list, all_series: dict, consumer: dict) -> dict:
-    """{code: 날마다의 POR 자리} (all_series 의 날짜 순서). 재무 기록(fin)이 없으면 빈 값."""
+def por_history(hist, codes: list, all_series: dict, consumer: dict, delay: int = 0) -> dict:
+    """{code: 날마다의 POR 자리} (all_series 의 날짜 순서). 재무 기록(fin)이 없으면 빈 값. delay = 실적을 쓸 수 있게 된 날을 더 늦추는 날수."""
     try:
         qs = fundamentals.load_quarters(hist, codes, None, None)
     except sqlite3.OperationalError:
         return {}
+    foreign = fundamentals.foreign_filers(dash.DASH_DB / 'dart_fs.db')
     marks = ','.join('?' * len(codes))
     caps = {}
     for day, code, cap in hist.execute(f'SELECT date, code, mcap FROM hp WHERE code IN ({marks}) ORDER BY date', codes):
         caps.setdefault(code, {})[day] = cap
     out = {}
     for code, s in all_series.items():
-        ttm = fundamentals.trailing(qs.get(code) or {})
-        if ttm and ttm[-1][1] and abs(ttm[-1][1]) < 1e9:        # 외화로 공시하는 회사(값이 억 단위에 못 미침)는 과거 환율이 없어 뺀다
+        ttm = fundamentals.trailing(qs.get(code) or {}, delay)
+        if code in foreign or (ttm and ttm[-1][1] and abs(ttm[-1][1]) < 1e9):        # 외화로 공시하는 회사(값이 억 단위에 못 미침)는 과거 환율이 없어 뺀다
             continue
         if ttm:
             out[code] = fundamentals.band_positions([(d, caps.get(code, {}).get(d)) for d in s['d']], ttm)
@@ -316,12 +344,16 @@ def build(beauty: dict, consumer: dict, hist, conn) -> dict:
     day, rows = todays(beauty, ((consumer or {}).get('mom') or {}).get('rows') or [])
     record(conn, day, rows)
     base = baseline(all_series)
-    back = backtest(all_series, bands=por_history(hist, codes, all_series, consumer))
+    back = backtest(all_series, bands=por_history(hist, codes, all_series, consumer),
+                    late=por_history(hist, codes, all_series, consumer, delay=ALT_DELAY))
     log = logged(conn, all_series)
     for item in [*back, *log['kinds']]:
         judge(item['by'], base)
+        for a in item.get('alt') or []:
+            judge(a['by'], base)
+        steady(item)
     return {'built_at': datetime.now(KST).isoformat(timespec='seconds'), 'to': last, 'from': START, 'firms': len(all_series),
-            'horizons': list(HORIZONS), 'min_events': MIN_EVENTS, 'z_min': Z_MIN,
+            'horizons': list(HORIZONS), 'min_events': MIN_EVENTS, 'z_min': Z_MIN, 'z_soft': Z_SOFT,
             'back': back, 'base': base, 'log': log,
             # 수출로 낸 분기 매출 추정의 지난 성적: 화장품 회사만, 단순 기준과 나란히
             'est': estimate_record(consumer)}

@@ -26,7 +26,7 @@
 .bp .metric{font-size:clamp(50px,4.6vw,72px);line-height:.95;font-weight:200;letter-spacing:-.055em}
 .bp .metric-label{max-width:190px;font-size:13px;line-height:1.55;color:var(--bp-soft);padding-bottom:8px}
 .bp .insight{max-width:580px;border-top:1px solid var(--bp-line);border-bottom:1px solid var(--bp-line);padding:18px 0;display:grid;grid-template-columns:96px 1fr;gap:18px}
-.bp .insight-kicker{font-size:12px;font-weight:500;letter-spacing:.16em;color:var(--bp-faint)}
+.bp .insight-kicker{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--bp-faint)}
 .bp .insight-title{font-size:20px;font-weight:600;letter-spacing:-.03em;margin-bottom:6px}
 .bp .insight-copy{font-size:14px;line-height:1.65;color:var(--bp-soft)}
 .bp .controls{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
@@ -187,3 +187,6 @@
 .bp .bp-hero{min-height:min(100svh,740px);padding-bottom:64px}
 @media(max-width:980px){.bp .bp-hero{padding-bottom:56px}}
 @media(max-width:560px){.bp .bp-hero{padding-bottom:40px}}
+/* 2차 (12-29): 왼쪽 선을 머리(40px)와 맞추고, 용기 해부는 본문 뒤로 옮겨 낮게 */
+@media(min-width:761px){.bp .bp-hero,.bp section{padding-inline:40px}}
+.bp .pump-section{padding-block:72px}

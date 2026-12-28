@@ -1,5 +1,5 @@
 {
- "note": "순위에 나온 브랜드가 어느 상장사 것인지 잇는 표. 브랜드 이름(한글, 영문, 흔한 표기)을 소문자로 적는다. 순위 한 줄의 브랜드 칸이나 제품 이름에 이 글자가 들어 있으면 그 회사로 본다. 회사 이름은 beauty.json 의 회사 이름과 같아야 한다(build_beauty.py 가 표에 없는 회사를 알린다). 새 브랜드는 여기에만 더하면 홈 순위, 순위 기록(rank_history.py)에 같이 반영된다. 표기 앞에 '=' 를 붙이면 낱말로 떨어져 있을 때만 맞는다(짧거나 다른 말에 섞이기 쉬운 이름). 상장사가 직접 가진 브랜드만 적는다: 이니스프리, 에뛰드, 에스쁘아는 아모레퍼시픽(090430)이 아니라 지주사 아모레퍼시픽홀딩스의 자회사라 넣지 않는다.",
+ "note": "순위에 나온 브랜드가 어느 상장사 것인지 잇는 표. 브랜드 이름(한글, 영문, 흔한 표기)을 소문자로 적는다. 순위 한 줄의 브랜드 칸이나 제품 이름에 이 글자가 들어 있으면 그 회사로 본다. 회사 이름은 beauty.json 의 회사 이름과 같아야 한다(build_beauty.py 가 표에 없는 회사를 알린다). 새 브랜드는 여기에만 더하면 홈 순위, 순위 기록(rank_history.py)에 같이 반영된다. 표기 앞에 '=' 를 붙이면 낱말로 떨어져 있을 때만 맞는다(짧거나 다른 말에 섞이기 쉬운 이름). 상장사가 직접 가진 브랜드만 적는다: 이니스프리, 에뛰드, 에스쁘아는 아모레퍼시픽(090430)이 아니라 지주사 아모레퍼시픽홀딩스의 자회사라 넣지 않는다. 굽은 따옴표(’)는 곧은 따옴표(')로 바꿔서 견준다. 피지오겔은 LG생활건강이 아시아와 북미 사업권만 갖고 있어 그 밖 지역 채널을 더할 때는 빼야 한다. outside 는 판정표에 없는 회사다. kind 로 종류를 가른다(표 밖 상장사, 국내 비상장, 해외 기업, 화장품 아님). 순위에 이름과 종류만 적고 주가는 붙이지 않는다. 출처가 확인된 것만 적고 모르는 것은 비워 둔다.",
  "checked": "2026-12-29",
  "owners": [
   {
@@ -22,14 +22,17 @@
     "비레디",
     "b.ready",
     "아이오페",
-    "iope",
+    "=iope",
     "한율",
     "hanyul",
     "프리메라",
     "primera",
     "미쟝센",
     "mise en scene",
-    "=려"
+    "=려",
+    "미장센",
+    "mise-en-scene",
+    "=ryo"
    ]
   },
   {
@@ -54,7 +57,11 @@
     "오휘",
     "o hui",
     "숨37",
-    "su:m37"
+    "su:m37",
+    "더 후",
+    "history of whoo",
+    "dr. groot",
+    "숨 37"
    ]
   },
   {
@@ -173,8 +180,259 @@
    "company": "삐아",
    "brands": [
     "삐아",
-    "bbia"
+    "bbia",
+    "어바웃톤",
+    "about tone",
+    "about_tone"
    ]
+  },
+  {
+   "company": "잇츠한불",
+   "brands": [
+    "잇츠스킨",
+    "=it's skin"
+   ]
+  }
+ ],
+ "outside": [
+  {
+   "company": "휴젤",
+   "brands": [
+    "웰라쥬",
+    "wellage"
+   ],
+   "kind": "표 밖 상장사"
+  },
+  {
+   "company": "아모레퍼시픽홀딩스",
+   "brands": [
+    "이니스프리",
+    "innisfree",
+    "에뛰드",
+    "etude",
+    "에스쁘아",
+    "espoir"
+   ],
+   "kind": "표 밖 상장사"
+  },
+  {
+   "company": "엘앤피코스메틱",
+   "brands": [
+    "메디힐",
+    "mediheal"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://view.asiae.co.kr/article/2026071507501831232"
+  },
+  {
+   "company": "토리든",
+   "brands": [
+    "토리든",
+    "torriden"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260407003222"
+  },
+  {
+   "company": "더파운더즈",
+   "brands": [
+    "아누아",
+    "anua"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dealsite.co.kr/articles/165062"
+  },
+  {
+   "company": "정샘물뷰티",
+   "brands": [
+    "정샘물",
+    "jungsaemmool"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260410001481"
+  },
+  {
+   "company": "뷰티셀렉션",
+   "brands": [
+    "바이오던스",
+    "biodance"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260401001126"
+  },
+  {
+   "company": "와이어트",
+   "brands": [
+    "어노브",
+    "unove",
+    "닥터포헤어",
+    "dr.forhair"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260330000634"
+  },
+  {
+   "company": "미립",
+   "brands": [
+    "=일소",
+    "=ilso"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://ilso.kr/shopinfo/company.html"
+  },
+  {
+   "company": "오라클코스메틱",
+   "brands": [
+    "닥터오라클",
+    "dr.oracle"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.mt.co.kr/industry/2025/03/05/2025030417495091769"
+  },
+  {
+   "company": "에스네이처",
+   "brands": [
+    "에스네이처",
+    "s.nature"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.29cm.co.kr/products/2881761"
+  },
+  {
+   "company": "라카코스메틱스",
+   "brands": [
+    "=라카",
+    "=laka"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260406003334"
+  },
+  {
+   "company": "논픽션",
+   "brands": [
+    "논픽션",
+    "nonfiction"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260331001984"
+  },
+  {
+   "company": "아이아이컴바인드",
+   "brands": [
+    "탬버린즈",
+    "tamburins"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260403002306"
+  },
+  {
+   "company": "에스티로더",
+   "brands": [
+    "=맥",
+    "=mac",
+    "조말론",
+    "jo malone"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/The_Est%C3%A9e_Lauder_Companies"
+  },
+  {
+   "company": "로레알",
+   "brands": [
+    "이솝",
+    "aesop",
+    "입생로랑",
+    "yves saint laurent",
+    "=ysl"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/L%27Or%C3%A9al"
+  },
+  {
+   "company": "록시땅",
+   "brands": [
+    "록시땅",
+    "l'occitane"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/L%27Occitane_en_Provence"
+  },
+  {
+   "company": "LVMH",
+   "brands": [
+    "디올",
+    "=dior"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.lvmh.com/en/our-maisons/perfumes-cosmetics/parfums-christian-dior"
+  },
+  {
+   "company": "시세이도",
+   "brands": [
+    "=나스",
+    "=nars"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/Shiseido"
+  },
+  {
+   "company": "처치앤드와이트",
+   "brands": [
+    "mighty patch",
+    "hero cosmetics"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/Church_%26_Dwight"
+  },
+  {
+   "company": "클로록스",
+   "brands": [
+    "burt's bees"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/Clorox"
+  },
+  {
+   "company": "eos",
+   "brands": [
+    "=eos"
+   ],
+   "kind": "해외 기업",
+   "src": "https://evolutionofsmooth.com/pages/our-story"
+  },
+  {
+   "company": "Clean Skin Club",
+   "brands": [
+    "clean skin club"
+   ],
+   "kind": "해외 기업",
+   "src": "https://cleanskinclub.com/pages/about-us"
+  },
+  {
+   "company": "제이엠더블유",
+   "brands": [
+    "제이엠더블유",
+    "=jmw"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260408002821"
+  },
+  {
+   "company": "보다나",
+   "brands": [
+    "보다나",
+    "vodana"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://dealsite.co.kr/articles/167498"
+  },
+  {
+   "company": "남양유업",
+   "brands": [
+    "테이크핏"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319001235"
   }
  ]
 }

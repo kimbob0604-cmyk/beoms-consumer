@@ -77,7 +77,7 @@ class Answers(unittest.TestCase):
         thin = B.next_answer([{'n': '다', 'nc': {'gap': 0.01, 'w_exp': 0.05, 'out': True}}], nb)['why']
         self.assertTrue(any('20% 미만' in w and '다' in w for w in thin))        # 수출이 거의 안 들어간 추정은 그렇게 적는다
         self.assertTrue(any('외삽' in w for w in thin))
-        self.assertTrue(any('영업이익은 추정하지 않는다' in w for w in thin))
+        self.assertTrue(any('영업이익 추정은' in w and '여기서는 쓰지 않는다' in w for w in thin))
         self.assertEqual(B.next_answer([f(0.12), f(-0.01)], nb)['a'], '컨센서스 위: 가')
         self.assertIn('없음', B.next_answer([], nb)['a'])
 

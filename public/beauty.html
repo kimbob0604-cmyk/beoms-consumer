@@ -109,34 +109,6 @@
     <div class="carousel-viewport" id="carouselViewport" tabindex="0" aria-label="제품 순위 드래그 캐러셀">
       <div class="carousel-track" id="carouselTrack"></div></div>
     <div class="channel-strip" id="channelStrip" aria-label="채널별 수집 상태"></div></div></section>
-
-<section class="pump-section" id="pump">
-  <div class="section-inner pump-grid">
-    <div>
-      <div class="eyebrow">Container Anatomy</div>
-      <h2 class="section-title">용기는<br>부품으로<br>읽힌다</h2>
-      <p class="section-copy">펌프를 부품 단위로 분리하면 용기 공급, 금형, 조립, ODM의 경계가 보입니다. 부품도 각각 잡아 움직일 수 있습니다.</p>
-      <div class="controls">
-        <button class="btn primary magnetic" id="pumpToggle" type="button">분해 상태 전환</button>
-        <button class="btn magnetic" id="pumpReset" type="button">부품 제자리로</button>
-      </div>
-      <div class="part-labels">
-        <button type="button" data-part="actuator"><strong>액추에이터</strong><span>금속 질감과 토출 구조</span></button>
-        <button type="button" data-part="collar"><strong>칼라</strong><span>체결부와 색상 마감</span></button>
-        <button type="button" data-part="dip"><strong>딥튜브</strong><span>점도와 잔량 설계</span></button>
-        <button type="button" data-part="spring"><strong>스프링</strong><span>반복 사용 내구성</span></button>
-      </div>
-    </div>
-    <div class="pump-stage bp-stage lit" id="pumpStage" aria-label="펌프 부품 드래그 무대">
-      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 액추에이터" data-key="actuator" data-home-x="0.08" data-home-y="0.10" data-width="230" style="width:230px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-actuator.webp" alt="펌프 액추에이터"><span class="asset-label">액추에이터</span></div>
-      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 칼라" data-key="collar" data-home-x="0.38" data-home-y="0.22" data-width="210" style="width:210px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-collar.webp" alt="펌프 칼라"><span class="asset-label">칼라</span></div>
-      <div class="asset draggable" tabindex="0" role="button" aria-label="딥튜브" data-key="dip" data-home-x="0.58" data-home-y="0.42" data-width="260" style="width:260px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-dip-tube.webp" alt="딥튜브"><span class="asset-label">딥튜브</span></div>
-      <div class="asset draggable" tabindex="0" role="button" aria-label="스프링" data-key="spring" data-home-x="0.78" data-home-y="0.16" data-width="92" style="width:92px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-spring.webp" alt="스프링"><span class="asset-label">스프링</span></div>
-      <div class="asset draggable" tabindex="0" role="button" aria-label="병목" data-key="neck" data-home-x="0.72" data-home-y="0.62" data-width="180" style="width:180px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/glass-neck.webp" alt="유리 목"><span class="asset-label">병목</span></div>
-      <div class="asset draggable" tabindex="0" role="button" aria-label="세럼 병" data-key="serum" data-home-x="0.16" data-home-y="0.48" data-width="150" style="width:150px"><span class="shadow"></span><img src="assets/beauty-pilot/serum-bottle.webp" alt="세럼 병"><span class="asset-label">완성 용기</span></div>
-    </div>
-  </div>
-</section>
 </div>
 <section class="stage">
   <div class="stage-copy"><h1 id="hero-title">밸류체인</h1><p class="bt-interp" id="interp"></p></div>
@@ -158,6 +130,35 @@
   <section id="sources"></section>
   <p class="msg" id="msg">불러오는 중…</p>
 </main>
+<div class="bp" id="bp-tail">
+<section class="pump-section" id="pump">
+  <div class="section-inner pump-grid">
+    <div>
+      <div class="eyebrow">용기 해부</div>
+      <h2 class="section-title">용기는<br>부품으로<br>읽힌다</h2>
+      <p class="section-copy">펌프를 부품 단위로 분리하면 용기 공급, 금형, 조립, ODM의 경계가 보입니다. 부품도 각각 잡아 움직일 수 있습니다.</p>
+      <div class="controls">
+        <button class="btn primary magnetic" id="pumpToggle" type="button">부품 모으기</button>
+        <button class="btn magnetic" id="pumpReset" type="button">부품 제자리로</button>
+      </div>
+      <div class="part-labels">
+        <button type="button" data-part="actuator"><strong>액추에이터</strong><span>금속 질감과 토출 구조</span></button>
+        <button type="button" data-part="collar"><strong>칼라</strong><span>체결부와 색상 마감</span></button>
+        <button type="button" data-part="dip"><strong>딥튜브</strong><span>점도와 잔량 설계</span></button>
+        <button type="button" data-part="spring"><strong>스프링</strong><span>반복 사용 내구성</span></button>
+      </div>
+    </div>
+    <div class="pump-stage bp-stage lit" id="pumpStage" aria-label="펌프 부품 드래그 무대">
+      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 액추에이터" data-key="actuator" data-home-x="0.08" data-home-y="0.10" data-width="230" style="width:230px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-actuator.webp" alt="펌프 액추에이터"><span class="asset-label">액추에이터</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 칼라" data-key="collar" data-home-x="0.38" data-home-y="0.22" data-width="210" style="width:210px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-collar.webp" alt="펌프 칼라"><span class="asset-label">칼라</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="딥튜브" data-key="dip" data-home-x="0.58" data-home-y="0.42" data-width="260" style="width:260px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-dip-tube.webp" alt="딥튜브"><span class="asset-label">딥튜브</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="스프링" data-key="spring" data-home-x="0.78" data-home-y="0.16" data-width="92" style="width:92px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/pump-spring.webp" alt="스프링"><span class="asset-label">스프링</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="병목" data-key="neck" data-home-x="0.72" data-home-y="0.62" data-width="180" style="width:180px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/beauty-pilot/glass-neck.webp" alt="병목"><span class="asset-label">병목</span></div>
+      <div class="asset draggable" tabindex="0" role="button" aria-label="펌프 병" data-key="serum" data-home-x="0.16" data-home-y="0.44" data-width="190" style="width:190px"><span class="shadow"></span><img loading="lazy" decoding="async" data-src="assets/containers/pump.webp" alt="펌프 병"><span class="asset-label">완성 용기</span></div>
+    </div>
+  </div>
+</section>
+</div>
 
 <footer id="foot"></footer>
 
