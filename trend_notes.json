@@ -1,0 +1,632 @@
+{
+ "note": "요즘 화장법, 틱톡 흐름, 매체 목록. 매거진과 업계지 기사로 확인해 사람이 정리한다(collect_industry.py 가 읽는다). looks 의 google, naver 는 검색 관심도를 받을 낱말이고 where 의 첫 나라 기준으로 한국이면 naver 첫 낱말, 그 밖에는 google 첫 낱말을 쓴다. media 의 feed 는 직접 열어 확인한 RSS 주소만 적고, only_beauty 가 false 면 뷰티 낱말이 있는 글만 싣는다. tiktok 의 loose 는 기사 속 이름을 태그 모양으로 옮긴 것(실제 태그 표기 미확인)이다. 고칠 때는 checked 날짜도 고친다.",
+ "checked": "2026-12-29",
+ "looks": [
+  {
+   "name": "안티 블러시",
+   "en": "Anti-blush",
+   "kind": "메이크업",
+   "what": "베이지, 로즈 브라운, 무화과처럼 채도 낮은 색을 볼에 얇게 올려 바른 티를 줄인다. 광대에서 관자놀이 쪽으로 사선으로 펴 음영을 만든다.",
+   "where": [
+    "KR",
+    "US"
+   ],
+   "since": "2026-08",
+   "goods": [
+    "브라운 블러셔",
+    "무화과색 블러셔"
+   ],
+   "google": [
+    "anti blush makeup"
+   ],
+   "naver": [
+    "안티 블러셔",
+    "무화과 블러셔"
+   ],
+   "src": [
+    "https://www.harpersbazaar.co.kr/article/1908188",
+    "https://www.elle.co.kr/article/1909385",
+    "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/"
+   ]
+  },
+  {
+   "name": "내려 바르는 블러셔",
+   "en": "Low-placement blush",
+   "kind": "메이크업",
+   "what": "코 중간 높이에서 시작해 아래쪽으로 블러셔를 펴 바른다. 가로로 길게 바르면 중안부가 짧아 보이고 세로로 바르면 얼굴이 갸름해 보인다.",
+   "where": [
+    "KR"
+   ],
+   "since": "2026-09",
+   "goods": [
+    "파우더 블러셔",
+    "리퀴드 블러셔"
+   ],
+   "google": [
+    "low blush placement"
+   ],
+   "naver": [
+    "블러셔 내려 바르기"
+   ],
+   "src": [
+    "https://www.allurekorea.com/2026/09/28/%EC%98%AC%EA%B0%80%EC%9D%84-%EC%B9%98%ED%81%AC%EB%8A%94-%EC%9C%84%EC%B9%98%EB%B6%80%ED%84%B0-%EB%8B%A4%EB%A6%85%EB%8B%88%EB%8B%A4/"
+   ]
+  },
+  {
+   "name": "블러 매트 립",
+   "en": "Blurred soft-matte lip",
+   "kind": "메이크업",
+   "what": "입술선을 손끝이나 브러시로 흐리고 얇은 소프트 매트 제형을 올린다. 광택은 중앙에만 살짝 더해 볼륨을 낸다.",
+   "where": [
+    "KR",
+    "JP"
+   ],
+   "since": "2026-09",
+   "goods": [
+    "매트 립스틱",
+    "립 틴트",
+    "립 오일"
+   ],
+   "google": [
+    "blurred lips",
+    "マットリップ"
+   ],
+   "naver": [
+    "블러 립",
+    "블러 누드립"
+   ],
+   "src": [
+    "https://www.wkorea.com/?p=455507",
+    "https://i-voce.jp/feed/4429712/"
+   ]
+  },
+  {
+   "name": "베리 버건디 립",
+   "en": "Berry burgundy lip",
+   "kind": "메이크업",
+   "what": "버건디, 딥 베리, 플럼 색을 입술에 바르고 경계를 살짝 번지게 한다. 눈 화장은 덜어 입술을 강조한다.",
+   "where": [
+    "KR",
+    "US"
+   ],
+   "since": "2026-08",
+   "goods": [
+    "립스틱",
+    "립 틴트",
+    "립 라이너"
+   ],
+   "google": [
+    "berry lips",
+    "burgundy lip combo"
+   ],
+   "naver": [
+    "버건디 립",
+    "플럼 틴트"
+   ],
+   "src": [
+    "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/",
+    "https://www.thezoereport.com/beauty/fall-2026-makeup-trends",
+    "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
+   ]
+  },
+  {
+   "name": "스머지 스모키 아이",
+   "en": "Smudged smoky eye",
+   "kind": "메이크업",
+   "what": "아이라이너나 섀도를 바른 뒤 손가락이나 면봉으로 경계를 번지게 한다. 갈색, 토프 색을 쓰면 부드럽게 연출된다.",
+   "where": [
+    "KR",
+    "US"
+   ],
+   "since": "2026-08",
+   "goods": [
+    "젤 아이라이너",
+    "아이섀도",
+    "마스카라"
+   ],
+   "google": [
+    "smudged eyeliner",
+    "soft smoky eye"
+   ],
+   "naver": [
+    "스머지 아이라인",
+    "번짐 스모키"
+   ],
+   "src": [
+    "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/",
+    "https://www.thezoereport.com/beauty/fall-2026-makeup-trends"
+   ]
+  },
+  {
+   "name": "아이맥싱",
+   "en": "Eyemaxxing",
+   "kind": "메이크업",
+   "what": "눈동자 색과 대비되는 섀도나 선명한 캣아이 라인으로 눈을 가장 돋보이게 한다. 볼과 입술은 옅게 둔다.",
+   "where": [
+    "US"
+   ],
+   "since": "2026-09",
+   "goods": [
+    "아이라이너",
+    "컬러 아이섀도",
+    "속눈썹 제품"
+   ],
+   "google": [
+    "eyemaxxing"
+   ],
+   "naver": [
+    "아이맥싱"
+   ],
+   "src": [
+    "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/",
+    "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
+   ]
+  },
+  {
+   "name": "저온 홍조 2겹 치크",
+   "en": "Layered flushed cheek",
+   "kind": "메이크업",
+   "what": "색이 다른 혈색 치크 두 가지를 광대와 눈 밑에 겹쳐 발라 입체감을 낸다. 콧대 쪽으로 색을 이어 열이 살짝 오른 듯한 얼굴을 만든다.",
+   "where": [
+    "JP"
+   ],
+   "since": "2026-11",
+   "goods": [
+    "블러셔"
+   ],
+   "google": [
+    "微熱チーク"
+   ],
+   "naver": [
+    "레이어드 블러셔"
+   ],
+   "src": [
+    "https://maquia.hpplus.jp/makeup/news/124297/"
+   ]
+  },
+  {
+   "name": "생윤기 피부와 번지는 하이라이트",
+   "en": "Dewy base with diffused highlight",
+   "kind": "메이크업",
+   "what": "얇고 촉촉한 베이스로 본래 피부 같은 윤기를 남긴다. 하이라이터는 좁고 강하게 찍지 않고 넓게 흐리게 편다.",
+   "where": [
+    "JP"
+   ],
+   "since": "2026-10",
+   "goods": [
+    "쿠션, 파운데이션",
+    "하이라이터",
+    "베이스 프라이머"
+   ],
+   "google": [
+    "生ツヤ肌",
+    "ハイライト 秋メイク"
+   ],
+   "naver": [
+    "물광 베이스",
+    "은은한 하이라이터"
+   ],
+   "src": [
+    "https://i-voce.jp/feed/4429712/"
+   ]
+  },
+  {
+   "name": "스킨 틴트 베이스",
+   "en": "Skin tint base",
+   "kind": "메이크업",
+   "what": "두꺼운 파운데이션 대신 스킨 틴트를 손가락으로 얇게 편다. 잡티가 보이는 곳만 컨실러로 덧바른다.",
+   "where": [
+    "KR",
+    "US"
+   ],
+   "since": "2026-08",
+   "goods": [
+    "스킨 틴트",
+    "컨실러"
+   ],
+   "google": [
+    "skin tint"
+   ],
+   "naver": [
+    "스킨 틴트"
+   ],
+   "src": [
+    "https://www.allurekorea.com/2026/08/04/part-1-2026%EB%85%84-%ED%95%98%EB%B0%98%EA%B8%B0-%EB%B7%B0%ED%8B%B0-%ED%95%AB-%ED%82%A4%EC%9B%8C%EB%93%9C",
+    "https://www.thezoereport.com/beauty/fall-2026-makeup-trends"
+   ]
+  },
+  {
+   "name": "PDRN 세럼 루틴",
+   "en": "PDRN serum routine",
+   "kind": "스킨케어",
+   "what": "PDRN이 든 앰플이나 크림을 매일 루틴에 넣어 회복과 탄력을 노린다. 연어 유래 대신 식물, 미생물 유래 제품도 늘고 있다.",
+   "where": [
+    "KR",
+    "US",
+    "JP"
+   ],
+   "since": "2026-07",
+   "goods": [
+    "PDRN 앰플",
+    "PDRN 크림",
+    "토너 패드"
+   ],
+   "google": [
+    "PDRN serum",
+    "PDRN 美容液"
+   ],
+   "naver": [
+    "PDRN 앰플",
+    "비건 PDRN"
+   ],
+   "src": [
+    "https://cosmeticsbusiness.com/loreal-primark-pdrn-mainstream-ordinary-medik8-clinique-dior-byoma",
+    "https://cosmeticsbusiness.com/cosmetics-business-picks-5-beauty-trends-that-defined-2026",
+    "https://maquia.hpplus.jp/skincare/news/120818/"
+   ]
+  },
+  {
+   "name": "앰플과 미용기기 홈케어",
+   "en": "Ampoule plus home device",
+   "kind": "스킨케어",
+   "what": "앰플을 바른 뒤 가정용 미용기기로 윤곽과 탄력을 관리하고 크림으로 마무리한다. 얼굴과 목까지 함께 바른다.",
+   "where": [
+    "KR"
+   ],
+   "since": "2026-09",
+   "goods": [
+    "미용기기",
+    "앰플",
+    "캡슐 크림"
+   ],
+   "google": [
+    "Medicube Booster Pro",
+    "korean skincare device"
+   ],
+   "naver": [
+    "뷰티 디바이스",
+    "부스터프로"
+   ],
+   "src": [
+    "https://www.vogue.co.kr/2026/09/07/%EC%9A%94%EC%A6%98-%EA%B4%91%EC%B1%84%ED%94%BC%EB%B6%80%EB%8A%94-%EC%9D%B4%EB%A0%87%EA%B2%8C-%EB%A7%8C%EB%93%A0%EB%8B%A4"
+   ]
+  },
+  {
+   "name": "젤리 미스트 수분 충전",
+   "en": "Jelly mist",
+   "kind": "스킨케어",
+   "what": "용기 안에서는 젤이고 뿌리면 액체로 나오는 미스트를 낮 동안 덧뿌린다. 얇은 막이 남아 수분이 오래간다는 점을 내세운다.",
+   "where": [
+    "KR",
+    "US"
+   ],
+   "since": "2026-07",
+   "goods": [
+    "젤리 미스트",
+    "세럼 미스트"
+   ],
+   "google": [
+    "jelly mist"
+   ],
+   "naver": [
+    "젤리 미스트"
+   ],
+   "src": [
+    "https://www.allurekorea.com/2026/07/17/%EC%9A%94%EC%A6%98-%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%B4-%EC%96%BC%EA%B5%B4%EC%97%90-%EC%A0%A4%EB%A6%AC%EB%A5%BC-%EB%BF%8C%EB%A6%AC%EB%8A%94-%EC%9D%B4%EC%9C%A0",
+    "https://www.mamabella.uk/jelly-mist-k-beauty-skincare-trend-best-uk/"
+   ]
+  },
+  {
+   "name": "그라인딩 스킨케어",
+   "en": "Grinding skincare",
+   "kind": "스킨케어",
+   "what": "단단한 클렌징 밤이나 크림을 쓸 만큼만 갈거나 깎아 쓴다. 고농축 세럼을 얇은 패치 모양으로 떼어 붙이는 제품도 있다.",
+   "where": [
+    "KR"
+   ],
+   "since": "2026-09",
+   "goods": [
+    "클렌징 밤",
+    "슬라이스 세럼",
+    "하이드로겔 패치"
+   ],
+   "google": [
+    "grinding cleansing balm"
+   ],
+   "naver": [
+    "그라인딩 클렌징밤",
+    "슬라이스 세럼"
+   ],
+   "src": [
+    "https://www.harpersbazaar.co.kr/article/1910327"
+   ]
+  },
+  {
+   "name": "윈터 플러시 블러셔",
+   "en": "Winter flush blush",
+   "kind": "메이크업",
+   "what": "라즈베리, 크림슨 같은 차가운 색의 크림 블러셔를 광대 높이 바른다. 코끝에도 살짝 얹어 추위에 상기된 느낌을 낸다.",
+   "where": [
+    "US"
+   ],
+   "since": "2026-12",
+   "goods": [
+    "크림 블러셔",
+    "리퀴드 블러셔"
+   ],
+   "google": [
+    "winter flush blush",
+    "cold girl blush"
+   ],
+   "naver": [
+    "윈터 블러셔",
+    "쿨톤 핑크 블러셔"
+   ],
+   "src": [
+    "https://www.ynetnews.com/culture/lifestyle/article/bjnvzdpbqe",
+    "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/"
+   ]
+  }
+ ],
+ "tiktok": [
+  {
+   "tag": "#koreanglassskin",
+   "what": "유리알처럼 매끈하고 촉촉한 피부를 만드는 단계별 K뷰티 루틴 영상이다. 2026년 10월 겨울 보습 영상에서도 함께 쓰였다.",
+   "goods": [
+    "세럼",
+    "크림",
+    "마스크"
+   ],
+   "src": [
+    "https://syncly.app/social-index/trends/winter-skincare-2026-10",
+    "https://newengen.com/insights/tiktok-skincare-trends/"
+   ]
+  },
+  {
+   "tag": "#pdrn",
+   "what": "PDRN 성분 제품을 설명하고 써 보는 영상 묶음이다. 비건 PDRN에 대한 관심도 틱톡에서 크게 늘었다.",
+   "goods": [
+    "PDRN 앰플",
+    "PDRN 크림"
+   ],
+   "src": [
+    "https://syncly.app/social-index/trends/winter-skincare-2026-10",
+    "https://cosmeticsbusiness.com/cosmetics-business-picks-5-beauty-trends-that-defined-2026"
+   ]
+  },
+  {
+   "tag": "#jellymist",
+   "what": "젤이 액체로 뿌려지는 K뷰티 미스트를 보여주는 유행이다. 수분과 광택을 강조한다.",
+   "goods": [
+    "젤리 미스트"
+   ],
+   "src": [
+    "https://www.mamabella.uk/jelly-mist-k-beauty-skincare-trend-best-uk/"
+   ]
+  },
+  {
+   "tag": "#toastymakeup",
+   "what": "구릿빛, 테라코타 색으로 볼, 눈, 입술을 따뜻하게 맞추는 화장이다. 가을에 다시 언급됐다.",
+   "goods": [
+    "브론저",
+    "블러셔",
+    "립 오일"
+   ],
+   "src": [
+    "https://www.cultbeauty.co.uk/blog/toasty-makeup/",
+    "https://newengen.com/insights/tiktok-makeup-trends/"
+   ]
+  },
+  {
+   "tag": "#antiblush",
+   "what": "피부색에 가까운 차분한 색으로 혈색만 옅게 더하는 화장이다. 선명한 블러셔 유행의 반대쪽 흐름이다.",
+   "goods": [
+    "뉴트럴 블러셔"
+   ],
+   "src": [
+    "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/",
+    "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
+   ],
+   "loose": true
+  },
+  {
+   "tag": "#eyemaxxing",
+   "what": "눈동자 색과 대비되는 색이나 선명한 라인으로 눈을 키워 보이게 하는 유행이다.",
+   "goods": [
+    "아이라이너",
+    "아이섀도"
+   ],
+   "src": [
+    "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/",
+    "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
+   ],
+   "loose": true
+  },
+  {
+   "tag": "#skinimalism",
+   "what": "세안제, 보습제, 선크림 세 단계만으로 루틴을 줄여 보여주는 유행이다.",
+   "goods": [
+    "클렌저",
+    "보습제",
+    "선크림"
+   ],
+   "src": [
+    "https://newengen.com/insights/tiktok-skincare-trends/"
+   ],
+   "loose": true
+  }
+ ],
+ "media": [
+  {
+   "name": "얼루어 코리아",
+   "kind": "매거진",
+   "url": "https://www.allurekorea.com/beauty/",
+   "feed": "https://www.allurekorea.com/category/beauty/feed/",
+   "insta": "allurekorea",
+   "only_beauty": true
+  },
+  {
+   "name": "보그 코리아",
+   "kind": "매거진",
+   "url": "https://www.vogue.co.kr/beauty/",
+   "feed": "https://www.vogue.co.kr/category/beauty/feed/",
+   "insta": "VOGUEKOREA",
+   "only_beauty": true
+  },
+  {
+   "name": "엘르 코리아",
+   "kind": "매거진",
+   "url": "https://www.elle.co.kr/beauty",
+   "feed": "https://www.elle.co.kr/rss",
+   "insta": "ellekorea",
+   "only_beauty": false
+  },
+  {
+   "name": "하퍼스 바자 코리아",
+   "kind": "매거진",
+   "url": "https://www.harpersbazaar.co.kr/beauty",
+   "feed": "https://www.harpersbazaar.co.kr/rss",
+   "insta": "harpersbazaarkorea",
+   "only_beauty": false
+  },
+  {
+   "name": "코스모폴리탄 코리아",
+   "kind": "매거진",
+   "url": "https://www.cosmopolitan.co.kr/beauty",
+   "feed": "https://www.cosmopolitan.co.kr/rss",
+   "insta": "cosmopolitankorea",
+   "only_beauty": false
+  },
+  {
+   "name": "W 코리아",
+   "kind": "매거진",
+   "url": "https://www.wkorea.com/beauty/",
+   "feed": "https://www.wkorea.com/category/beauty/feed/",
+   "insta": "wkorea",
+   "only_beauty": true
+  },
+  {
+   "name": "마리끌레르 코리아",
+   "kind": "매거진",
+   "url": "https://www.marieclairekorea.com/category/beauty/",
+   "feed": "https://www.marieclairekorea.com/category/beauty/feed/",
+   "insta": "marieclairekorea",
+   "only_beauty": true
+  },
+  {
+   "name": "싱글즈",
+   "kind": "매거진",
+   "url": "https://www.singleskorea.com/",
+   "feed": "https://www.singleskorea.com/rss",
+   "insta": "singlesmagazine",
+   "only_beauty": false
+  },
+  {
+   "name": "아이즈매거진",
+   "kind": "매거진",
+   "url": "https://www.eyesmag.com/category/beauty/all",
+   "feed": "",
+   "insta": "eyesmag",
+   "only_beauty": true
+  },
+  {
+   "name": "Allure",
+   "kind": "해외",
+   "url": "https://www.allure.com/",
+   "feed": "https://www.allure.com/feed/rss",
+   "insta": "allure",
+   "only_beauty": true
+  },
+  {
+   "name": "Byrdie",
+   "kind": "해외",
+   "url": "https://www.byrdie.com/",
+   "feed": "",
+   "insta": "",
+   "only_beauty": true
+  },
+  {
+   "name": "Glossy",
+   "kind": "해외",
+   "url": "https://www.glossy.co/beauty/",
+   "feed": "https://www.glossy.co/beauty/feed/",
+   "insta": "glossyco",
+   "only_beauty": true
+  },
+  {
+   "name": "BeautyMatter",
+   "kind": "해외",
+   "url": "https://beautymatter.com/articles",
+   "feed": "",
+   "insta": "beautymatterofficial",
+   "only_beauty": true
+  },
+  {
+   "name": "WWD Beauty",
+   "kind": "해외",
+   "url": "https://wwd.com/beauty-industry-news/",
+   "feed": "https://wwd.com/beauty-industry-news/feed/",
+   "insta": "wwd",
+   "only_beauty": true
+  },
+  {
+   "name": "Cosmetics Business",
+   "kind": "해외",
+   "url": "https://cosmeticsbusiness.com/",
+   "feed": "https://cosmeticsbusiness.com/rss",
+   "insta": "cosmeticsbusiness",
+   "only_beauty": true
+  },
+  {
+   "name": "WWDJAPAN Beauty",
+   "kind": "해외",
+   "url": "https://www.wwdjapan.com/category/beauty",
+   "feed": "https://www.wwdjapan.com/category/beauty/feed",
+   "insta": "wwd_jp",
+   "only_beauty": true
+  },
+  {
+   "name": "코스모닝",
+   "kind": "업계지",
+   "url": "https://www.cosmorning.com/",
+   "feed": "https://www.cosmorning.com/data/rss/news.xml",
+   "insta": "cosmorning",
+   "only_beauty": true
+  },
+  {
+   "name": "장업신문",
+   "kind": "업계지",
+   "url": "https://www.jangup.com/",
+   "feed": "https://www.jangup.com/rss/allArticle.xml",
+   "insta": "",
+   "only_beauty": true
+  },
+  {
+   "name": "CMN",
+   "kind": "업계지",
+   "url": "https://www.cmn.co.kr/",
+   "feed": "https://www.cmn.co.kr/rss/naver_rss.asp",
+   "insta": "cmnkorea",
+   "only_beauty": true
+  },
+  {
+   "name": "뷰티누리",
+   "kind": "업계지",
+   "url": "https://www.beautynury.com/",
+   "feed": "https://www.beautynury.com/rss",
+   "insta": "beautynury_official",
+   "only_beauty": true
+  }
+ ],
+ "gaps": [
+  "TikTok Creative Center 공개 화면에서 해시태그 목록이 보이지 않아 조회수와 순위를 확인하지 못했다.",
+  "#antiblush, #eyemaxxing, #undereyeblush, #skinimalism은 기사의 트렌드 이름을 해시태그 모양으로 옮긴 것이며 태그 표기 자체는 확인하지 못했다.",
+  "#undereyeblush 근거 기사는 2026년 2월 것이라 하반기 흐름은 확인이 약하다.",
+  "오버나이트 콜라겐 마스크는 하반기 기사(월 확인)를 충분히 확보하지 못해 looks에서 뺐다.",
+  "Google Trends, Pinterest 수치는 조회하지 않았다. 검색어는 기사 표현을 바탕으로 정한 후보라 검색량 확인이 필요하다.",
+  "일본의 하반기 스킨케어 루틴 유행 기사는 PDRN 신제품 외에는 확보가 약하다.",
+  "Cosmetics Design-Asia는 누리집이 curl과 크롬 모두에서 404라 매체 목록에서 뺐다.",
+  "Byrdie는 RSS가 403이라 feed를 비웠고, 인스타그램 계정도 확인하지 못했다. 장업신문 인스타그램 계정은 미확인이다.",
+  "Global News와 일부 해외 기사는 제휴 링크가 있는 상품 소개 성격이다."
+ ]
+}

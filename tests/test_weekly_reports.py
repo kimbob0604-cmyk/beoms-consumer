@@ -134,6 +134,19 @@ class Digest(unittest.TestCase):
         self.assertEqual([(f['n'], f['k']) for f in got], [('시험화장품', 2), ('보기코스', 1)])
 
 
+class Gated(unittest.TestCase):
+    def test_login_only_broker_gets_its_own_site_link_instead_of_a_dead_pdf_link(self):
+        r = {'id': '20261223-notondisk00', 'date': '2026-12-23', 'broker': '신한투자증권', 'title': '시험 제목', 'url': 'https://example.com/a.pdf',
+             'series': None, 'kind': 'note', 'from': '알파스퀘어'}
+        card = wr.digest(r, [])
+        self.assertFalse(card['parsed'])
+        self.assertIn('shinhansec.com', card['url'])
+        self.assertIn('로그인', card['gate'])
+        other = wr.digest({**r, 'broker': '시험증권'}, [])
+        self.assertEqual(other['url'], 'https://example.com/a.pdf')
+        self.assertNotIn('gate', other)
+
+
 class Wiring(unittest.TestCase):
     def test_reports_stay_on_this_computer(self):
         src = (BASE / 'publish.py').read_text(encoding='utf-8')

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'stocks.html', 'calls.html']
+PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'industry.html', 'stocks.html', 'calls.html']
 
 DATA = {
     'consumer.json': {

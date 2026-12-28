@@ -9,7 +9,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'stocks.html', 'calls.html']
+PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'industry.html', 'stocks.html', 'calls.html']
 CSS = (ROOT / 'public' / 'css' / 'theme.css').read_text(encoding='utf-8')
 
 

@@ -43,6 +43,10 @@ ALPHA = 'https://api.alphasquare.co.kr/data/v2/issue/market?issue_type=industry&
 HANK = 'https://consensus.hankyung.com/analysis/list?skinType=industry&sdate={s}&edate={e}&search_text={q}&now_page={p}'
 HANK_PDF = 'https://consensus.hankyung.com/analysis/downpdf?report_idx='
 HANK_WORDS = ('화장품', '뷰티', 'Beauty')
+# 원문을 자기 누리집에서 로그인한 사람에게만 여는 증권사. 목록 원천에는 PDF 대신 누리집 화면이 저장돼 있다(2026-12-29 확인).
+# 한경컨센서스에도 올라오지 않는다. 로그인을 돌아가지 않고, 제목과 날짜만 싣고 열람할 곳을 적는다.
+# 사용자가 직접 받은 PDF 를 weekly/pdf/<id>/report.pdf 에 두면 다음 실행 때 다른 리포트와 똑같이 읽는다.
+GATED = {'신한투자증권': ('https://www.shinhansec.com/siw/insights/research/list/view-popup.do', '신한투자증권 누리집에서 로그인 뒤 열람')}
 
 BEAUTY = re.compile(r'화장품|뷰티|beauty|cosmetic|Retail-Cos|미용기기', re.I)
 WEEKLY = re.compile(r'weekly|위클리|주간|\d+월\s*\d주|인사이트\s*\(', re.I)
@@ -371,6 +375,8 @@ def digest(r: dict, firms: list[dict]) -> dict:
     card['week'] = (day - timedelta(days=day.weekday())).isoformat()
     txt, ocr = WK / 'parsed' / f"{r['id']}.zip", WK / 'parsed_ocr' / f"{r['id']}.zip"
     if not txt.exists() and not ocr.exists():
+        if r['broker'] in GATED and not (WK / 'pdf' / r['id'] / 'report.pdf').exists():
+            card['url'], card['gate'] = GATED[r['broker']]
         return {**card, 'parsed': False}
     blocks, doc = read_blocks(txt) if txt.exists() else ([], {})
     by_ocr = not blocks or (ocr.exists() and body_garbled(blocks))
