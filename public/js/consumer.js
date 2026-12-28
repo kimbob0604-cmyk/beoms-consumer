@@ -1127,7 +1127,7 @@
       health.fail();
       document.dispatchEvent(new CustomEvent('cs:fail'));
       $('msg').hidden = false;
-      $('msg').textContent = '소비재 데이터를 불러오지 못했습니다. 처음이면 python3 collect_trade.py && python3 build_consumer.py';
+      $('msg').textContent = '소비재 데이터를 불러오지 못했습니다. 위의 \'다시 받기\'를 눌러 주세요.';
       if (manual) UI.toast('자료를 불러오지 못했습니다', { kind: 'error', key: 'refresh' });
       return;
     }

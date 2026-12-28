@@ -363,7 +363,8 @@
     } catch (e) {
       health.fail();
       $('msg').hidden = false;
-      $('msg').textContent = '화장품 자료를 불러오지 못했습니다. python3 build_beauty.py';
+      $('msg').textContent = '화장품 자료를 불러오지 못했습니다. 위의 \'다시 받기\'를 눌러 주세요.';
+      console.error('beauty.json 받기 실패:', e);
       return;
     }
     render();
