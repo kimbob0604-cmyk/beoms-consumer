@@ -74,6 +74,7 @@ STEPS = [
     # 증권사 화장품 위클리: 알파스퀘어, 한경컨센서스 공개 목록에서 최근 한 달 화장품 리포트를 찾아 새 PDF 만 받고 MinerU 로 읽어 묶는다
     # (public/data/weekly.json, 그림은 public/data/weekly/). 재배포가 금지된 자료라 배포 목록에는 없다: 이 컴퓨터의 소식 탭에서만 보인다
     ('증권사 위클리', ['weekly_reports.py'], (0,), '증권사 위클리 목록 받기 실패: 지난 묶음 유지'),
+    ('업계', ['collect_industry.py'], (0,), '업계 매체 새 글 받기 실패: 지난 글 유지'),
 ]
 BUILD = ('소비재 빌드', ['build_consumer.py'], (0,), 'consumer.json 빌드 실패')
 # 빌드 뒤(환율을 consumer.json 에서 읽는다): 재무비율 → public/data/ratios.json. 원본이 아직 없으면 4

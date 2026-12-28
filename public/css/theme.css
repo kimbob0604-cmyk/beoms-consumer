@@ -337,3 +337,29 @@ main table.tbl td.cs-step small { display: block; font-size: 12px; font-weight: 
 .wk-c img { display: block; width: 100%; height: auto; background: #fff; border: 1px solid var(--grid); } .wk-c figcaption { margin-top: 6px; font-size: 12px; line-height: 1.5; }
 .wk-f { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 @media (max-width: 700px) { .wk-body { padding-left: 0; } .wk-b { width: auto; } }
+
+/* 업계 화면 (industry.js): 요즘 화장법, 틱톡 흐름, 매체 새 글, 산업 읽는 법 */
+.in-one { border-top: 1px solid var(--grid); } .in-one > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 13px 0; font-size: 14px; cursor: pointer; list-style: none; }
+.in-one > summary::-webkit-details-marker { display: none; } .in-one > summary:focus-visible { outline: 2px solid var(--field); outline-offset: 2px; }
+.in-name { flex: 0 1 300px; min-width: 0; } .in-name small { margin-left: 6px; font-weight: 400; } .in-tags { flex: 1 1 160px; min-width: 0; }
+.in-trend { display: flex; align-items: center; gap: 12px; margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; } .in-spark { color: var(--muted); flex: none; }
+.in-now .up { color: var(--up); } .in-now .down { color: var(--down); }
+.in-body { padding: 0 0 18px; max-width: 860px; display: grid; gap: 8px; } .in-body p { margin: 0; line-height: 1.7; font-size: 14px; } .in-body a { margin-right: 12px; white-space: nowrap; }
+.in-foot { margin: 18px 0 0; max-width: 860px; line-height: 1.6; }
+.in-live { margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; font-size: 14px; } .in-tag { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.in-press { list-style: none; margin: 0; padding: 0; } .in-press li { display: flex; gap: 14px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--grid); font-size: 14px; line-height: 1.5; }
+.in-d { flex: none; width: 44px; font-variant-numeric: tabular-nums; } .in-src { flex: none; width: 132px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .in-press a { min-width: 0; color: inherit; text-decoration: none; } .in-press a:hover { text-decoration: underline; }
+.in-more { margin: 14px 0 0; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.in-chapter > summary { align-items: baseline; } .in-no { flex: none; width: 22px; font-variant-numeric: tabular-nums; } .in-chapter .in-name { flex: 0 0 200px; } .in-lead { flex: 1 1 320px; min-width: 0; font-size: 13px; line-height: 1.5; }
+.in-chapter .in-body, .in-sources .in-srclist { padding-left: 40px; }
+.in-points { margin: 0; display: grid; gap: 0; } .in-points > div { display: grid; grid-template-columns: 180px 1fr; gap: 18px; padding: 11px 0; border-top: 1px solid var(--grid); } .in-points > div:first-child { border-top: 0; }
+.in-points dt { font-weight: 600; font-size: 14px; } .in-points dd { margin: 0; font-size: 14px; line-height: 1.7; }
+.in-cites { white-space: nowrap; } .in-cite { display: inline-block; margin: 0 0 0 4px; font-size: 11px; color: var(--muted); text-decoration: none; vertical-align: super; line-height: 1; } .in-cite:hover { text-decoration: underline; }
+.in-terms { margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--grid); display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 28px; font-size: 13px; }
+.in-terms > div { display: flex; gap: 10px; align-items: baseline; } .in-terms dt { flex: none; font-weight: 600; } .in-terms dd { margin: 0; color: var(--muted); line-height: 1.55; }
+.in-srclist { margin: 0 0 16px; font-size: 13px; line-height: 1.9; max-width: 900px; } .in-srclist li.hit { background: color-mix(in srgb, var(--field) 22%, transparent); }
+@media (max-width: 700px) {
+  .in-trend { margin-left: 0; flex-basis: 100%; } .in-name, .in-chapter .in-name { flex: 1 1 100%; } .in-tags { flex-basis: 100%; }
+  .in-points > div { grid-template-columns: 1fr; gap: 4px; } .in-chapter .in-body, .in-sources .in-srclist { padding-left: 0; } .in-sources .in-srclist { padding-left: 22px; }
+  .in-press li { flex-wrap: wrap; gap: 2px 10px; } .in-src { width: auto; } .in-press a { flex-basis: 100%; }
+}

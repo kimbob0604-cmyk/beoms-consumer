@@ -923,7 +923,7 @@
     const day = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
     const one = (r, open) => {
       const head = `<span class="wk-d">${day(r.date)}</span><span class="wk-b">${U.esc(r.broker)}</span><span class="wk-t">${U.esc(r.series && r.title.startsWith(r.series) ? r.title : r.title)}</span>${r.kind === 'weekly' ? '<span class="pill">주간</span>' : ''}`;
-      if (!r.parsed) return `<div class="wk-one wk-bare">${head}<a class="muted" href="${U.esc(r.url)}" target="_blank" rel="noopener">원문 ↗</a><span class="muted small">아직 읽지 않음</span></div>`;
+      if (!r.parsed) return `<div class="wk-one wk-bare">${head}<a class="muted" href="${U.esc(r.url)}" target="_blank" rel="noopener">원문 ↗</a><span class="muted small">${r.gate ? U.esc(r.gate) : '아직 읽지 않음'}</span></div>`;
       const firms = (r.firms || []).filter(f => data.stocks.some(s => s.c === f.c));
       return `<details class="wk-one"${open ? ' open' : ''}><summary>${head}</summary>
         <div class="wk-body">

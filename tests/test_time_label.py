@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import dash  # noqa: E402  (배포본과 로컬 화면이 쓰는 util.js 가 있는 곳)
 ZONES = ['Asia/Seoul', 'America/Los_Angeles', 'UTC']
-PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'stocks.html', 'calls.html']
+PAGES = ['index.html', 'beauty.html', 'export.html', 'demand.html', 'industry.html', 'stocks.html', 'calls.html']
 CASES = [
     ('2026-12-17T02:10:19+09:00', '12/17(목) 02:10'),
     ('2026-12-16T17:10:19Z', '12/17(목) 02:10'),
