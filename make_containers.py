@@ -1,14 +1,14 @@
 """
-상표 없는 용기 그림 여섯 종을 Blender 로 그린다 → public/assets/containers/<이름>.webp (투명 배경).
+상표 없는 용기 그림 여덟 종을 Blender 로 그린다 → public/assets/containers/<이름>.webp (투명 배경).
 
 제품 사진이 없는 회사(원료, 용기, ODM, 유통)도 홈 무대와 라인업에 설 수 있게 하는 그림이다. 실제 제품이 아니고 상표, 글자, 무늬가 없다.
 흰 무광 몸통에 은색 마감 한 가지로 그려서 화면이 그 회사 단계의 색면 위에 올려도 어울린다. 바닥 그림자는 그리지 않는다(화면이 그린다).
 
-  blender -b -P make_containers.py              # 여섯 종 모두, PNG 로 그린 뒤 cwebp 로 줄인다
+  blender -b -P make_containers.py              # 여덟 종 모두, PNG 로 그린 뒤 cwebp 로 줄인다
   blender -b -P make_containers.py -- jar tube  # 고른 것만
 
-이름: dropper(스포이트 병), pump(펌프 병), tube(튜브), jar(크림 단지), compact(쿠션 팩트), carton(배송 상자).
-필요한 것: Blender 4 이상, cwebp(brew install webp). 그림 크기와 조명은 여섯 종이 같다.
+이름: dropper(스포이트 병), pump(펌프 병), tube(튜브), jar(크림 단지), compact(쿠션 팩트), carton(배송 상자), lip(립스틱), pouch(마스크팩 봉지).
+필요한 것: Blender 4 이상, cwebp(brew install webp). 그림 크기와 조명은 여덟 종이 같다.
 """
 
 import math
@@ -91,7 +91,7 @@ def rounded(r, h, edge):
     return [(0, 0)] + arc(r - edge, edge, -math.pi / 2, 0) + arc(r - edge, h - edge, 0, math.pi / 2) + [(0, h)]
 
 
-# ---------- 여섯 종 ----------
+# ---------- 여덟 종 ----------
 def dropper(m):
     lathe('body', [(0, 0), (0.30, 0), (0.34, 0.03), (0.34, 0.78), (0.31, 0.87), (0.17, 0.95), (0.15, 0.97), (0.15, 1.04), (0, 1.04)], m['white'])
     lathe('collar', [(0, 1.02), (0.175, 1.02), (0.185, 1.03), (0.185, 1.21), (0.175, 1.22), (0, 1.22)], m['silver'])
@@ -158,8 +158,48 @@ def carton(m):
     box('seam', (1.052, 0.006, 0.002), (0, 0.0, 0.6645), m['soft'])
 
 
-KINDS = {'dropper': dropper, 'pump': pump, 'tube': tube, 'jar': jar, 'compact': compact, 'carton': carton}
-TURN = {'pump': 38, 'carton': 34, 'tube': 12}        # 정면에서 돌려 놓는 각도(도)
+def lip(m):
+    """돌려 올린 립스틱: 흰 몸통, 은색 속통, 비스듬히 깎인 심."""
+    lathe('base', rounded(0.20, 0.74, 0.03), m['white'])
+    lathe('sleeve', [(0, 0.73), (0.165, 0.73), (0.17, 0.74), (0.17, 1.06), (0.165, 1.07), (0, 1.07)], m['silver'])
+    bm = bmesh.new()
+    n, steps, r, low = SEGMENTS, 24, 0.135, 1.06
+    rings = []
+    for s in range(steps + 1):
+        t = s / steps
+        rings.append([bm.verts.new((r * math.cos(math.tau * k / n), r * math.sin(math.tau * k / n),
+                                    low + t * (0.36 + 0.20 * math.cos(math.tau * k / n))))        # 한쪽이 더 높은 비스듬한 끝
+                      for k in range(n)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n):
+            bm.faces.new((a[k], a[(k + 1) % n], b[(k + 1) % n], b[k]))
+    bm.faces.new(rings[-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new('bullet')
+    bm.to_mesh(mesh)
+    bm.free()
+    obj = bpy.data.objects.new('bullet', mesh)
+    bpy.context.collection.objects.link(obj)
+    finish(obj, m['soft'], bevel=0.012)
+
+
+def pouch(m):
+    """세워 둔 마스크팩 봉지: 얇고 납작한 몸에 위아래로 눌러 붙인 띠."""
+    box('body', (0.96, 0.03, 1.30), (0, 0, 0.65), m['white'], bevel=0.012)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=SEGMENTS, ring_count=32, radius=1, location=(0, 0, 0.65))
+    puff = bpy.context.object                         # 가운데가 살짝 부푼 면
+    puff.name, puff.scale = 'puff', (0.455, 0.0215, 0.585)
+    bpy.ops.object.transform_apply(scale=True)
+    finish(puff, m['white'])
+    for name, z in (('seal-top', 1.245), ('seal-bottom', 0.055)):
+        box(name, (0.962, 0.034, 0.085), (0, 0, z), m['soft'], bevel=0.004)
+    for obj in list(bpy.context.collection.objects):
+        if obj.type == 'MESH':
+            obj.matrix_world = Matrix.Rotation(math.radians(-7), 4, 'X') @ obj.matrix_world
+
+
+KINDS = {'dropper': dropper, 'pump': pump, 'tube': tube, 'jar': jar, 'compact': compact, 'carton': carton, 'lip': lip, 'pouch': pouch}
+TURN = {'pump': 38, 'carton': 34, 'tube': 12, 'lip': -28, 'pouch': 22}        # 정면에서 돌려 놓는 각도(도)
 
 
 # ---------- 장면 ----------

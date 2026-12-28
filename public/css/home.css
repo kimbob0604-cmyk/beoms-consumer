@@ -10,7 +10,7 @@
 .hero-in { position: relative; max-width: 1440px; margin: 0 auto; padding: 0 40px; min-height: 476px; }
 .hero-copy { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; width: 56%; min-height: 476px; padding: 28px 0 20px; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
-.hm-eye { display: flex; align-items: center; gap: 14px; margin: 0 0 20px; font-size: 12px; font-weight: 500; letter-spacing: .22em; color: color-mix(in oklab, var(--on-deep) 76%, transparent); }
+.hm-eye { display: flex; align-items: center; gap: 14px; margin: 0 0 20px; font-size: 12px; font-weight: 500; letter-spacing: .06em; color: color-mix(in oklab, var(--on-deep) 76%, transparent); }
 .hm-eye::before { content: ""; width: 32px; height: 1px; background: currentColor; }
 .hero h1 { margin: 0; font-size: clamp(56px, 7.4vw, 108px); font-weight: 200; line-height: 1.04; letter-spacing: -.055em; white-space: nowrap; }
 .hm-product { margin: 14px 0 30px; font-size: 17px; letter-spacing: -.01em; color: color-mix(in oklab, var(--on-deep) 84%, transparent); }
@@ -51,12 +51,12 @@
 .hero-foot > * { max-width: 1440px; margin: 0 auto; padding: 0 40px; }
 .hero-foot .hero-bar { padding-top: 8px; } .hero-foot .shades { padding-bottom: 14px; }
 .shades ul { display: flex; gap: 4px; margin: 0 -8px; padding: 8px 4px; list-style: none; overflow-x: auto; scrollbar-width: none; }
-.shades li { flex: 1 0 66px; min-width: 0; }
+.shades li { flex: 1 0 84px; min-width: 0; }
 .shades button { display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; padding: 4px 0; border: 0; background: none; color: var(--on-deep); cursor: pointer; font-size: 12px; line-height: 1.35; }
 .shades i { width: 30px; height: 30px; margin-bottom: 7px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, color-mix(in oklab, var(--tone) 52%, #fff) 0%, var(--tone) 46%, color-mix(in oklab, var(--tone) 58%, #17141a) 100%); box-shadow: 0 6px 10px -4px rgba(6, 4, 8, .7); transition: transform .4s var(--ease), box-shadow .3s; }
 .shades button:hover i { transform: scale(1.1); }
 .shades [aria-pressed="true"] i { transform: scale(1.14); box-shadow: 0 0 0 3px var(--field-deep), 0 0 0 4px var(--on-deep), 0 6px 10px -4px rgba(6, 4, 8, .7); }
-.shades span { max-width: 100%; white-space: nowrap; color: color-mix(in oklab, var(--on-deep) 82%, transparent); } .shades b { font-weight: 500; } .shades [aria-pressed="true"] span { font-weight: 600; color: var(--on-deep); }
+.shades span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: color-mix(in oklab, var(--on-deep) 82%, transparent); } .shades b { font-weight: 500; } .shades [aria-pressed="true"] span { font-weight: 600; color: var(--on-deep); }
 
 .hm-status { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; font-weight: 500; letter-spacing: .04em; }
 .hm-status i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .5; }
@@ -82,20 +82,22 @@
 
 /* ---------- 종목 판정표 ---------- */
 main table.bd { font-size: 14px; }
-main table.bd thead th { padding: 10px 7px; white-space: nowrap; }
+main table.bd thead th { padding: 10px 5px; white-space: nowrap; }
 .bd thead button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .bd thead button:hover { text-decoration: underline; text-underline-offset: 4px; }
 .bd thead i { margin-left: 4px; font-style: normal; }
-main table.bd tbody td, main table.bd tbody th { padding: 12px 7px; white-space: nowrap; vertical-align: middle; }
-.bd tbody th { text-align: left; font-weight: 600; } .bd tbody th a { text-decoration: none; } .bd tbody th a:hover { text-decoration: underline; }
+main table.bd tbody td, main table.bd tbody th { padding: 12px 5px; white-space: nowrap; vertical-align: middle; }
+.bd tbody th { text-align: left; font-weight: 600; } main table.bd tbody th, main table.pf tbody th { font-size: 14px; color: var(--text); } .bd tbody th a { text-decoration: none; } .bd tbody th a:hover { text-decoration: underline; }
 .bd tbody th small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .bd b { font-weight: 500; } .bd b.in { color: var(--muted); font-weight: 400; }
 .bd-fit { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--sub); }
 .bd-fit::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .bd-fit.ok { color: var(--text); font-weight: 600; } .bd-fit.ok::before { background: var(--ok); } .bd-fit.weak::before { background: var(--warn); } .bd-fit.none::before { background: none; box-shadow: inset 0 0 0 1px var(--muted); }
-main table.bd td.bd-read { white-space: normal; min-width: 150px; padding-right: 0; }
+main table.bd td.bd-read { white-space: normal; min-width: 132px; padding-right: 0; }
 .bd-tag { display: inline-block; margin: 2px 5px 2px 0; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; line-height: 1.5; color: var(--sub); white-space: nowrap; }
 .bd-tag.hot { border-color: var(--up); color: var(--up); } .bd-tag.cold { border-color: var(--down); color: var(--down); }
-.bd-tag.lead, .bd-tag.up { border-color: var(--ok); color: var(--ok); } .bd-tag.hold, .bd-tag.down { border-color: var(--warn); color: var(--warn); }
+/* 오르는 쪽은 숫자와 같은 --up, 내리는 쪽은 --down. 초록과 주황은 자료 상태(정상, 오래됨)에만 쓴다 */
+.bd-tag.lead, .bd-tag.up { border-color: var(--up); color: var(--up); } .bd-tag.hold, .bd-tag.down { border-color: var(--down); color: var(--down); }
+.bd-tag.flag { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); color: var(--text); }
 .bd-tag.gap { border-color: var(--text); color: var(--text); }
 /* 꼬리표 검증 표: 판정표와 같은 표. 첫 줄(아무 날)이 견줄 기준 */
 main table.pf tbody th { white-space: normal; min-width: 220px; } .pf tbody th small { max-width: 34ch; }
@@ -159,7 +161,7 @@ main table.pf tbody td { vertical-align: top; } .pf tr.pf-base th, .pf tr.pf-bas
 .mall-at i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); } .mall.late .mall-at i { background: var(--warn); } .mall.late .mall-at { color: var(--warn); }
 .mall-at span { flex-basis: 100%; color: var(--muted); }
 .mall ol { margin: 0; padding: 0; list-style: none; } .mall li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.45; color: var(--sub); }
-.mall.late ol { opacity: .62; }
+.mall.late ol { color: var(--muted); } .mall.late ol b, .mall.late ol a { color: inherit; }
 .mall li.own { color: var(--text); }
 .mall li p { flex: 1; } .mall .mv { flex: none; align-self: flex-start; font-style: normal; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--muted); }
 .mall .mv.up { color: var(--up); } .mall .mv.down { color: var(--down); } .mall .mv.new { color: var(--text); }
@@ -215,3 +217,11 @@ main table.pf tbody td { vertical-align: top; } .pf tr.pf-base th, .pf tr.pf-bas
   .export-line { --pool: 46% 34%; --pool-at: 100% 0%; --veil: 62%; } .export-line a { padding: 36px 22px; } .export-line p { max-width: none; }
   .heads li { grid-template-columns: 1fr auto; gap: 2px 12px; padding: 15px 0; } .heads a { grid-column: 1 / -1; grid-row: 2; font-size: 16px; }
 }
+
+/* 2026-12-29 판정표: 작은 글씨의 주의 표시, 접어 둔 설명 */
+.bd td small.warn { color: var(--warn); }
+.hm-more { margin: 10px 0 0; max-width: 92ch; font-size: 13px; color: var(--sub); }
+.hm-more summary { display: inline-flex; align-items: center; min-height: 32px; cursor: pointer; color: var(--text); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--line); list-style: none; }
+.hm-more summary::-webkit-details-marker { display: none; } .hm-more summary::after { content: "+"; margin-left: 8px; } .hm-more[open] summary::after { content: "−"; }
+.hm-more p { margin: 8px 0 0; line-height: 1.65; }
+@media (max-width: 760px) { .hm-more summary { min-height: 44px; } .bd tbody th a { display: inline-flex; align-items: center; min-height: 44px; } .shades li { flex: 0 0 84px; } }

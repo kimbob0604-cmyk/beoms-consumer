@@ -72,8 +72,12 @@ class Answers(unittest.TestCase):
     def test_estimate_inside_error_band_is_not_a_signal(self):
         nb = {'q': '2026Q4', 'mix': {'mae': 0.08}, 'progress': [{'done': True}, {'done': False}, {'done': False}]}
         f = lambda gap: {'n': '가', 'nc': {'gap': gap}}
-        self.assertEqual(B.next_answer([f(0.05), f(-0.07)], nb)['a'], '추정 있는 2곳 모두 오차 안 — 다르다고 말할 근거 없음')
-        self.assertEqual(B.next_answer([{'n': '나', 'nc': {'gap': 0.12, 'mae': 0.16}}], nb)['a'], '추정 있는 1곳 모두 오차 안 — 다르다고 말할 근거 없음')
+        self.assertEqual(B.next_answer([f(0.05), f(-0.07)], nb)['a'], '매출은 추정 있는 2곳 모두 오차 안 — 다르다고 말할 근거 없음')
+        self.assertEqual(B.next_answer([{'n': '나', 'nc': {'gap': 0.12, 'mae': 0.16}}], nb)['a'], '매출은 추정 있는 1곳 모두 오차 안 — 다르다고 말할 근거 없음')
+        thin = B.next_answer([{'n': '다', 'nc': {'gap': 0.01, 'w_exp': 0.05, 'out': True}}], nb)['why']
+        self.assertTrue(any('20% 미만' in w and '다' in w for w in thin))        # 수출이 거의 안 들어간 추정은 그렇게 적는다
+        self.assertTrue(any('외삽' in w for w in thin))
+        self.assertTrue(any('영업이익은 추정하지 않는다' in w for w in thin))
         self.assertEqual(B.next_answer([f(0.12), f(-0.01)], nb)['a'], '컨센서스 위: 가')
         self.assertIn('없음', B.next_answer([], nb)['a'])
 

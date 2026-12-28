@@ -590,6 +590,9 @@ def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm, mix: bool = F
             'x': r4(b['x']), 'g_exp': r4(b['g_exp']), 'est_exp': r1(b['est_exp']), 'g_season': r4(b['g_season']),
             'est_season': r1(b['est_season']), 'a': r4(b['a']), 'b': r4(b['b']), 'r2': r4(b['r2']), 'n': b['n'],
             'op': r1(op), 'exp_q': r1(eq[q]),
+            # 외삽: 이번 분기 수출 전년비가 직선을 맞춘 분기들의 범위 밖. pts4 = 최근 네 분기의 [수출 전년비, 매출 전년비]
+            'x_lo': r4(b.get('x_lo')), 'x_hi': r4(b.get('x_hi')), 'pts4': b.get('pts4'),
+            'out': bool(b.get('x') is not None and b.get('x_lo') is not None and not b['x_lo'] <= b['x'] <= b['x_hi']),
             'past': [{k: (r1(v) if k in ('est', 'act') else r4(v) if k != 'q' else v) for k, v in h.items()}
                      for h in (b.get('past') or NC.backcast(f['exp_q'], rev_q, b['w']))],
             **({'est_flow': r1(b['est_flow']), 'yoy_flow': r4(b['yoy_flow']), 'g_prev': r4(b['g_prev']), 'mix_w': b['mix_w'],

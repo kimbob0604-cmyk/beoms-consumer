@@ -154,7 +154,7 @@ main .seg { background: none; padding: 0; border-radius: 0; gap: 4px 18px; flex-
 main .seg button { padding: 6px 0; border-radius: 0; color: var(--muted); font-size: 14px; border: 0; border-bottom: 1.5px solid transparent; }
 main .seg button:hover { color: var(--text); }
 main .seg button.on { background: none; box-shadow: none; color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
-main .filters { display: flex; margin: 0 0 28px; padding: 0; background: none; border: 0; box-shadow: none; }
+main .filters { position: static; display: flex; margin: 0 0 28px; padding: 0; background: none; border: 0; box-shadow: none; }   /* 붙여 두면 배경이 없어 표 머리글과 글자가 포개진다 */
 main .filters[hidden] { display: none; }
 main .filters .seg { display: none; }                 /* 분야 고르기는 화장품 하나라 필요 없다 */
 main .filters input[type="search"] { width: 240px; height: 42px; padding: 0 2px; border: 0; border-bottom: 1.5px solid var(--text); border-radius: 0; background: none; font-size: 15px; }
@@ -281,3 +281,31 @@ html:active-view-transition-type(back)::view-transition-new(root) { animation: t
 .cs-lock input:focus { border-bottom-width: 3px; }
 .cs-lock button, .cs-lock button:hover { height: 50px; margin-top: 18px; border: 0; border-radius: 2px; background: var(--on-deep); color: var(--ink); font-size: 16px; font-weight: 600; }
 .cs-lock .down { color: inherit; font-weight: 600; }
+
+/* ---------- 2026-12-29 여섯 탭 맞춤: 옛 부품(consumer.css)의 상자, 굵은 글씨, 색칠 꼬리표를 새 체계로 ---------- */
+/* 꼬리표는 한 모양: 가는 테, 배경 없음, 12px (홈 .bd-tag 와 같은 값). 색은 테와 글자에만 */
+main :is(.cs-flag, .cs-fit, .pill, .mom-k, .news-k)[class] { display: inline-block; padding: 2px 9px; border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 12px; font-weight: 400; line-height: 1.5; color: var(--sub); white-space: nowrap; }
+main :is(.cs-flag.loss, .cs-flag.oploss, .cs-flag.error, .cs-flag.leverage, .cs-flag.liquidity)[class] { border-color: color-mix(in srgb, var(--warn) 70%, var(--line)); color: var(--text); }
+main .cs-fit.ok[class] { border-color: var(--text); color: var(--text); }
+main .pill.warn[class] { border-color: var(--warn); color: var(--warn); }
+/* 품목 카드: 색칠한 둥근 상자 대신 위쪽 가는 줄 */
+main .cs-g { background: none; border: 0; border-top: 1px solid var(--text); border-radius: 0; box-shadow: none; padding: 16px 0; }
+main .cs-g-main b { font-weight: 500; } main .cs-g-main small { font-size: 12px; }
+/* 밸류체인 기둥, 종목 상세, 계산기: 상자 속 상자를 걷고 가는 줄로 나눈다 */
+main .cs-stage, main .cs-chip, main .cs-detail, main .cs-calc { background: none; border-radius: 0; box-shadow: none; }
+main .cs-stage { border: 0; border-top: 1px solid var(--text); padding: 12px 0 0; }
+main .cs-chip { border: 0; border-bottom: 1px solid var(--hair, var(--line)); padding: 10px 0; }
+main .cs-detail { border: 0; border-top: 1px solid var(--text); padding-left: 0; padding-right: 0; }
+main .cs-calc { border: 0; border-top: 1px solid var(--line); padding-left: 0; padding-right: 0; }
+main .cs-d-head h3, main .cs-brief h3, main .cs-kpis b, main .cs-calc li b, main .cs-med td { font-weight: 500; }
+main .cs-d-head h3 { font-weight: 300; }
+main .col-head h3 .muted { background: none; padding: 0; }
+main .cs-nc-how p, main .cs-note, main .small { font-size: 12px; }
+@media (max-width: 760px) {
+  /* 좁은 화면의 넓은 표: 첫 칸(종목 이름)을 붙여 둔다 */
+  main .tbl-wrap table.tbl :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
+  main .tbl-wrap table.tbl td:first-child a, main .name-cell a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+/* 12px 아래 글자는 쓰지 않는다 (옛 부품의 10~11px 설명 글씨) */
+main :is(.cs-nc-bin, .cs-nc-bin small, .cs-sub, .cs-watch td small, .cs-v, .cs-heat td small, .cs-g-main small, .alt-tbl small, .cs-tbl small) { font-size: 12px; }
+main .cs-miss { color: var(--warn); font-weight: 600; }

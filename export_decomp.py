@@ -34,7 +34,7 @@ CAT = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d
 OTHER = '#c3c2b7'
 INK, INK2, MUTED, GRID, SURFACE = '#0b0b0b', '#52514e', '#898781', '#e1e0d9', '#fcfcfb'
 
-COSMETIC = ['기초·메이크업', '색조', '마스크팩·기타', '헤어', '클렌징·세정']           # 산업부 '화장품'과 같은 범위
+COSMETIC = ['기초·메이크업', '색조', '마스크팩·기타', '헤어', '클렌징·세정']           # 고른 품목 묶음의 합. 산업부 '화장품' 집계와 범위가 같은지는 확인하지 못했다
 BEAUTY_MED = ['미용기기', '보툴리눔 톡신', '피부 미용 의료기기', '창상피복재', '콘택트렌즈']
 REGIONS = [('미국', ['US']), ('중국', ['CN']), ('일본', ['JP']), ('홍콩·대만', ['HK', 'TW']),
            ('아세안', ['VN', 'TH', 'SG', 'MY', 'ID', 'PH']), ('유럽', ['GB', 'DE', 'FR', 'NL', 'PL', 'ES', 'IT']),
@@ -127,7 +127,7 @@ def data(conn, n: int = 24) -> dict:
     med = by_group(BEAUTY_MED)
     pre = {k: motie(conn, k) for k in ('화장품', '농수산식품', '바이오헬스')}
     return {'months': months, 'span': span, 'last': last, 'panels': [
-        {'title': '화장품 — 품목별', 'sector': '화장품', 'unit': '억$', 'series': cos, 'required': COSMETIC, 'pre': pre['화장품'], 'note': '기초, 색조, 마스크팩, 헤어, 클렌징 (산업부 \'화장품\'과 같은 범위)'},
+        {'title': '화장품 — 품목별', 'sector': '화장품', 'unit': '억$', 'series': cos, 'required': COSMETIC, 'pre': pre['화장품'], 'note': '기초(쿠션, 파운데이션 포함), 색조(립, 아이, 파우더만), 마스크팩, 헤어, 클렌징. 고른 품목 묶음의 합이며 산업부 집계와 범위가 꼭 같지는 않습니다'},
         {'title': '화장품 — 나라별', 'sector': '화장품', 'unit': '억$', 'required': [k for k, _ in REGIONS] + ['그 밖'],
          'series': region_usd(conn, hs6, span, cos_total), 'pre': pre['화장품'],
          'note': '유럽 = 영·독·프·네·폴·스·이 · 아세안 = 베·태·싱·말·인니·필 · 그 밖 = 전체 − 28개국'},

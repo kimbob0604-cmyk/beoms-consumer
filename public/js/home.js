@@ -13,7 +13,9 @@
   const comma = v => Math.round(v).toLocaleString('ko-KR');
   const sign = (v, eps) => (v > eps ? '+' : v < -eps ? '−' : '');
   const pct2 = v => (v == null ? '–' : `${sign(v, 0.004)}${Math.abs(v).toFixed(2)}%`);
-  const pct1 = v => (v == null ? '–' : `${sign(v, 0.0005)}${(Math.abs(v) * 100).toFixed(1)}%`);
+  // 부호는 반올림한 뒤의 값으로 정한다 (−0.05%가 부호 없이 0.1%로 적히지 않게)
+  const pct0 = v => { if (v == null) return '–'; const r = Math.round(v * 100); return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r)}%`; };
+  const pct1 = v => { if (v == null) return '–'; const r = Math.round(v * 1000) / 10; return `${r > 0 ? '+' : r < 0 ? '−' : ''}${Math.abs(r).toFixed(1)}%`; };
   const tone = v => (v == null || Math.abs(v) <= 0.004 ? '' : v > 0 ? 'up' : 'down');
   const tone1 = v => (v == null || Math.abs(v) <= 0.0005 ? '' : v > 0 ? 'up' : 'down');
 
@@ -97,8 +99,10 @@
   const today = () => quotes?._d || kst().day;
   function headline(f) {
     if (!news?.items) return null;
-    const day = today(), hit = news.items.filter(x => x.cs.includes(f.c) && x.d.slice(0, 10) === day);
-    return { n: hit.length, top: hit[0] };
+    const day = today(), mine = news.items.filter(x => x.cs.includes(f.c)).sort((a, b) => (a.d < b.d ? 1 : -1));
+    const hit = mine.filter(x => x.d.slice(0, 10) === day), old = mine[0];
+    const near = old && (new Date(day) - new Date(old.d.slice(0, 10))) / 864e5 <= 3;
+    return { n: hit.length, top: hit[0] || (near ? old : null), past: !hit.length && near ? old.d.slice(5, 10).replace('-', '/') : null };
   }
   // 수출 발표: 산업부 잠정치는 매월 1일, 관세청 확정치는 15일 전후 (collect_motie.py, collect_trade.py)
   function nextRelease() {
@@ -110,7 +114,7 @@
   function drawBrief() {
     const fs = data.firms.filter(f => chOf(f) != null), ups = fs.filter(f => chOf(f) > 0.004).length;
     const lo = fs.slice().sort((a, b) => chOf(a) - chOf(b))[0], hi = fs.slice().sort((a, b) => chOf(b) - chOf(a))[0];
-    const said = f => { const h = headline(f); return !h ? '기사를 읽는 중' : h.n ? `<a href="${url(h.top.link)}" target="_blank" rel="noopener noreferrer">${esc(h.top.t)}</a>` : '오늘 수집한 기사 없음'; };
+    const said = f => { const h = headline(f); return !h ? '기사를 읽는 중' : h.top ? `${h.past ? `${h.past.replace(/^0/, '')} ` : ''}<a href="${url(h.top.link)}" target="_blank" rel="noopener noreferrer">${esc(h.top.t)}</a>` : '최근 사흘 동안 수집한 기사 없음'; };
     const out = [];
     if (lo && chOf(lo) < -0.004) out.push(cell('가장 크게 내린 곳', `${link(lo)} <b>${pct2(chOf(lo))}</b>`, said(lo)));
     if (hi && chOf(hi) > 0.004) out.push(cell('가장 크게 오른 곳', `${link(hi)} <b>${pct2(chOf(hi))}</b>`, `${fs.length}곳 중 ${ups}곳 상승. ${said(hi)}`));
@@ -118,8 +122,23 @@
     if (m?.rows?.length) {
       const t = m.est_t ?? 0.02, rows = m.rows.filter(r => r.em1 != null && data.firms.some(f => f.c === r.c));
       const up = rows.filter(r => r.em1 >= t), dn = rows.filter(r => r.em1 <= -t), names = a => a.slice(0, 3).map(r => esc(r.n)).join(', ');
-      out.push(cell('영업이익 컨센서스 1개월', up.length || dn.length ? `상향 ${up.length}곳, 하향 ${dn.length}곳` : `${rows.length}곳 모두 제자리`,
-        `${[up.length ? `상향 ${names(up)}` : '', dn.length ? `하향 ${names(dn)}` : ''].filter(Boolean).join('. ') || `±${Math.round(t * 100)}% 안`}. ${+m.date.slice(5, 7)}/${+m.date.slice(8, 10)} 기준`));
+      // 분기 컨센서스(cq)와 연간 컨센서스(mom)는 따로 움직인다. 분기 하향이 연간 요약에 묻히지 않게 둘 다 적는다
+      const cqs = data.firms.filter(f => f.cq?.op_m1 != null), mv = rule('cq_move');
+      const qUp = cqs.filter(f => f.cq.op_m1 >= mv).sort((a, b) => b.cq.op_m1 - a.cq.op_m1), qDn = cqs.filter(f => f.cq.op_m1 <= -mv).sort((a, b) => a.cq.op_m1 - b.cq.op_m1);
+      const qn = cqs.length ? `${+cqs[0].cq.q.slice(5)}분기` : '', withPct = a => a.slice(0, 3).map(f => `${esc(f.n)} ${pct1(f.cq.op_m1)}`).join(', ');
+      const yr = a => a.slice(0, 3).map(r => `${esc(r.n)}${r.fy ? ` ${String(r.fy).slice(2)}E` : ''}`).join(', ');
+      const quarter = cqs.length ? `${qn} ${[qUp.length ? `상향 ${withPct(qUp)}` : '', qDn.length ? `하향 ${withPct(qDn)}` : ''].filter(Boolean).join('. ') || '움직인 곳 없음'}` : '';
+      const annual = `연간 ${[up.length ? `상향 ${yr(up)}` : '', dn.length ? `하향 ${yr(dn)}` : ''].filter(Boolean).join('. ') || `±${Math.round(t * 100)}% 안`}`;
+      out.push(cell('영업이익 컨센서스 1개월', cqs.length ? `${qn} 상향 ${qUp.length}곳, 하향 ${qDn.length}곳` : `연간 상향 ${up.length}곳, 하향 ${dn.length}곳`,
+        `${[quarter, annual].filter(Boolean).join('. ')}. ${+m.date.slice(5, 7)}/${+m.date.slice(8, 10)} 기준`));
+    }
+    // 수출로 낸 매출 추정이 지난달 기록에서 얼마나 바뀌었나 (nowcast.db 에 달마다 남긴 값)
+    const moved = (cons?.stocks || []).filter(x => x.sector === '화장품' && x.nc?.rev && Math.abs(x.nc.rev.chg) >= (cons.nowcast?.rev_min ?? 0.02)).sort((a, b) => Math.abs(b.nc.rev.chg) - Math.abs(a.nc.rev.chg));
+    if (moved.length) {
+      const say = a => a.slice(0, 3).map(x => `${esc(x.n)} ${pct1(x.nc.rev.chg)}`).join(', ');
+      const upM = moved.filter(x => x.nc.rev.chg > 0), dnM = moved.filter(x => x.nc.rev.chg < 0);
+      out.push(cell('수출로 본 매출 추정, 지난달 대비', `<a href="stocks.html">상향 ${upM.length}곳, 하향 ${dnM.length}곳</a>`,
+        `${[upM.length ? `상향 ${say(upM)}` : '', dnM.length ? `하향 ${say(dnM)}` : ''].filter(Boolean).join('. ')}. ${+cons.nowcast.last_ym.slice(5)}월 수출 반영`));
     }
     const d = data.demand;
     out.push(cell('화장품 수출', `<a href="export.html">석 달 <b>${pct1(d.final.yoy)}</b></a>`, `${+d.last_ym.slice(5)}월까지 ${(d.final.usd / 1e8).toFixed(1)}억 달러. 다음 발표 ${nextRelease()}`));
@@ -128,13 +147,11 @@
 
   // ---------- 종목 판정표: 값(시총, POR), 기대와의 차이(추정 대 컨센서스, 컨센서스 변화), 주가, 수급, 수출 흐름을 한 줄에 ----------
   const momOf = c => cons?.mom?.rows?.find(r => r.c === c);
+  // 수출 연동 판정은 종목 탭(consumer.js FIT)과 같은 이름을 쓴다. 판정과 이유는 build_consumer.py 가 낸 fit 그대로
+  const FIT = { ok: ['수출 연동', 'ok'], loose: ['따로 논다', 'off'], mixed: ['지역 혼합', 'off'], short: ['판정 보류', 'weak'], small: ['수출 작음', 'weak'], none: ['업황만', 'none'] };
   function flowOf(c) {
-    const s = cons?.stocks?.find(x => x.c === c), fl = s?.flows?.find(x => x.id === s.main);
-    if (!fl) return null;
-    if (fl.basis === 'national') return { k: 'none', text: '전국 합계', why: '회사 흐름이 없어 전국 품목 합계를 씁니다' };
-    const r = fl.r == null ? null : fl.r.toFixed(2);
-    if (fl.ok) return { k: 'ok', text: `맞음 ${r}`, why: `지역 수출과 분기 매출의 상관 ${r}` };
-    return { k: fl.r >= 0.3 ? 'weak' : 'off', text: `${fl.r >= 0.3 ? '약함' : '안 맞음'}${r == null ? '' : ` ${r}`}`, why: r == null ? '분기가 모자라 상관을 못 냅니다' : `지역 수출과 분기 매출의 상관 ${r}. 0.6 아래는 매출 추정에 쓰지 않는 편이 낫습니다` };
+    const fit = cons?.stocks?.find(x => x.c === c)?.fit, t = fit && FIT[fit.k];
+    return t ? { k: t[1], text: t[0], why: fit.why || '', rank: ({ ok: 3, weak: 2, off: 1, none: 0 })[t[1]] } : null;
   }
   const READ = { up: '추정 상향, 주가 상승', lead: '추정 상향, 주가 하락', hold: '추정 하향, 주가 상승', down: '추정 하향, 주가 하락' };
   function reads(f, m) {
@@ -144,6 +161,8 @@
     if (f.nc?.gap != null && f.nc.mae != null && Math.abs(f.nc.gap) > f.nc.mae) out.push([f.nc.gap > 0 ? '추정이 컨센서스보다 높음' : '추정이 컨센서스보다 낮음', 'gap']);
     const sp = spot(f), cq = f.cq;
     if (sp?.pos != null && (sp.pos >= rule('pos_hi') || sp.pos <= rule('pos_lo'))) out.push([`${span(sp)} ${sp.pos >= rule('pos_hi') ? '고점' : '저점'} 근처`, 'pos', `${span(sp)} 최고 대비 ${pct1(sp.dd)}, 최저 대비 ${pct1(sp.up)}`]);
+    const bd = f.band;
+    if (bd?.pos != null && (bd.pos >= rule('band_hi') || bd.pos <= rule('band_lo'))) out.push([`POR 5년 ${bd.pos >= rule('band_hi') ? '높은 쪽' : '낮은 쪽'}`, 'pos', `최근 네 분기 영업이익 기준 ${bd.now}배. ${bd.yrs >= 4.5 ? '5년' : `${bd.yrs}년`} 동안 이보다 낮았던 날이 ${Math.round(bd.pos * 100)}%, 중앙값 ${bd.med}배`]);
     if (cq?.op_m1 != null && Math.abs(cq.op_m1) >= rule('cq_move')) out.push([`${+cq.q.slice(5)}분기 컨센서스 ${cq.op_m1 > 0 ? '상향' : '하향'}`, cq.op_m1 > 0 ? 'up' : 'down', `${+cq.q.slice(5)}분기 영업이익 컨센서스가 ${when(cq.from)}보다 ${pct1(cq.op_m1)}`]);
     for (const x of f.flags || []) out.push([x.label, 'flag', x.why]);
     return out;
@@ -158,20 +177,20 @@
   const span = sp => (sp.full ? '5년' : `${sp.yrs}년`);
   const month = t => `${t.slice(2, 4)}년 ${+t.slice(5, 7)}월`;      // 여러 해에 걸친 날짜는 해를 같이 적는다
   // 꼬리표의 기준은 자료(beauty.json rules, signals.py)에서 받는다. 검증(signal_check.py)과 같은 값이다
-  const rule = k => data.rules?.[k] ?? ({ pos_lo: 0.1, pos_hi: 0.9, cq_move: 0.03, spike: 5 })[k];
+  const rule = k => data?.rules?.[k] ?? ({ pos_lo: 0.1, pos_hi: 0.9, cq_move: 0.03, spike: 5, band_lo: 0.1, band_hi: 0.9, beat: 0.05 })[k];
   const COLS = [
     ['n', '회사', f => f.n, null, 1],
     ['ch', '오늘', f => chOf(f), '지금 시세의 전일 대비'],
     ['mc', '시총', f => cap(f), '지금 시세로 맞춘 시가총액'],
-    ['por', '내년 POR', f => (f.por ? por(f) : null), '시가총액 ÷ 내년 영업이익 컨센서스'],
+    ['por', 'POR', f => (f.por ? por(f) : null), '시가총액 ÷ 영업이익 컨센서스. 작은 글씨는 그 이익의 회계연도와, 그 이익이 이미 나온 최근 네 분기 실적보다 얼마나 큰지(주가가 깔고 있는 이익 증가)'],
+    ['band', 'POR 5년 범위', f => f.band?.pos, '이미 나온 최근 네 분기 영업이익으로 잰 POR 이 자기 5년 범위에서 어디쯤인지(그보다 낮았던 날의 비율). 줄의 양 끝은 범위의 아래 10%와 위 10%. 작은 글씨는 지금 배수와 5년 중앙값'],
+    ['pos', '주가 5년 자리', f => spot(f)?.pos, '최근 5년 수정주가의 최저(0%)와 최고(100%) 사이에서 지금 주가가 있는 자리. 상장한 지 5년이 안 된 회사는 상장 뒤 기간. 작은 글씨는 1개월 수익률'],
     ['yoy', '분기 매출', f => f.yoy, '최근 분기 매출 전년비'],
-    ['cq', '다음 분기 컨센', f => f.cq?.sales_yoy, '다음 분기 매출 컨센서스의 전년비. 아래 작은 글씨는 영업이익 컨센서스의 1개월 변화'],
-    ['gap', '추정 대 컨센', f => f.nc?.gap, '수출로 본 이번 분기 매출 추정 ÷ 컨센서스 − 1. 회사별 과거 오차 안이면 차이로 보지 않습니다'],
-    ['em1', '컨센 1개월', f => momOf(f.c)?.em1, '내년 영업이익 컨센서스의 1개월 변화'],
-    ['r1m', '주가 1개월', f => momOf(f.c)?.r1m, '1개월 수익률'],
-    ['pos', '5년 자리', f => spot(f)?.pos, '최근 5년 수정주가의 최저(0%)와 최고(100%) 사이에서 지금 주가가 있는 자리. 상장한 지 5년이 안 된 회사는 상장 뒤 기간'],
+    ['cq', '다음 분기 컨센', f => f.cq?.sales_yoy, '다음 분기 매출 컨센서스의 전년비. 작은 글씨는 영업이익 컨센서스의 전년비'],
+    ['rev', '컨센 1개월', f => f.cq?.op_m1 ?? momOf(f.c)?.em1, '다음 분기 영업이익 컨센서스의 1개월 변화. 작은 글씨는 연간 영업이익 컨센서스의 1개월 변화와 그 회계연도'],
+    ['gap', '추정 대 컨센', f => f.nc?.gap, '수출로 본 이번 분기 매출 추정 ÷ 컨센서스 − 1. 회사별 과거 오차 안이면 차이로 보지 않습니다. 작은 글씨는 수출 연동 판정과, 수출이 추정에 실제로 들어간 무게'],
+    ['sp', '상회 / 하회', f => (f.sp ? (f.sp.beat - f.sp.miss) / f.sp.n : null), `최근 발표(많아야 8번)에서 영업이익이 그때 컨센서스를 ${Math.round(rule('beat') * 100)}% 넘게 웃돈 횟수와 밑돈 횟수`],
     ['flow', '수급 20일', f => { const m = momOf(f.c); return m?.f20 == null ? null : m.f20 + (m.o20 ?? 0); }, '외국인과 기관의 20일 순매수 합, 억원. 수량 × 종가 어림'],
-    ['fit', '수출 흐름', f => ({ ok: 3, weak: 2, off: 1, none: 0 })[flowOf(f.c)?.k] ?? -1, '이 회사 지역의 수출이 분기 매출과 같이 움직였는지'],
   ];
   const none = '<span class="muted">–</span>';
   function drawBoard() {
@@ -182,58 +201,78 @@
       return (typeof x === 'string' ? x.localeCompare(y, 'ko') : x - y) * board.dir;
     });
     const num = (v, text, cls = '') => `<td class="num">${v == null ? none : `<b class="${cls}">${text}</b>`}</td>`;
+    const sub = (t, cls = '', tip = '') => (t ? `<small${cls ? ` class="${cls}"` : ''}${tip ? ` title="${esc(tip)}"` : ''}>${t}</small>` : '');
+    const bar = x => `<span class="bd-range" aria-hidden="true"><i style="left:${(Math.max(0, Math.min(1, x)) * 100).toFixed(0)}%"></i></span>`;
     const body = rows.map(f => {
-      const m = momOf(f.c), fl = flowOf(f.c), ch = chOf(f), rd = reads(f, m), sp = spot(f), cq = f.cq;
-      const rev = cq?.op_m1 != null && Math.abs(cq.op_m1) >= 0.005 ? `<small class="${tone1(cq.op_m1)}">영업이익 ${pct1(cq.op_m1)}</small>` : cq?.op_d ? `<small>영업이익 ${eok(cq.op_d)}억</small>` : '';
-      const cqCell = cq ? `<td class="num" title="${+cq.q.slice(5)}분기 컨센서스 매출 ${comma(cq.sales)}억, 영업이익 ${cq.op == null ? '없음' : `${comma(cq.op)}억`}${cq.from ? `. 변화는 ${when(cq.from)} 대비` : ''}">${cq.sales_yoy == null ? none : `<b class="${tone1(cq.sales_yoy)}">${pct1(cq.sales_yoy)}</b>`}${rev}</td>` : `<td class="num">${none}</td>`;
+      const m = momOf(f.c), fl = flowOf(f.c), ch = chOf(f), rd = reads(f, m), sp = spot(f), cq = f.cq, bd = f.band, nc = f.nc, rec = f.sp;
+      const fy = f.fy1 ? `${String(f.fy1).slice(2)}E` : '';
+      const porCell = f.por ? `<td class="num" title="${f.fy1 || '내년'}년 영업이익 컨센서스 ${comma(Math.round(f.op1))}억 기준${f.g1 != null ? `. 최근 네 분기 실적 ${comma(Math.round(bd.op))}억보다 ${pct1(f.g1)}` : ''}"><b>${por(f).toFixed(1)}배</b>${sub([fy, f.g1 != null ? `이익 ${pct0(f.g1)}` : ''].filter(Boolean).join(' '))}</td>` : `<td class="num">${none}</td>`;
+      const bandCell = !bd ? `<td class="num">${none}${sub('기록 짧음')}</td>`
+        : bd.now == null ? `<td class="num"><b class="in">영업손실</b>${sub(`중앙 ${bd.med.toFixed(1)}배`)}</td>`
+        : `<td class="num bd-pos" title="${bd.q.slice(2, 4)}년 ${bd.q.slice(5)}분기까지 네 분기 영업이익 ${comma(Math.round(bd.op))}억 기준. ${bd.yrs >= 4.5 ? '5년' : `${bd.yrs}년`} 범위 ${bd.lo.toFixed(1)}~${bd.hi.toFixed(1)}배(아래 10%~위 10%)${bd.loss ? `, 영업손실이라 뺀 날 ${Math.round(bd.loss * 100)}%` : ''}">${bar(bd.pos)}<b>${Math.round(bd.pos * 100)}%</b>${sub(`${bd.now.toFixed(1)}배, 중앙 ${bd.med.toFixed(1)}`)}</td>`;
       const posCell = sp?.pos == null ? `<td class="num">${none}</td>`
-        : `<td class="num bd-pos" title="${span(sp)} 최고(${sp.hi_d === '오늘' ? '오늘' : month(sp.hi_d)}) 대비 ${pct1(sp.dd)}, 최저(${month(sp.lo_d)}) 대비 ${pct1(sp.up)}"><span class="bd-range" aria-hidden="true"><i style="left:${(sp.pos * 100).toFixed(0)}%"></i></span><b>${Math.round(sp.pos * 100)}%</b>${sp.full ? '' : `<small>${sp.yrs}년</small>`}</td>`;
+        : `<td class="num bd-pos" title="${span(sp)} 최고(${sp.hi_d === '오늘' ? '오늘' : month(sp.hi_d)}) 대비 ${pct1(sp.dd)}, 최저(${month(sp.lo_d)}) 대비 ${pct1(sp.up)}">${bar(sp.pos)}<b>${Math.round(sp.pos * 100)}%</b>${sub([sp.full ? '' : `${sp.yrs}년`, m?.r1m != null ? `1개월 ${pct0(m.r1m)}` : ''].filter(Boolean).join(', '), m?.r1m != null ? tone1(m.r1m) : '')}</td>`;
+      const opY = cq?.op_yoy != null ? `영업이익 ${pct0(cq.op_yoy)}` : cq?.op != null && cq.op_ly != null ? (cq.op > 0 && cq.op_ly <= 0 ? '흑자 전환' : cq.op <= 0 ? '영업손실' : '') : '';
+      const cqCell = cq ? `<td class="num" title="${+cq.q.slice(5)}분기 컨센서스 매출 ${comma(cq.sales)}억, 영업이익 ${cq.op == null ? '없음' : `${comma(cq.op)}억`}${cq.op_ly != null ? `(작년 같은 분기 ${comma(cq.op_ly)}억)` : ''}">${cq.sales_yoy == null ? none : `<b class="${tone1(cq.sales_yoy)}">${pct1(cq.sales_yoy)}</b>`}${sub(opY)}</td>` : `<td class="num">${none}</td>`;
+      const yearRev = m?.em1 != null ? `${m.fy ? `${String(m.fy).slice(2)}E ` : '연간 '}${pct1(m.em1)}` : '';
+      const revCell = `<td class="num"${cq?.from ? ` title="${+cq.q.slice(5)}분기 영업이익 컨센서스, ${when(cq.from)} 대비"` : ''}>${cq?.op_m1 != null ? `<b class="${Math.abs(cq.op_m1) >= 0.005 ? tone1(cq.op_m1) : 'in'}">${Math.abs(cq.op_m1) < 0.0005 ? '그대로' : pct1(cq.op_m1)}</b>` : cq?.op_d ? `<b>${eok(cq.op_d)}억</b>` : none}${sub(yearRev)}</td>`;
+      const how = nc ? [nc.w_exp != null ? `수출 무게 ${Math.round(nc.w_exp * 100)}%` : fl?.text, nc.out ? '외삽' : ''].filter(Boolean).join(', ') : fl?.text || '';
+      const gapCell = `<td class="num"${fl?.why ? ` title="${esc(`${fl.text}. ${fl.why}${nc?.out ? '. 이번 분기 수출 증가율이 직선을 맞춘 기간의 범위 밖(외삽)' : ''}`)}"` : ''}>${nc?.gap != null ? `<b class="${Math.abs(nc.gap) > nc.mae ? tone1(nc.gap) : 'in'}">${pct1(nc.gap)}</b>` : none}${sub(how, nc?.out || (nc && nc.w_exp < 0.2) ? 'warn' : '')}</td>`;
+      const spCell = rec ? `<td class="num" title="${rec.last.map(([q, g]) => `${q.slice(2, 4)}년 ${q.slice(5)}분기 ${g == null ? '컨센서스가 적자' : pct1(g)}`).join(', ')}"><b>${rec.beat} / ${rec.miss}</b>${sub(`${rec.n}번 중`)}</td>` : `<td class="num">${none}</td>`;
       return `<tr class="${flash(f.c).trim()}"><th scope="row">${link(f)}<small>${esc(SHORT[f.stage] || f.stage)}</small></th>
-        ${num(ch, pct2(ch), tone(ch))}${num(cap(f), U.eok(cap(f)))}${num(f.por || null, f.por ? `${por(f).toFixed(1)}배` : '')}${num(f.yoy, pct1(f.yoy), tone1(f.yoy))}${cqCell}
-        ${num(f.nc?.gap, pct1(f.nc?.gap), f.nc && Math.abs(f.nc.gap) > f.nc.mae ? tone1(f.nc.gap) : 'in')}${num(m?.em1, pct1(m?.em1), tone1(m?.em1))}${num(m?.r1m, pct1(m?.r1m), tone1(m?.r1m))}${posCell}
+        ${num(ch, pct2(ch), tone(ch))}${num(cap(f), U.eok(cap(f)))}${porCell}${bandCell}${posCell}${num(f.yoy, pct1(f.yoy), tone1(f.yoy))}${cqCell}${revCell}${gapCell}${spCell}
         <td class="num">${m?.f20 == null ? none : `${eok(m.f20)} / ${eok(m.o20)}`}</td>
-        <td>${fl ? `<span class="bd-fit ${fl.k}" title="${esc(fl.why)}">${esc(fl.text)}</span>` : none}</td>
         <td class="bd-read">${rd.map(([t, k, why]) => `<span class="bd-tag ${k}"${why ? ` title="${esc(why)}"` : ''}>${esc(t)}</span>`).join('') || none}</td></tr>`;
     }).join('');
     const stages = ['', ...data.nodes.map(n => n.stage)], m = cons?.mom;
     const had = $('board').contains(document.activeElement) ? document.activeElement.dataset : null;
     $('board').innerHTML = `<div class="hm-head"><h2>종목 판정표</h2><div class="hm-sorts" role="group" aria-label="밸류체인 단계">${stages.map(s => `<button type="button" data-stage="${esc(s)}" aria-pressed="${s === board.stage}">${s ? esc(SHORT[s] || s) : `전체 ${data.firms.length}`}</button>`).join('')}</div></div>
       <div class="tbl-wrap"><table class="tbl bd"><thead><tr>${COLS.map(([k, l, , tip, left]) => `<th${left ? '' : ' class="num"'}${board.key === k ? ` aria-sort="${board.dir < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-col="${k}"${tip ? ` title="${esc(tip)}"` : ''}>${l}${board.key === k ? `<i aria-hidden="true">${board.dir < 0 ? '↓' : '↑'}</i>` : ''}</button></th>`).join('')}<th>읽기</th></tr></thead><tbody>${body}</tbody></table></div>
-      <p class="hm-note">시가총액과 POR 은 지금 시세로 맞춘 값입니다. 다음 분기 컨센은 증권사 추정 평균의 매출 전년비이고 작은 글씨는 영업이익 추정의 1개월 변화입니다. 추정 대 컨센은 수출로 낸 추정이 있는 회사만, 회사별 과거 오차 안이면 흐리게 적습니다. 5년 자리는 분할과 권리락을 반영한 주가로 잰 최근 5년 최저(0%)와 최고(100%) 사이의 자리입니다. 컨센서스, 주가 1개월, 수급은 ${m ? `${+m.date.slice(5, 7)}/${+m.date.slice(8, 10)}` : '최근'} 기준이고 수급은 외국인 / 기관 순서(억원)입니다. 수출 흐름이 '맞음'인 회사만 지역 수출을 매출의 앞선 신호로 읽습니다. 읽기는 숫자를 말로 옮긴 것이고 매수나 매도 의견이 아닙니다.</p>`;
+      <p class="hm-note">읽기는 숫자를 말로 옮긴 것이고 매수나 매도 의견이 아닙니다. 컨센서스와 수급은 ${m ? `${+m.date.slice(5, 7)}/${+m.date.slice(8, 10)}` : '최근'} 기준, 수급은 외국인 / 기관 순서(억원)입니다.</p>
+      <details class="hm-more"><summary>표 읽는 법</summary>
+        <p>POR 은 시가총액을 영업이익 컨센서스로 나눈 배수이고 작은 글씨의 '이익 +N%'는 그 컨센서스가 이미 나온 최근 네 분기 실적보다 얼마나 큰지입니다. 배수가 낮아 보여도 이 숫자가 크면 주가가 큰 이익 증가를 깔고 있다는 뜻입니다.</p>
+        <p>POR 5년 범위는 컨센서스 대신 이미 나온 실적으로 잰 배수가 그 회사의 지난 5년 가운데 어디쯤인지입니다(그보다 낮았던 날의 비율). 주가 5년 자리는 분할과 권리락을 반영한 주가의 최저(0%)와 최고(100%) 사이 자리입니다.</p>
+        <p>컨센 1개월은 다음 분기 영업이익 컨센서스의 변화이고 작은 글씨는 연간 컨센서스의 변화입니다. 둘은 따로 움직이며 어긋나면 '연간, 분기 컨센 어긋남' 꼬리표가 붙습니다.</p>
+        <p>추정 대 컨센은 수출로 낸 매출 추정이 있는 회사만 적고, 회사별 과거 오차 안이면 흐리게 적습니다. 작은 글씨의 '수출 N%'가 20% 아래면 사실상 직전 추세를 이은 추정이고, '외삽'은 이번 수출 증가율이 과거에 본 범위 밖이라는 뜻입니다. 수출 연동인 회사만 지역 수출을 실적 발표보다 먼저 나오는 동행 지표로 읽습니다.</p>
+        <p>상회 / 하회는 최근 발표에서 영업이익이 그때의 컨센서스를 ${Math.round(rule('beat') * 100)}% 넘게 웃돈 횟수와 밑돈 횟수입니다.</p></details>`;
     if (had?.col) $('board').querySelector(`[data-col="${had.col}"]`)?.focus({ preventScroll: true });
     else if (had && 'stage' in had) $('board').querySelector(`[data-stage="${had.stage}"]`)?.focus({ preventScroll: true });
   }
 
   // ---------- 꼬리표 검증 (data/signal_check.json, signal_check.py): 꼬리표가 새로 붙은 날 뒤의 주가를 같은 표의 다른 회사 평균과 견준 기록 ----------
   const TERM = { 20: '1개월 뒤', 60: '3개월 뒤', 120: '6개월 뒤' };
-  const EDGE = 0.05;      // 동종보다 오른 비율이 기준과 이만큼 넘게 다를 때만 다르다고 적는다
+  // 다르다고 적는 기준은 자료(signal_check.py judge)가 정한다: 겹치는 기간을 한 묶음으로 세고, 여러 칸을 한꺼번에 보는 만큼 높게 잡은 z
   function drawProof() {
     const p = proof, box = $('proof');
     if (!p?.back?.length || !p.base) { box.innerHTML = ''; return; }
     const hs = p.horizons, far = String(hs[hs.length - 1]);
     const cell = (t, base) => {
       if (!t || t.rel == null) return `<td class="num">${none}<small>${t?.n ? `기간 찬 ${t.n}번` : '아직 없음'}</small></td>`;
-      const d = base ? t.hit - base.hit : 0;
-      const far = base && Math.abs(d) >= EDGE;      // 색은 견줄 기준과 다른 비율에만 넣는다
-      return `<td class="num"><b class="${!base || far ? '' : 'in'}">${pct1(t.med)}</b><small class="${far ? (d > 0 ? 'up' : 'down') : ''}">오른 비율 ${Math.round(t.hit * 100)}%</small></td>`;
+      const tip = base ? ` title="기간이 찬 ${comma(t.n)}번, 겹치지 않는 묶음 ${comma(t.eff)}개. 아무 날의 오른 비율 ${Math.round(base.hit * 100)}%와 견준 z ${t.z}"` : ` title="기간이 찬 ${comma(t.n)}번"`;
+      return `<td class="num"${tip}><b class="${!base || t.sig ? '' : 'in'}">${pct1(t.med)}</b><small class="${t.sig ? (t.z > 0 ? 'up' : 'down') : ''}">오른 비율 ${Math.round(t.hit * 100)}%, ${comma(t.n)}번</small></td>`;
     };
-    const verdict = t => {
-      const b = p.base[far];
-      if (!t || t.rel == null) return '아직 모자람';
-      const d = t.hit - b.hit;
-      return Math.abs(d) < EDGE ? '아무 날과 비슷' : d > 0 ? '아무 날보다 나았음' : '아무 날보다 못했음';
+    const verdict = by => {
+      if (!hs.some(h => by[h]?.rel != null)) return '아직 모자람';
+      const seen = hs.filter(h => by[h]?.sig);
+      if (!seen.length) return '아무 날과 뚜렷이 다르지 않음';
+      return seen.map(h => `${(TERM[h] || `${h}거래일 뒤`).replace(' 뒤', '')}만 ${by[h].z > 0 ? '높았음' : '낮았음'}`).join(', ');
     };
-    const row = (label, rule, n, by, base, cls = '') => `<tr class="${cls}"><th scope="row">${esc(label)}<small>${esc(rule)}</small></th><td class="num">${comma(n)}번</td>${hs.map(h => cell(by[h], base && p.base[h])).join('')}<td>${base ? esc(verdict(by[far])) : '견줄 기준'}</td></tr>`;
+    const row = (label, rule, n, by, base, cls = '') => `<tr class="${cls}"><th scope="row">${esc(label)}<small>${esc(rule)}</small></th><td class="num">${comma(n)}번</td>${hs.map(h => cell(by[h], base && p.base[h])).join('')}<td>${base ? esc(verdict(by)) : '견줄 기준'}</td></tr>`;
     const ready = (p.log?.kinds || []).filter(k => hs.some(h => k.by[h]?.rel != null));
     const e = p.est, log = p.log;
     const waiting = (log?.kinds || []).filter(k => !ready.includes(k));
     box.innerHTML = `<div class="hm-head"><h2>꼬리표 검증</h2><p class="mall-sum">${p.from.slice(0, 4)}년부터 ${p.firms}곳</p></div>
-      <div class="tbl-wrap"><table class="tbl bd pf"><thead><tr><th>꼬리표</th><th class="num">새로 붙은 횟수</th>${hs.map(h => `<th class="num">${TERM[h] || `${h}거래일 뒤`}</th>`).join('')}<th>${TERM[far] || ''} 기준으로 읽기</th></tr></thead><tbody>
+      <div class="tbl-wrap"><table class="tbl bd pf"><thead><tr><th>꼬리표</th><th class="num">새로 붙은 횟수</th>${hs.map(h => `<th class="num">${TERM[h] || `${h}거래일 뒤`}</th>`).join('')}<th>아무 날과 견주면</th></tr></thead><tbody>
         ${row('아무 날', `꼬리표와 상관없이 회사마다 ${hs[0]}거래일 간격으로 고른 날`, p.base[far].n, p.base, false, 'pf-base')}
         ${p.back.map(b => row(b.label, b.rule, b.n, b.by, true)).join('')}
         ${ready.map(k => row(k.label, `${when(log.start)}부터 남긴 기록`, k.n, k.by, true)).join('')}</tbody></table></div>
-      ${e?.mae != null ? `<p class="pf-est"><b>수출로 낸 분기 매출 추정</b> 지난 ${e.mae_n}번의 평균 오차는 ${(e.mae * 100).toFixed(1)}%입니다. 직전 분기 증가율을 그대로 쓴 경우 ${(e.mae_prev * 100).toFixed(1)}%, 수출만 쓴 경우 ${(e.mae_flow * 100).toFixed(1)}%.${e.n ? ` ${e.q.slice(0, 4)}년 ${e.q.slice(5)}분기는 ${e.n}곳 중 ${e.hit}곳이 늘고 줄어드는 방향을 맞혔습니다.` : ''}</p>` : ''}
-      <p class="hm-note">큰 숫자는 꼬리표가 새로 붙은 날부터 그 기간 동안 그 회사 주가가 같은 표의 다른 회사 평균보다 얼마나 더 올랐는지의 중앙값이고, 작은 글씨는 평균보다 더 오른 경우의 비율입니다. 몇 곳이 크게 올라 평균을 끌어올리기 때문에 아무 날을 골라도 이 비율은 절반에 못 미칩니다. 그래서 '아무 날' 줄과 견줘 읽습니다(${Math.round(EDGE * 100)}%p 넘게 다를 때만 색을 넣습니다). 지금 상장돼 있는 회사만 세어서 실제보다 좋게 보일 수 있습니다. 지난 일을 센 것이고 매수나 매도 의견이 아닙니다.${waiting.length ? ` 컨센서스 변화, 추정 대 컨센서스, 재무 꼬리표는 과거 기록이 없어 ${when(log.start)}부터 날마다 남기고 있습니다(지금 ${waiting.length}종류). ${p.min_events}번 넘게 모이고 기간이 찬 것부터 이 표에 올라옵니다.` : ''}</p>`;
+      ${e?.mae != null ? `<p class="pf-est"><b>수출로 낸 분기 매출 추정(화장품 ${e.firms}곳)</b> 지난 ${e.mae_n}번의 평균 오차는 ${(e.mae * 100).toFixed(1)}%, 직전 분기 증가율을 그대로 쓴 단순 기준은 ${(e.mae_prev * 100).toFixed(1)}%, 수출만 쓰면 ${(e.mae_flow * 100).toFixed(1)}%입니다. 분기 석 달 수출이 다 들어온 뒤의 오차라 달이 덜 찬 지금은 더 큽니다.${e.n ? ` ${e.q.slice(0, 4)}년 ${e.q.slice(5)}분기에 늘고 줄어드는 방향은 ${e.n}곳 중 ${e.hit}곳을 맞혔고, 직전 분기 방향을 그대로 쓴 단순 기준도 ${e.naive_n}곳 중 ${e.naive}곳을 맞혔습니다.` : ''} 수출이 단순 기준보다 더해 주는 것은 아직 크지 않습니다.</p>` : ''}
+      <p class="hm-note">큰 숫자는 꼬리표가 새로 붙은 날부터 그 회사 주가가 같은 표의 다른 회사 평균보다 얼마나 더 올랐는지의 중앙값, 작은 글씨는 평균보다 더 오른 비율과 센 횟수입니다. 지난 일을 센 것이고 매수나 매도 의견이 아닙니다.</p>
+      <details class="hm-more"><summary>검증 읽는 법</summary>
+        <p>몇 곳이 크게 올라 평균을 끌어올리기 때문에 아무 날을 골라도 '오른 비율'은 절반에 못 미칩니다. 그래서 50%가 아니라 '아무 날' 줄과 견줍니다.</p>
+        <p>다르다고 적는 기준은 z ${p.z_min ?? 2.9} 이상입니다. 한 회사에서 기간이 겹치는 것은 한 묶음으로 세고, 꼬리표 여섯에 기간 셋을 한꺼번에 보기 때문에 한 번 볼 때의 기준(1.96)보다 높게 잡았습니다. 회사들이 같은 때 같이 움직이는 것은 빼지 못해 그래도 실제보다 후한 쪽입니다.</p>
+        <p>POR 자리는 그날까지 공시된 실적만 썼지만(분기 끝 뒤 45일, 사업보고서 90일) 나중에 정정된 값이 섞여 있을 수 있습니다. 지금 상장돼 있는 회사만 세어서 실제보다 좋게 보일 수 있습니다.</p>
+        ${waiting.length ? `<p>컨센서스 변화, 추정 대 컨센서스, 재무 꼬리표는 과거 기록이 없어 ${when(log.start)}부터 날마다 남기고 있습니다(지금 ${waiting.length}종류). ${p.min_events}번 넘게 모이고 기간이 찬 것부터 이 표에 올라옵니다.</p>` : ''}</details>`;
   }
 
   // ---------- 섹터 순위: 소속 회사 등락의 시총 가중 평균 ----------
@@ -263,7 +302,7 @@
     yoy: ['매출이 많이 는 순', (a, b) => (b.f.yoy ?? -9) - (a.f.yoy ?? -9)], por: ['POR 낮은 순', (a, b) => (por(a.f) ?? 999) - (por(b.f) ?? 999)] };
   const metric = f => (sort === 'yoy' ? `${(f.q || data.q).slice(-1)}분기 매출 ${pct1(f.yoy)}` : sort === 'por' ? `내년 POR ${f.por ? `${por(f).toFixed(1)}배` : '–'}` : `시총 ${U.eok(cap(f))}`);
   function drawLine() {
-    const rows = data.products.map((p, i) => ({ p, i, f: firm(p.c) })).sort((a, b) => SORTS[sort][1](a, b) || a.i - b.i);
+    const rows = data.products.map((p, i) => ({ p, i, f: firm(p.c) })).sort((a, b) => !!a.p.generic - !!b.p.generic || SORTS[sort][1](a, b) || a.i - b.i);
     $('lineup').innerHTML = `<div class="hm-head"><h2>라인업</h2><div class="hm-sorts" role="group" aria-label="라인업 순서">${Object.entries(SORTS).map(([k, [l]]) => `<button type="button" data-sort="${k}" aria-pressed="${k === sort}">${l}</button>`).join('')}</div></div>
       <ul class="line">${rows.map(({ p, f, i }) => `<li class="item" data-n="${i}" style="--tone:${p.tone}"><div class="item-art">${Stage.img(p)}</div>
         <p class="item-brand">${esc(p.brand)}</p><p class="item-name">${esc(p.product)}</p>
@@ -279,7 +318,15 @@
   // 순위 줄의 브랜드를 회사로 잇는 표는 자료(beauty.json brands, beauty_brands.json)에 있다. 화면에는 적지 않는다
   function owner(it) {
     const text = `${it.brand || ''} ${it.product_name || ''}`.toLowerCase();
-    const hit = (data.brands || []).find(b => b.a.some(a => text.includes(a)));
+    // '=' 로 시작하는 표기는 낱말로 떨어져 있을 때만 맞는다 (brands.py matches 와 같은 규칙)
+    const word = /[\p{L}\p{N}]/u;
+    const has = a => {
+      if (a[0] !== '=') return text.includes(a);
+      const w = a.slice(1);
+      for (let at = text.indexOf(w); at >= 0; at = text.indexOf(w, at + 1)) if (!word.test(text[at - 1] || ' ') && !word.test(text[at + w.length] || ' ')) return true;
+      return false;
+    };
+    const hit = (data.brands || []).find(b => b.a.some(has));
     return hit ? firm(hit.c) : null;
   }
   const when = t => `${+t.slice(5, 7)}월 ${+t.slice(8, 10)}일${t.length > 10 ? ` ${t.slice(11, 16)}` : ''}`;
@@ -305,7 +352,7 @@
     }).join('');
     $('malls').innerHTML = `<div class="hm-head"><h2>채널별 순위</h2><p class="mall-sum">${all}줄 중 상장사 브랜드 <b>${hit}줄</b></p></div>
       <div class="malls">${cols}</div>
-      <p class="hm-note">채널이 공개한 순위에서 10위까지입니다. 받은 때는 채널마다 다르고, 사흘 넘게 새로 받지 못한 채널은 오래됨으로 적습니다. 화해는 급상승 순위라 판매 순위와 다릅니다. 오른쪽 화살표는 지난번 받은 날의 순위와 견준 움직임이고, 기록이 이틀 넘게 쌓인 채널에만 붙습니다. 회사 이름이 붙은 줄만 상장사 브랜드이고 값은 오늘 주가 등락입니다.</p>`;
+      <p class="hm-note">채널이 공개한 순위에서 10위까지입니다. 받은 때는 채널마다 다르고, 사흘 넘게 새로 받지 못한 채널은 오래됨으로 적습니다. 화해는 급상승 순위라 판매 순위와 다릅니다. 오른쪽 화살표는 지난번 받은 날의 순위와 견준 움직임이고, 기록이 이틀 넘게 쌓인 채널에만 붙습니다. 회사 이름이 붙은 줄만 상장사 브랜드이고 값은 오늘 주가 등락입니다. 채널의 뷰티 순위를 그대로 옮긴 것이라 향수나 미용 소도구처럼 화장품이 아닌 줄도 섞여 있습니다.</p>`;
     paint();
   }
 

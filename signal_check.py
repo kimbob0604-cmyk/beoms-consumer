@@ -21,6 +21,7 @@
 """
 
 import json
+import math
 import sqlite3
 import sys
 from collections import deque
@@ -29,6 +30,7 @@ from pathlib import Path
 from statistics import mean, median
 
 import dash
+import fundamentals
 import signals
 
 ROOT = Path(__file__).resolve().parent
@@ -42,10 +44,13 @@ REARM = 20                    # 상태 꼬리표: 이만큼 떨어져 있다가 
 SPIKE_GAP = 5                 # 급등, 급락: 이 안에 겹치면 한 번
 MIN_PEERS = 5
 MIN_EVENTS = 20               # 이보다 적게 모인 꼬리표는 평균을 내지 않는다
+Z_MIN = 2.9                   # '아무 날'과 다르다고 적는 기준. 꼬리표 여섯에 기간 셋을 한꺼번에 보므로 한 번 볼 때의 1.96 보다 높게 잡는다
 BASE_STEP = 20                # 견줄 기준: 회사마다 이 간격으로 아무 날이나 골랐을 때의 기록
 
 BACK = [('pos_lo', '5년 저점 근처', f'최근 5년 주가 범위의 아래 {round(signals.POS_LO * 100)}% 안으로 들어온 날'),
         ('pos_hi', '5년 고점 근처', f'최근 5년 주가 범위의 위 {round((1 - signals.POS_HI) * 100)}% 안으로 들어온 날'),
+        ('por_lo', 'POR 5년 낮은 쪽', f'실적 기준 POR 이 자기 5년 범위의 아래 {round(fundamentals.BAND_LO * 100)}% 안으로 들어온 날'),
+        ('por_hi', 'POR 5년 높은 쪽', f'실적 기준 POR 이 자기 5년 범위의 위 {round((1 - fundamentals.BAND_HI) * 100)}% 안으로 들어온 날'),
         ('spike_up', '급등', f'하루에 {signals.SPIKE:g}% 넘게 오른 날'),
         ('spike_down', '급락', f'하루에 {signals.SPIKE:g}% 넘게 내린 날')]
 LOGGED = {'cq_up': '분기 컨센서스 상향', 'cq_down': '분기 컨센서스 하향',
@@ -138,25 +143,48 @@ def forward(all_series: dict, code: str, k: int, h: int):
     return own, own - mean(peers)
 
 
-def tally(pairs: list) -> dict:
-    """[(수익률, 동종 대비)] → 횟수, 동종 대비 평균과 중앙값, 동종보다 오른 비율, 수익률 평균. 적으면 횟수만."""
+def tally(pairs: list, eff: int | None = None) -> dict:
+    """[(수익률, 동종 대비)] → 횟수, 동종 대비 평균과 중앙값, 동종보다 오른 비율, 수익률 평균. 적으면 횟수만.
+    eff = 서로 겹치지 않는 묶음의 수(한 회사의 같은 기간 구간에 든 것은 한 묶음). 판정에는 n 대신 이 값을 쓴다."""
     n = len(pairs)
     if n < MIN_EVENTS:
         return {'n': n}
     rel = [r for _, r in pairs]
-    return {'n': n, 'rel': round(mean(rel), 4), 'med': round(median(rel), 4),
+    return {'n': n, 'eff': eff or n, 'rel': round(mean(rel), 4), 'med': round(median(rel), 4),
             'hit': round(sum(1 for r in rel if r > 0) / n, 3), 'abs': round(mean(a for a, _ in pairs), 4)}
 
 
-def backtest(all_series: dict, start: str = START) -> list:
-    """주가만으로 정해지는 꼬리표 넷의 과거 기록."""
+def follow(all_series: dict, hits: list) -> dict:
+    """hits = [(code, 순번)] → 기간마다 tally. 한 회사에서 같은 기간 구간(순번 // 기간)에 든 것은 한 묶음으로 센다(기간이 겹치는 것을 두 번 세지 않으려고)."""
+    by = {}
+    for h in HORIZONS:
+        got = [(p, (code, k // h)) for code, k in hits if (p := forward(all_series, code, k, h))]
+        by[str(h)] = tally([p for p, _ in got], len({key for _, key in got}))
+    return by
+
+
+def judge(by: dict, base: dict) -> None:
+    """기간마다 '아무 날'과 견준 z 와 다르다고 적을지(sig)를 붙인다. z = (오른 비율 - 기준 비율) / sqrt(기준 비율 × (1 - 기준 비율) / 묶음 수).
+    회사끼리 같은 때 같이 움직이는 것은 빼지 못했으므로 z 는 실제보다 크게 나오는 쪽이다. 그래서 기준(Z_MIN)을 높게 둔다."""
+    for h, t in by.items():
+        b = base.get(h) or {}
+        if t.get('hit') is None or b.get('hit') is None:
+            continue
+        z = (t['hit'] - b['hit']) / math.sqrt(b['hit'] * (1 - b['hit']) / t['eff'])
+        t['z'], t['sig'] = round(z, 2), abs(z) >= Z_MIN
+
+
+def backtest(all_series: dict, start: str = START, bands: dict | None = None) -> list:
+    """과거 기록으로 다시 만들 수 있는 꼬리표의 그 뒤 기록: 주가만으로 정해지는 넷, 그리고 실적과 시가총액으로 정해지는 POR 자리 둘.
+    bands = {code: 날마다의 POR 자리(all_series 의 날짜와 같은 순서)}. 없으면 POR 꼬리표는 0 번."""
     found = {code: events(s) for code, s in all_series.items()}
+    for code, pos in (bands or {}).items():
+        found[code]['por_lo'] = starts([p is not None and p <= fundamentals.BAND_LO for p in pos], REARM)
+        found[code]['por_hi'] = starts([p is not None and p >= fundamentals.BAND_HI for p in pos], REARM)
     out = []
     for kind, label, rule in BACK:
-        hits = [(code, k) for code, ev in found.items() for k in ev[kind] if all_series[code]['d'][k] >= start]
-        by = {}
-        for h in HORIZONS:
-            by[str(h)] = tally([p for p in (forward(all_series, code, k, h) for code, k in hits) if p])
+        hits = [(code, k) for code, ev in found.items() for k in ev.get(kind, []) if all_series[code]['d'][k] >= start]
+        by = follow(all_series, hits)
         days = sorted(all_series[code]['d'][k] for code, k in hits)
         out.append({'k': kind, 'label': label, 'rule': rule, 'n': len(hits), 'firms': len({c for c, _ in hits}),
                     'first': days[0] if days else None, 'last': days[-1] if days else None, 'by': by})
@@ -167,7 +195,7 @@ def baseline(all_series: dict, start: str = START) -> dict:
     """꼬리표와 상관없이 회사마다 BASE_STEP 거래일 간격으로 고른 날의 그 뒤 기록. 꼬리표의 기록은 이것과 견줘 읽는다.
     평균보다 오른 회사는 늘 절반에 못 미친다(크게 오른 몇 곳이 평균을 끌어올린다). 그래서 '동종보다 오른 비율'의 기준은 50%가 아니라 이 값이다."""
     hits = [(code, k) for code, s in all_series.items() for k in range(0, len(s['d']), BASE_STEP) if s['d'][k] >= start]
-    return {str(h): tally([p for p in (forward(all_series, code, k, h) for code, k in hits) if p]) for h in HORIZONS}
+    return follow(all_series, hits)
 
 
 # ---------- 오늘의 꼬리표를 남긴다 ----------
@@ -176,7 +204,11 @@ def todays(beauty: dict, mom_rows: list) -> tuple:
     mom = {r['c']: r for r in mom_rows}
     rows, day = [], None
     for f in beauty['firms']:
-        code, px, cq, nc = f['c'], f.get('px'), f.get('cq'), f.get('nc')
+        code, px, cq, nc, band = f['c'], f.get('px'), f.get('cq'), f.get('nc'), f.get('band')
+        if band and band.get('pos') is not None and band['pos'] <= fundamentals.BAND_LO:
+            rows.append((code, 'por_lo', 'POR 5년 낮은 쪽', band['pos']))
+        if band and band.get('pos') is not None and band['pos'] >= fundamentals.BAND_HI:
+            rows.append((code, 'por_hi', 'POR 5년 높은 쪽', band['pos']))
         if px:
             day = max(day or '', px['d'])
             if px.get('pos') is not None and px['pos'] <= signals.POS_LO:
@@ -226,9 +258,54 @@ def logged(conn, all_series: dict) -> dict:
                 if last is None or k - last > REARM:
                     hits.append((code, k))
                 last = k
-        by = {str(h): tally([p for p in (forward(all_series, code, k, h) for code, k in hits) if p]) for h in HORIZONS}
+        by = follow(all_series, hits)
         kinds.append({'k': kind, 'label': label, 'n': len(hits), 'now': sum(1 for ds in per.values() if days and ds[-1] == days[-1]), 'by': by})
     return {'start': days[0] if days else None, 'last': days[-1] if days else None, 'days': len(days), 'kinds': kinds}
+
+
+def por_history(hist, codes: list, all_series: dict, consumer: dict) -> dict:
+    """{code: 날마다의 POR 자리} (all_series 의 날짜 순서). 재무 기록(fin)이 없으면 빈 값."""
+    try:
+        qs = fundamentals.load_quarters(hist, codes, None, None)
+    except sqlite3.OperationalError:
+        return {}
+    marks = ','.join('?' * len(codes))
+    caps = {}
+    for day, code, cap in hist.execute(f'SELECT date, code, mcap FROM hp WHERE code IN ({marks}) ORDER BY date', codes):
+        caps.setdefault(code, {})[day] = cap
+    out = {}
+    for code, s in all_series.items():
+        ttm = fundamentals.trailing(qs.get(code) or {})
+        if ttm and ttm[-1][1] and abs(ttm[-1][1]) < 1e9:        # 외화로 공시하는 회사(값이 억 단위에 못 미침)는 과거 환율이 없어 뺀다
+            continue
+        if ttm:
+            out[code] = fundamentals.band_positions([(d, caps.get(code, {}).get(d)) for d in s['d']], ttm)
+    return out
+
+
+def estimate_record(consumer: dict) -> dict | None:
+    """수출로 낸 분기 매출 추정의 지난 성적, 화장품 회사만. naive = 직전 분기의 늘고 줄어든 방향을 그대로 썼을 때 맞힌 수(견줄 기준)."""
+    nc = (consumer or {}).get('nowcast') or {}
+    q = (nc.get('back') or {}).get('q')
+    if not q:
+        return None
+    before = f'{int(q[:4]) - 1}Q4' if q[5] == '1' else f'{q[:5]}{int(q[5]) - 1}'
+    n = hit = naive = naive_n = 0
+    for s in consumer.get('stocks') or []:
+        if s.get('sector') != '화장품' or not (s.get('nc') or {}).get('past'):
+            continue
+        past = {p['q']: p for p in s['nc']['past']}
+        p, b = past.get(q), past.get(before)
+        if not p or p.get('yoy') is None or p.get('act_yoy') is None:
+            continue
+        n += 1
+        hit += (p['yoy'] >= 0) == (p['act_yoy'] >= 0)
+        if b and b.get('act_yoy') is not None:
+            naive_n += 1
+            naive += (b['act_yoy'] >= 0) == (p['act_yoy'] >= 0)
+    mix = nc.get('mix') or {}
+    return {'q': q, 'n': n, 'hit': hit, 'naive': naive, 'naive_n': naive_n, 'firms': mix.get('cos'),
+            'mae': mix.get('mae'), 'mae_flow': mix.get('mae_flow'), 'mae_n': mix.get('n'), 'mae_prev': mix.get('mae_prev')}
 
 
 def build(beauty: dict, consumer: dict, hist, conn) -> dict:
@@ -238,13 +315,16 @@ def build(beauty: dict, consumer: dict, hist, conn) -> dict:
     all_series = {c: series(rows) for c, rows in signals.load_prices(hist, codes, years=span).items() if rows}
     day, rows = todays(beauty, ((consumer or {}).get('mom') or {}).get('rows') or [])
     record(conn, day, rows)
-    nc = (consumer or {}).get('nowcast') or {}
+    base = baseline(all_series)
+    back = backtest(all_series, bands=por_history(hist, codes, all_series, consumer))
+    log = logged(conn, all_series)
+    for item in [*back, *log['kinds']]:
+        judge(item['by'], base)
     return {'built_at': datetime.now(KST).isoformat(timespec='seconds'), 'to': last, 'from': START, 'firms': len(all_series),
-            'horizons': list(HORIZONS), 'min_events': MIN_EVENTS,
-            'back': backtest(all_series), 'base': baseline(all_series), 'log': logged(conn, all_series),
-            # 수출로 낸 분기 매출 추정의 지난 성적 (nowcast.py 가 이미 세어 둔 값을 옮겨 적는다)
-            'est': {'q': (nc.get('back') or {}).get('q'), 'n': (nc.get('back') or {}).get('n'), 'hit': (nc.get('back') or {}).get('hit'),
-                    'mae': (nc.get('mix') or {}).get('mae'), 'mae_flow': (nc.get('mix') or {}).get('mae_flow'), 'mae_n': (nc.get('mix') or {}).get('n'), 'mae_prev': (nc.get('mix') or {}).get('mae_prev')} if nc else None}
+            'horizons': list(HORIZONS), 'min_events': MIN_EVENTS, 'z_min': Z_MIN,
+            'back': back, 'base': base, 'log': log,
+            # 수출로 낸 분기 매출 추정의 지난 성적: 화장품 회사만, 단순 기준과 나란히
+            'est': estimate_record(consumer)}
 
 
 def main(argv=None) -> int:

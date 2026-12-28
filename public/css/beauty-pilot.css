@@ -17,7 +17,7 @@
 .bp .bp-hero{position:relative;min-height:100svh;padding:88px clamp(20px,4vw,64px) 158px;overflow:hidden;--pool:30% 340px;--pool-at:74% 350px;--veil:36%}
 .bp .hero-bg{display:none}
 .bp .hero-grid{position:relative;z-index:3;display:grid;grid-template-columns:minmax(420px,.92fr) 1.08fr;gap:24px;max-width:1560px;margin:0 auto}
-.bp .eyebrow{display:flex;align-items:center;gap:14px;font-size:12px;font-weight:500;letter-spacing:.22em;color:var(--bp-faint);text-transform:uppercase}
+.bp .eyebrow{display:flex;align-items:center;gap:14px;font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--bp-faint);text-transform:uppercase}
 .bp .eyebrow:before{content:"";width:32px;height:1px;background:currentColor}
 .bp .bp-title{margin:18px 0 20px;font-size:clamp(54px,6vw,96px);line-height:1.04;letter-spacing:-.055em;font-weight:200}
 .bp .bp-title em{font-style:normal;font-weight:500}
@@ -47,7 +47,7 @@
 .bp .asset.dragging .shadow{opacity:.55;transform:translateY(18px) scale(.82)}
 .bp .asset-label{position:absolute;left:50%;bottom:-38px;transform:translate(-50%,8px);white-space:nowrap;background:color-mix(in oklab,var(--ink) 86%,transparent);color:var(--on-deep);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:500;opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none}
 .bp .asset:hover .asset-label,.bp .asset:focus-visible .asset-label,.bp .asset.selected .asset-label,.bp .asset.dragging .asset-label{opacity:1;transform:translate(-50%,0)}
-.bp .asset.selected:after{content:"";position:absolute;inset:-14px;border:1px solid color-mix(in oklab,var(--on-deep) 50%,transparent);border-radius:2px;pointer-events:none}
+.bp .asset.selected:after{content:none}
 .bp .pump-part{opacity:0;pointer-events:none;transition:opacity .35s ease}
 .bp .bp-stage.exploded .pump-part{opacity:1;pointer-events:auto}
 .bp .ranking{position:absolute;z-index:10;left:clamp(20px,4vw,64px);right:0;bottom:28px}
@@ -100,7 +100,7 @@
 .bp .metric-row{align-items:flex-start;flex-direction:column;gap:8px}
 .bp .insight{grid-template-columns:1fr;gap:8px}
 .bp .bp-stage{min-height:500px}
-.bp .stage-note{right:0;top:0;font-size:11px}
+.bp .stage-note{right:0;top:0;font-size:12px}
 .bp .orbit.one{width:420px;height:420px}
 .bp .orbit.two{width:300px;height:300px}
 .bp .part-labels{grid-template-columns:1fr}}
@@ -143,17 +143,17 @@
 .bp .channel-chip{border:1px solid var(--bp-edge);border-radius:999px;padding:7px 12px;font-size:12px;font-weight:500;background:none}
 @media(max-width:560px){.bp .ranking-head span{display:block}
 .bp .bp-hero{padding-bottom:330px}
-.bp .ranking-banner{font-size:11px}}
+.bp .ranking-banner{font-size:12px}}
 .bp .bp-hero{padding-bottom:56px}
 .bp .ranking{position:relative;left:auto;right:auto;bottom:auto;margin:40px auto 0;max-width:1560px;z-index:20}
 .bp .controls{position:relative;z-index:21}
 .bp .rank-value{white-space:nowrap}
 @media(max-width:560px){.bp .bp-hero{padding-top:66px;padding-bottom:28px}
-.bp .hero-grid .eyebrow{font-size:10px}
+.bp .hero-grid .eyebrow{font-size:12px}
 .bp .hero-grid .bp-title{font-size:38px;line-height:1.02;margin:8px 0 4px}
 .bp .hero-grid .metric-row{margin:4px 0;flex-direction:row;align-items:flex-end;gap:12px}
 .bp .metric{font-size:36px}
-.bp .metric-label{font-size:11px;max-width:150px;padding-bottom:2px}
+.bp .metric-label{font-size:12px;max-width:170px;padding-bottom:2px}
 .bp .hero-grid .bp-stage{min-height:118px}
 .bp .insight{min-height:0;padding:6px 0}
 .bp .controls{margin-top:8px;gap:6px}
@@ -178,3 +178,12 @@
 @media(max-width:560px){.bp .bp-hero{--pool:84% 170px;--pool-at:50% 450px}}
 .bp button{font:inherit}
 .bp a{color:inherit;text-decoration:none}
+
+/* 좁은 화면에서는 무대 위에서도 화면이 세로로 밀려야 한다(끌기는 넓은 화면에만) */
+@media (max-width:760px){.bp .bp-stage,.bp .pump-stage,.bp .asset{touch-action:pan-y}}
+
+/* 2026-12-29 표지 정리: 제품 순위는 홈에 있어 여기서는 접는다. 위쪽 머리줄에 같은 단추가 있어 다크 단추도 접는다 */
+.bp .ranking,.bp #themeBtn,.bp .stage-note{display:none}
+.bp .bp-hero{min-height:min(100svh,740px);padding-bottom:64px}
+@media(max-width:980px){.bp .bp-hero{padding-bottom:56px}}
+@media(max-width:560px){.bp .bp-hero{padding-bottom:40px}}

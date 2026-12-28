@@ -370,8 +370,10 @@
       }
       return `<tr><td>${name}${cap}<div class="muted small">${U.esc(brands)}</div></td><td>${amz}</td><td>${tt}</td><td>${rd}</td></tr>`;
     }).join('');
+    const rds = Object.values(alt.companies).map(x => x.reddit).filter(Boolean);
+    const rdDead = rds.length >= 3 && rds.every(r => !r.d7) && rds.some(r => r.d7_prev > 0);      // 지난주엔 있었는데 이번 주는 모두 0건
     $('alt').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>Amazon · TikTok · Reddit <small class="muted">newsbot 커버리지 대시보드 집계를 그대로 표시 · 원자료 ${U.esc(alt.data_through || '')}까지 · 이 컴퓨터에서만(공개 배포 제외)</small></h3></summary>
-      <div class="tbl-wrap"><table class="tbl alt-tbl" data-nosort><thead><tr><th>회사 · 브랜드</th><th>Amazon 점유율 <small class="muted">순위 가중 SKU · 최신일(전일 대비) · 7일 평균(4주 전 대비)</small></th><th>TikTok Shop GMV 지수</th><th>Reddit 언급</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="tbl-wrap"><table class="tbl alt-tbl" data-nosort><thead><tr><th>회사 · 브랜드</th><th>Amazon 점유율 <small class="muted">순위 가중 SKU · 최신일(전일 대비) · 7일 평균(4주 전 대비)</small></th><th>TikTok Shop GMV 지수</th><th>Reddit 언급${rdDead ? ' <span class="pill warn" title="직전 7일에는 언급이 있었는데 최근 7일은 모든 회사가 0건입니다. 실제로 줄었다기보다 수집이 멈춘 것으로 보입니다">수집 확인 필요</span>' : ''}</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="muted small">출처: <a href="${url(alt.page)}" target="_blank" rel="noopener">newsbot 커버리지</a> (${U.esc(alt.source?.amazon || '')} · ${U.esc((alt.source?.tiktok || '').split('·')[0])}). 받은 때 ${U.timeLabel(alt.fetched_at)}. 절대 GMV 는 공개되지 않아 지수만 있습니다.</p></details>`;
   }
 
@@ -399,7 +401,8 @@
     const list = `<div class="tbl-wrap"><table class="tbl amz-list" data-nosort><thead><tr><th class="num">순위</th>${amz.prev_asof ? '<th class="num">변화</th>' : ''}<th>기업</th><th>브랜드</th><th>제품</th><th class="num">가격($)</th><th></th></tr></thead>
       <tbody>${c0.items.map(it => `<tr><td class="num"><b>${it.rank}</b></td>${amz.prev_asof ? `<td class="num">${mv(it)}</td>` : ''}<td>${it.code ? pick(it.code, it.company) : U.esc(it.company)}</td><td>${U.esc(it.brand)}</td><td>${U.esc(it.product)}</td>
         <td class="num">${it.price == null ? '–' : it.price.toFixed(2)}</td><td>${it.offer ? '<small class="muted" title="PDF 의 offer 표시">offer</small>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
-    $('amz').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>Amazon Skin Care Top 100 — 한국 제품 <small class="muted">${U.esc(amz.source || '')} · ${U.esc(amz.asof)} 기준${amz.prev_asof ? ` · 증감은 ${U.esc(amz.prev_asof)} 대비` : ''} · 이 컴퓨터에서만(공개 배포 제외)</small></h3></summary>
+    const amzAge = Math.floor((new Date(data.built_at) - new Date(amz.asof.slice(0, 10))) / 864e5);
+    $('amz').innerHTML = `<details class="card cs-chain" open><summary class="cs-d-head"><h3>Amazon Skin Care Top 100, 한국 제품 ${amzAge > 14 ? `<span class="pill warn" title="증권사 자료가 새로 나올 때만 바뀝니다. 지금 순위와 다를 수 있습니다">오래됨, ${amzAge}일 전</span> ` : ''}<small class="muted">${U.esc(amz.source || '')} · ${U.esc(amz.asof)} 기준${amz.prev_asof ? ` · 증감은 ${U.esc(amz.prev_asof)} 대비` : ''} · 이 컴퓨터에서만(공개 배포 제외)</small></h3></summary>
       <h4>나라별 Top 100 안 제품 수</h4>${mat}
       <div class="col-head"><h4>${U.esc(c0.name)} 한국 제품 ${c0.n}개 <small class="muted">${Object.entries(c0.header || {}).map(([b, n]) => `${U.esc(b)} ${n}`).join(' · ')}</small></h4>${pg.seg('az', amz.countries.map(c => [c.cc, `${c.name} ${c.n}`]))}</div>${list}
       <p class="muted small">한국 제품만 순위대로 실린 표를 그대로 옮겼습니다(가격은 달러 환산). 새 PDF 를 ~/Downloads 에 받으면 다음 갱신 때 들어옵니다(amazon_top100.py --scan).</p></details>`;
@@ -568,9 +571,17 @@
   // 범위(전년 대비 −70% 미만·+100% 초과)를 벗어나면 숫자를 숨긴다. 추정은 db/nowcast.db 에 달마다 남겨 상향·하향과 적중을 본다.
   const NC_BINS = [[-Infinity, -0.2, '−20% 이하'], [-0.2, -0.1, '−20~−10%'], [-0.1, 0, '−10~0%'], [0, 0.1, '0~10%'], [0.1, 0.2, '10~20%'], [0.2, 0.5, '20~50%'], [0.5, Infinity, '+50% 이상']];
   const qLabel = q => `${q.slice(2, 4)}년 ${q[5]}분기`;
-  const ncHow = n => (n.mix ? `<span class="pill" title="직전 분기 매출 전년비(${U.pct(n.g_prev, 1)})와 섞음 — 과거 ${n.mix.n}개 분기 평균 오차: 수출 추정 ${(n.mix.mae_flow * 100).toFixed(1)}%, 직전 ${(n.mix.mae_prev * 100).toFixed(1)}%, 섞으면 ${(n.mix.mae * 100).toFixed(1)}%">수출 추정 ${Math.round(n.mix_w * 100)}% · 직전 ${Math.round((1 - n.mix_w) * 100)}%</span>`
-    : n.w >= 1 ? '<span class="pill" title="회사 수출로 확인된 흐름 — 수출만으로 계산">수출</span>'
-    : `<span class="pill" title="매출 상관 ${n.r.toFixed(2)} — 수출 쪽 ${Math.round(n.w * 100)}%, 계절(작년 같은 분기 × 최근 4분기 추세) ${Math.round((1 - n.w) * 100)}%">수출 ${Math.round(n.w * 100)}% · 계절 ${Math.round((1 - n.w) * 100)}%</span>`);
+  // 방식은 세 갈래가 추정에 실제로 들어간 무게로 적는다: 수출 = w × mix_w, 계절 = (1 − w) × mix_w, 직전 = 1 − mix_w (섞지 않는 분야는 mix_w = 1)
+  const ncParts = n => { const m = n.mix ? n.mix_w : 1; return [n.w * m, (1 - n.w) * m, 1 - m]; };
+  const ncHow = n => {
+    const [ex, se, pv] = ncParts(n), pc = v => Math.round(v * 100), thin = ex < 0.2;
+    const tip = `수출 쪽 ${pc(ex)}%, 계절(작년 같은 분기 × 최근 4분기 추세) ${pc(se)}%, 직전 분기 전년비(${U.pct(n.g_prev, 1)}) ${pc(pv)}%. 수출과 매출의 상관 ${n.r.toFixed(2)}`
+      + (n.mix ? `. 과거 ${n.mix.n}개 분기 평균 오차: 섞기 전 ${(n.mix.mae_flow * 100).toFixed(1)}%, 직전만 ${(n.mix.mae_prev * 100).toFixed(1)}%, 섞으면 ${(n.mix.mae * 100).toFixed(1)}%` : '');
+    const main = thin ? `<span class="pill warn" title="${tip}. 수출의 무게가 20%에 못 미쳐 사실상 지난 추세를 이은 값입니다">추세 추정, 수출 ${pc(ex)}%</span>`
+      : `<span class="pill" title="${tip}">수출 ${pc(ex)}%${se >= 0.005 ? `, 계절 ${pc(se)}%` : ''}${pv >= 0.005 ? `, 직전 ${pc(pv)}%` : ''}</span>`;
+    const far = n.out ? ` <span class="pill warn" title="이번 분기 수출 전년비 ${U.pct(n.x, 0)}가 직선을 맞춘 기간의 범위(${U.pct(n.x_lo, 0)}~${U.pct(n.x_hi, 0)}) 밖입니다. 본 적 없는 구간을 직선으로 늘려 낸 값입니다.${n.pts4 ? ` 최근 네 분기 수출 대 매출 전년비: ${n.pts4.map(([x, y]) => `${U.pct(x, 0)} 대 ${U.pct(y, 0)}`).join(', ')}` : ''}">외삽</span>` : '';
+    return main + far;
+  };
   function renderNowcast() {
     const b = data.nowcast;
     if (!b) { $('nowcast').innerHTML = ''; return; }
@@ -583,7 +594,7 @@
     const bins = NC_BINS.map(([lo, hi, l]) => [l, shown.filter(s => s.nc.yoy >= lo && s.nc.yoy < hi).length, lo >= 0]);
     const top = Math.max(1, ...bins.map(x => x[1]));
     const sumB = shown.reduce((t, s) => t + s.nc.base, 0), sumE = shown.reduce((t, s) => t + s.nc.est, 0);
-    const por = s => (s.mc && s.nc.op > 0 ? s.mc / (s.nc.op * 4) : null);
+    const cnsOp = s => s.cnsq?.[b.q]?.[1] ?? null;      // 같은 분기 영업이익 컨센서스(억)
     const revs = rows.filter(s => s.nc.rev && Math.abs(s.nc.rev.chg) >= b.rev_min);
     const acc = b.acc.length ? b.acc[b.acc.length - 1] : null;
     const rec = acc
@@ -606,10 +617,10 @@
             : `<span class="muted">상향·하향: ${nextM ? `${+nextM.ym.slice(5)}월 치(${nextM.eta})가 들어오면 이번 기록과 비교합니다` : '다음 기록과 비교합니다'}.</span>`}</div>
         </div>
       </div>
-      <div class="tbl-wrap"><table class="tbl cs-tbl cs-nc-tbl"><thead><tr><th>종목</th><th>분야</th><th title="화장품 = 수출 추정과 직전 분기 전년비의 무게, 그 밖 = 수출 쪽과 계절 쪽의 무게">방식</th>
+      <div class="tbl-wrap"><table class="tbl cs-tbl cs-nc-tbl"><thead><tr><th>종목</th><th>분야</th><th title="수출, 계절, 직전 분기 세 갈래가 추정에 실제로 들어간 무게. 수출이 20%에 못 미치면 추세 추정으로 적습니다">방식</th>
         <th class="num">작년 ${b.q.slice(5)} 매출</th><th class="num">${b.q.slice(5)} 추정</th><th class="num">전년비</th>
-        <th class="num" title="추정 매출 × 최근 4분기 영업이익률">추정 영업이익</th><th class="num" title="시총 ÷ (추정 영업이익 × 4)">연환산 POR</th>
-        <th class="num" title="같은 분기를 지난달 수출로 추정했던 값 대비">지난 기록 대비</th><th title="그 분기 전 자료로 다시 계산한 추정 전년비 → 실제 전년비">지난 분기 되맞춤</th></tr></thead>
+        <th class="num" title="추정 매출 × 최근 4분기 영업이익률. 이익률이 그대로라고 본 어림입니다">추정 영업이익</th><th class="num" title="같은 분기 영업이익 컨센서스와, 추정 영업이익이 그보다 얼마나 다른지. 이익률을 그대로 둔 어림이라 차이는 참고로만 봅니다">영업이익 컨센서스</th>
+        <th class="num" title="같은 분기를 지난달 수출로 추정했던 값 대비">지난 기록 대비</th><th title="그 분기 전 자료로 다시 계산한 추정 전년비 → 실제 전년비, 그리고 추정 매출이 실제 매출과 얼마나 달랐는지">지난 분기 되맞춤</th></tr></thead>
       <tbody>${[...shown, ...out].map(s => {
         const n = s.nc, h = n.past[n.past.length - 1];
         return `<tr data-s="${s.c}" class="${st.s === s.c ? 'on' : ''}" ${Stock.hintAttr(s)}>
@@ -618,9 +629,9 @@
           ${n.est == null ? `<td class="num muted" colspan="2" title="전년 대비 ${b.lo * 100}% 미만 또는 +${b.hi * 100}% 초과 — 숫자를 숨깁니다">범위 밖</td>`
             : `<td class="num" data-v="${n.est}"><b>${U.eok(n.est)}</b></td><td class="num" data-v="${n.yoy}">${pctB(n.yoy)}</td>`}
           <td class="num" data-v="${n.op ?? ''}">${n.op != null && n.est != null ? U.eok(n.op) : '<span class="muted">–</span>'}</td>
-          <td class="num" data-v="${por(s) ?? ''}">${por(s) && n.est != null ? U.mult(por(s)) : '<span class="muted">–</span>'}</td>
+          <td class="num" data-v="${cnsOp(s) ?? ''}">${cnsOp(s) != null ? `${U.eok(cnsOp(s))}${n.op != null && n.est != null && cnsOp(s) > 0 ? ` <small class="muted">추정이 ${U.pct(n.op / cnsOp(s) - 1, 0)}</small>` : ''}` : '<span class="muted">–</span>'}</td>
           <td class="num" data-v="${n.rev?.chg ?? ''}">${n.rev ? pctB(n.rev.chg) : '<span class="muted">–</span>'}</td>
-          <td class="small">${h ? `${h.q.slice(2)} ${U.pct(h.yoy, 0)} → <b class="${U.cls(h.act_yoy)}">${U.pct(h.act_yoy, 0)}</b> ${(h.yoy >= 0) === (h.act_yoy >= 0) ? '<span class="up" title="늘지·줄지 방향이 맞음">✓</span>' : '<span class="down" title="방향이 틀림">✗</span>'}` : '<span class="muted">–</span>'}</td></tr>`;
+          <td class="small">${h ? `${h.q.slice(2)} ${U.pct(h.yoy, 0)} → <b class="${U.cls(h.act_yoy)}">${U.pct(h.act_yoy, 0)}</b> <span class="${Math.abs(h.est / h.act - 1) > (n.mix?.mae ?? 0.1) ? 'cs-miss' : 'muted'}" title="추정 매출 ÷ 실제 매출 − 1${(h.yoy >= 0) === (h.act_yoy >= 0) ? '' : '. 늘고 줄어드는 방향도 틀렸습니다'}${n.past.length >= 3 && n.past.slice(-3).every(x => x.est < x.act) ? '. 세 분기 연속 실제보다 낮게 추정했습니다' : n.past.length >= 3 && n.past.slice(-3).every(x => x.est > x.act) ? '. 세 분기 연속 실제보다 높게 추정했습니다' : ''}">오차 ${U.pct(h.est / h.act - 1, 0)}${n.past.length >= 3 && (n.past.slice(-3).every(x => x.est < x.act) || n.past.slice(-3).every(x => x.est > x.act)) ? ', 3분기 연속 같은 쪽' : ''}</span>` : '<span class="muted">–</span>'}</td></tr>`;
       }).join('')}</tbody></table></div>
       <details class="cs-nc-how"><summary>ⓘ 어떻게 계산하나</summary>
         <p>① 수출 쪽 = 작년 같은 분기 매출 × (1 + a + b × 분기 수출 전년비). a·b 는 지난 12분기의 (수출 전년비, 매출 전년비)에 맞춘 직선이고, 덜 찬 분기는 들어온 달에 작년 같은 분기의 달별 비중을 적용해 분기 수출을 늘려 넣습니다.</p>
@@ -630,7 +641,7 @@
         ${b.mix ? `<p>③-2 화장품은 ③ 의 추정과 '직전 분기 매출 전년비가 이어진다'는 단순 추정을 한 번 더 섞습니다. 무게는 회사마다 과거 오차가 작은 쪽에 더 줍니다.
           ${b.mix.cos}곳 ${b.mix.n}개 분기를 그 전 실적으로 다시 계산한 평균 오차는 ③ 만 ${(b.mix.mae_flow * 100).toFixed(1)}%, 직전 전년비만 ${(b.mix.mae_prev * 100).toFixed(1)}%, 섞으면 <b>${(b.mix.mae * 100).toFixed(1)}%</b> 입니다(분기 수출이 다 들어왔을 때 기준이라 덜 찬 분기는 오차가 더 큽니다). 식음료·의료기기는 섞으면 오차가 커져 ③ 그대로 씁니다.</p>` : ''}
         <p>④ 작년 같은 분기 대비 ${b.lo * 100}% 미만이거나 +${b.hi * 100}% 넘으면 숫자를 숨기고 순위·합계에서 뺍니다. ⑤ 그 분기 실적이 공시되면 추정 대신 실제로 바뀌고 다음 분기로 넘어갑니다.</p>
-        <p>추정 영업이익 = 추정 매출 × 최근 4분기 영업이익률, 연환산 POR = 시총 ÷ (추정 영업이익 × 4). 추정은 반영한 마지막 수출 달마다 기록해 다음 달 상향·하향(±${b.rev_min * 100}% 넘게)과 공시 뒤 적중(늘지·줄지 방향, 오차 중앙값)을 봅니다.</p>
+        <p>추정 영업이익 = 추정 매출 × 최근 4분기 영업이익률입니다. 이익률이 그대로라고 본 어림이라 영업이익 컨센서스와의 차이는 참고로만 봅니다(분기 이익에 4를 곱한 연환산 배수는 계절을 무시하게 돼 싣지 않습니다). 방식 칸은 세 갈래가 실제로 들어간 무게이고, 수출의 무게가 20%에 못 미치면 '추세 추정', 이번 분기 수출 전년비가 직선을 맞춘 기간의 범위 밖이면 '외삽'으로 적습니다. 추정은 반영한 마지막 수출 달마다 기록해 다음 달 상향·하향(±${b.rev_min * 100}% 넘게)과 공시 뒤 적중(늘지·줄지 방향, 오차 중앙값)을 봅니다.</p>
         <p class="muted">수출은 품목·지역(시군구) 통계라 회사 직접 수출이 아닙니다. 해외 생산·내수·가격 변화는 반영되지 않습니다. 어림값이며 매매 권유가 아닙니다.</p>
       </details></div>`;
   }
@@ -807,7 +818,7 @@
     if (op != null) {
       set('op', U.eok(op));
       set('opc', vs(op, c.cnsOp));
-      set('por', op > 0 && c.mc ? U.mult(c.mc / (op * 4)) : '적자');
+      set('por', op > 0 && c.mc ? U.mult(c.mc / (op * 4)) : '영업손실');
     }
   }
 
@@ -947,7 +958,7 @@
         ${rCell(r, 'ni_margin')}${rCell(r, 'roe')}${rCell(r, 'dso', 'days')}${rCell(r, 'dio', 'days')}${rCell(r, 'dpo', 'days')}${rCell(r, 'ccc', 'days')}${flagCell(r)}</tr>`).join('') || emptyRow(10, ratios.rows.length, '종목')}</tbody></table>
       <p class="muted small cs-note">DART 정기보고서(정정 반영), 연결 기준 · 없으면 '별도'. ROE·DSO·DIO·DPO 는 1년 전 기말과 지금 기말의 평균 잔액, 일수는 365일. N/M = 분모가 0 이하, – = 공시에 그 계정이 없음,
         † = 매출채권·매입채무에 기타 채권·채무가 섞인 값. 숫자에 올리면 1년 전 값.</p>
-      <p class="muted small cs-note">주의 기준: 자료 오류(자산 ≠ 부채 + 자본) · 적자(4개 분기 순손실) · 유동성 주의(유동비율 &lt; ${pc(th.current_ratio_min)}) · 레버리지 주의(부채비율 ≥ ${pc(th.debt_ratio_max)}) · 채권 악화(DSO 1년 새 +${th.dso_up_days}일 이상)
+      <p class="muted small cs-note">주의 기준: 자료 오류(자산 ≠ 부채 + 자본) · 순손실(4개 분기 당기순손실, 영업이익은 흑자일 수 있음) · 영업손실(4개 분기 영업이익이 적자) · 유동성 주의(유동비율 &lt; ${pc(th.current_ratio_min)}) · 레버리지 주의(부채비율 ≥ ${pc(th.debt_ratio_max)}) · 채권 악화(DSO 1년 새 +${th.dso_up_days}일 이상)
         · 재고 쌓임(재고 증가율 − 매출 증가율 ≥ ${pp(th.inv_over_rev_pp)} 이면서 DIO +${th.inv_dio_up_days}일 이상) · 마진 압박(매출총이익률 −${pp(th.gm_down_pp)} 이상) · 판관비 확대(${th.sga_stages.join('·')}: 매출총이익률 ±${pp(th.sga_gm_band_pp)} 안인데 영업이익률 −${pp(th.sga_opm_down_pp)} 이상).</p></div>`;
   }
 

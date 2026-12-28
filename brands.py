@@ -35,11 +35,25 @@ def load(path: Path = PATH, products: Path = PRODUCTS) -> list:
     return list(out.items())
 
 
+def matches(alias: str, text: str) -> bool:
+    """표기가 글 안에 있는지. '=' 로 시작하는 표기는 낱말로 떨어져 있을 때만 맞는다(앞뒤가 글자나 숫자가 아님).
+    짧거나 다른 말에 섞이기 쉬운 이름(루나, 려, vt)에 쓴다. 화면(home.js ownerOf)도 같은 규칙이다."""
+    if not alias.startswith('='):
+        return alias in text
+    word, at = alias[1:], 0
+    while word and (at := text.find(word, at)) >= 0:
+        before, after = text[at - 1] if at else ' ', text[at + len(word)] if at + len(word) < len(text) else ' '
+        if not before.isalnum() and not after.isalnum():
+            return True
+        at += 1
+    return False
+
+
 def owner_of(brand, product, owners: list):
     """순위 한 줄의 브랜드 칸과 제품 이름에 표기가 들어 있는 첫 회사 이름. 없으면 None."""
     text = f"{brand or ''} {product or ''}".lower()
     for company, aliases in owners:
-        if any(a in text for a in aliases):
+        if any(matches(a, text) for a in aliases):
             return company
     return None
 

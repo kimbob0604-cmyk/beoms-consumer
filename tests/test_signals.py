@@ -140,6 +140,24 @@ class Brands(unittest.TestCase):
         self.assertIsNone(brands.owner_of('eos', 'Shea Better Body Lotion', owners))
         self.assertIsNone(brands.owner_of(None, None, owners))
 
+    def test_only_brands_the_listed_company_holds(self):
+        owners = brands.load()
+        self.assertIsNone(brands.owner_of('innisfree', 'Green Tea Seed Serum', owners))       # 지주사 자회사라 아모레퍼시픽(090430) 것이 아니다
+        self.assertIsNone(brands.owner_of('에뛰드', '픽싱 틴트', owners))
+        self.assertEqual(brands.owner_of('CNP', 'Propolis Ampule', owners), 'LG생활건강')
+        self.assertEqual(brands.owner_of('루나', '롱래스팅 팁 컨실러', owners), '애경산업')
+
+    def test_equal_sign_alias_matches_whole_words_only(self):
+        self.assertTrue(brands.matches('=루나', '루나 컨실러'))
+        self.assertTrue(brands.matches('=vt', '[vt] reedle shot 100'))
+        self.assertFalse(brands.matches('=루나', '루나틱 마스카라'))
+        self.assertFalse(brands.matches('=vt', 'kvtv serum'))
+        self.assertFalse(brands.matches('=려', '수려한 크림'))
+        self.assertTrue(brands.matches('=려', '려 자양윤모 샴푸'))
+        self.assertTrue(brands.matches('라네즈', '뉴라네즈크림'))                 # '=' 없는 표기는 들어 있기만 하면 된다
+        js = (ROOT / 'public/js/home.js').read_text(encoding='utf-8')
+        self.assertIn("a[0] !== '='", js)                                          # 화면도 같은 규칙
+
     def test_product_list_brands_join_the_table(self):
         with tempfile.TemporaryDirectory() as tmp:
             t, p = Path(tmp) / 'b.json', Path(tmp) / 'p.json'

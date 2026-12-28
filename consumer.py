@@ -165,7 +165,9 @@ def estimate(exp_q: Dict[str, float], rev_q: Dict[str, float], q: str, last: int
     est = rev_q[p] * (1 + g)
     if est <= 0:
         return None
-    return {'est': est, 'a': a, 'b': b, 'x': x, 'g': g, 'base': rev_q[p], 'exp': exp_q[q], 'exp_py': exp_q[p], 'r2': r2, 'n': len(pts)}
+    # x_lo, x_hi = 직선을 맞춘 분기들의 수출 전년비 범위. x 가 이 밖이면 본 적 없는 구간으로 직선을 늘려 쓴 것(외삽)이다
+    return {'est': est, 'a': a, 'b': b, 'x': x, 'g': g, 'base': rev_q[p], 'exp': exp_q[q], 'exp_py': exp_q[p], 'r2': r2, 'n': len(pts),
+            'x_lo': min(v for v, _ in pts), 'x_hi': max(v for v, _ in pts), 'pts4': [[round(v, 4), round(y, 4)] for v, y in pts[-4:]]}
 
 
 def hindcast(exp_q: Dict[str, float], rev_q: Dict[str, float], k: int = 4, last: int = 12) -> List[dict]:
