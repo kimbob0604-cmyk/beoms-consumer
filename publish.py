@@ -47,7 +47,8 @@ DASH_ASSETS = ('css/app.css', 'js/util.js', 'js/plot.js', 'js/dartfmt.js', 'js/f
 # 이 폴더 data → 배포본 이름 (잠가서 <이름>.enc)
 FILES = {'consumer.json': 'consumer.json', 'consumer_calls_pub.json': 'consumer_calls.json', 'trends.json': 'trends.json',
          'naver_trends.json': 'naver_trends.json', 'news.json': 'news.json', 'ratios.json': 'ratios.json',
-         'beauty.json': 'beauty.json', 'cuts.json': 'cuts.json', 'product_rankings.json': 'product_rankings.json', 'rankings.json': 'rankings.json', 'rankings-status.json': 'rankings-status.json'}
+         'beauty.json': 'beauty.json', 'cuts.json': 'cuts.json', 'product_rankings.json': 'product_rankings.json', 'rankings.json': 'rankings.json', 'rankings-status.json': 'rankings-status.json',
+         'rank_moves.json': 'rank_moves.json', 'signal_check.json': 'signal_check.json'}
 
 
 def _env_file() -> dict:
@@ -126,9 +127,10 @@ def stage(out: Path, pw: str) -> int:
     for rel in DASH_ASSETS:
         (out / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(dash.DASH_PUBLIC / rel, out / rel)
-    assets_src = PUBLIC / 'assets' / 'beauty-pilot'
-    if assets_src.exists():
-        shutil.copytree(assets_src, out / 'assets' / 'beauty-pilot', dirs_exist_ok=True)
+    for name in ('beauty-pilot', 'containers'):       # 밸류체인 앞부분 그림, 상표 없는 용기 그림(make_containers.py)
+        assets_src = PUBLIC / 'assets' / name
+        if assets_src.exists():
+            shutil.copytree(assets_src, out / 'assets' / name, dirs_exist_ok=True)
     lock_js = out / 'js' / 'lock.js'
     js = lock_js.read_text(encoding='utf-8')
     if js.count('const LOCKED = false;') != 1:

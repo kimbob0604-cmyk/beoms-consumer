@@ -52,6 +52,8 @@ STEPS = [
     ('무료 순위 수집', ['free_collectors.py'], (0, 4), '무료 순위 수집 일부 실패: 이전 값 유지'),
     # 변환은 맥북 세션 행(free-collection/mac-session-output.json)을 합친 뒤 한다. 같은 channel, category, rank 는 맥북 세션 행이 이기고, 두 채널 행이 없으면 이전 값을 오래됨 표시로 유지하거나 변환을 실패시킨다
     ('무료 순위 변환', ['ranking_input.py', 'convert', 'free-collection/collector-output.json', '--session-input', 'free-collection/mac-session-output.json', '--schedule', 'ranking_schedule.json', '--out', 'public/data/rankings.json', '--status-out', 'public/data/rankings-status.json', '--data-origin', 'collector'], (0, 4), '무료 순위 변환 연결 확인 필요: 이전 값 유지'),
+    # 변환한 순위를 채널마다 받은 날 기준으로 한 벌씩 쌓는다(db/rankings.db) → 지난번과 견준 움직임 public/data/rank_moves.json. rankings.json 이 없으면 4
+    ('순위 기록', ['rank_history.py'], (0, 4), '순위 기록(rank_history.py) 실패: 다음 실행에서 다시 쌓음'),
     # 관심 종목·키워드 기사 제목(네이버 뉴스 검색). 장중에는 범스보드 live.py 가 15분마다 따로 부른다
     ('섹터 뉴스', ['collect_news.py'], (0, 4), '섹터 뉴스(네이버 검색) 일부 실패'),
     # newsbot 의 Amazon·TikTok·Reddit 집계(하루 한 번, 공개 배포 안 함)
@@ -74,6 +76,8 @@ BUILD = ('소비재 빌드', ['build_consumer.py'], (0,), 'consumer.json 빌드 
 RATIOS = ('재무비율', ['build_ratios.py'], (0, 4), '재무비율(ratios.json) 계산 실패 — 직전 결과 유지')
 # 재무비율 뒤: 화장품 탭(수요 → 밸류체인 노드 → 다음 분기) → public/data/beauty.json. 원본이 없으면 4
 BEAUTY = ('화장품 탭', ['build_beauty.py'], (0, 4), '화장품 탭(beauty.json) 계산 실패 — 직전 결과 유지')
+# 화장품 탭 뒤: 판정표 꼬리표의 과거 기록을 세고 오늘 꼬리표를 남긴다 (db/signals.db) → public/data/signal_check.json. 원본이 없으면 4
+PROOF = ('꼬리표 검증', ['signal_check.py'], (0, 4), '꼬리표 검증(signal_check.json) 계산 실패 — 직전 결과 유지')
 # 빌드 뒤: 화장품 트렌드 엔진 — 일간 지표를 과거 분기로 시험하고 4분기 추정·범위를 하루 한 줄 기록 (db/nowcast.db trend_est, 공개 배포 안 함)
 TREND = ('트렌드 엔진', ['trend_nowcast.py'], (0, 4), '화장품 트렌드 엔진 실패 — 직전 결과 유지')
 # 빌드 뒤: 텔레그램 봇 아침 글(평일 데일리 브리프·매일 뉴스 모음·토요일 주간 모멘텀 — 13시 전, 하루 한 번, 꺼져 있으면 4)
@@ -103,7 +107,7 @@ def main() -> int:
     except BlockingIOError:
         print('이미 실행 중이라 건너뜀')
         return 0
-    steps = [BUILD, RATIOS, BEAUTY, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, RATIOS, BEAUTY, TREND, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
+    steps = [BUILD, RATIOS, BEAUTY, PROOF, PUBLISH] if '--build-only' in sys.argv else STEPS + [BUILD, RATIOS, BEAUTY, PROOF, TREND, BOT, PUBLISH, PRELIM_ALERT, EXPORT_ALERT]
     problems = []
     with open(LOG_DIR / f'daily_{datetime.now():%Y%m%d}.log', 'a', encoding='utf-8') as log:
         for step, args, ok, why in steps:

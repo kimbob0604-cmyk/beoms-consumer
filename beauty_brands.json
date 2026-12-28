@@ -1,0 +1,147 @@
+{
+ "note": "순위에 나온 브랜드가 어느 상장사 것인지 잇는 표. 브랜드 이름(한글, 영문, 흔한 표기)을 소문자로 적는다. 순위 한 줄의 브랜드 칸이나 제품 이름에 이 글자가 들어 있으면 그 회사로 본다. 회사 이름은 beauty.json 의 회사 이름과 같아야 한다(build_beauty.py 가 표에 없는 회사를 알린다). 새 브랜드는 여기에만 더하면 홈 순위, 순위 기록(rank_history.py)에 같이 반영된다.",
+ "checked": "2026-12-28",
+ "owners": [
+  {
+   "company": "아모레퍼시픽",
+   "brands": [
+    "라네즈",
+    "laneige",
+    "cosrx",
+    "코스알엑스",
+    "에스트라",
+    "aestura",
+    "아토베리어",
+    "이니스프리",
+    "innisfree",
+    "설화수",
+    "sulwhasoo",
+    "헤라",
+    "일리윤",
+    "illiyoon",
+    "마몽드",
+    "mamonde",
+    "에뛰드",
+    "etude"
+   ]
+  },
+  {
+   "company": "LG생활건강",
+   "brands": [
+    "빌리프",
+    "belif",
+    "더후",
+    "the whoo",
+    "닥터그루트",
+    "dr.groot"
+   ]
+  },
+  {
+   "company": "에이피알",
+   "brands": [
+    "메디큐브",
+    "medicube",
+    "에이프릴스킨",
+    "aprilskin"
+   ]
+  },
+  {
+   "company": "달바글로벌",
+   "brands": [
+    "달바",
+    "d'alba"
+   ]
+  },
+  {
+   "company": "브이티",
+   "brands": [
+    "리들샷",
+    "reedle shot"
+   ]
+  },
+  {
+   "company": "마녀공장",
+   "brands": [
+    "마녀공장",
+    "ma:nyo",
+    "manyo"
+   ]
+  },
+  {
+   "company": "클리오",
+   "brands": [
+    "클리오",
+    "페리페라",
+    "peripera",
+    "구달",
+    "goodal",
+    "더마토리",
+    "dermatory"
+   ]
+  },
+  {
+   "company": "아이패밀리에스씨",
+   "brands": [
+    "롬앤",
+    "rom&nd",
+    "romand"
+   ]
+  },
+  {
+   "company": "토니모리",
+   "brands": [
+    "토니모리",
+    "tonymoly"
+   ]
+  },
+  {
+   "company": "에이블씨엔씨",
+   "brands": [
+    "미샤",
+    "missha",
+    "어퓨",
+    "a'pieu"
+   ]
+  },
+  {
+   "company": "네오팜",
+   "brands": [
+    "아토팜",
+    "atopalm",
+    "제로이드",
+    "zeroid",
+    "리얼베리어",
+    "real barrier"
+   ]
+  },
+  {
+   "company": "애경산업",
+   "brands": [
+    "age20's",
+    "age 20",
+    "에이지투웨니스"
+   ]
+  },
+  {
+   "company": "동국제약",
+   "brands": [
+    "센텔리안24",
+    "centellian"
+   ]
+  },
+  {
+   "company": "아로마티카",
+   "brands": [
+    "아로마티카",
+    "aromatica"
+   ]
+  },
+  {
+   "company": "삐아",
+   "brands": [
+    "삐아",
+    "bbia"
+   ]
+  }
+ ]
+}

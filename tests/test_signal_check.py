@@ -1,0 +1,132 @@
+"""signal_check.py: 꼬리표가 새로 붙은 날 뒤의 주가를 같은 표의 다른 회사 평균과 견준다. 오늘 꼬리표를 날마다 남긴다."""
+
+import sqlite3
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+import signal_check as sc
+import signals
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def days(n, start=date(2015, 1, 5)):
+    out, d = [], start
+    while len(out) < n:
+        if d.weekday() < 5:
+            out.append(d.isoformat())
+        d += timedelta(days=1)
+    return out
+
+
+def rows(closes, ds=None):
+    ds = ds or days(len(closes))
+    out, prev = [], None
+    for d, c in zip(ds, closes):
+        out.append((d, c, None if prev is None else (c / prev - 1) * 100, c))
+        prev = c
+    return out
+
+
+class Starts(unittest.TestCase):
+    def test_counts_only_new_episodes(self):
+        on = [False, True, True, False, True] + [False] * 30 + [True]
+        self.assertEqual(sc.starts(on, 20), [1, 35])          # 4번째 날은 20일 안이라 같은 덩어리
+        self.assertEqual(sc.starts(on, 1), [1, 4, 35])
+
+    def test_rolling_position_matches_screen_rule(self):
+        closes = [100 + (k % 50) for k in range(400)] + [60] * 3
+        s = sc.series(rows(closes))
+        pos = sc.positions(s)
+        self.assertIsNone(pos[signals.MIN_DAYS - 2])            # 기록이 모자란 날
+        self.assertIsNotNone(pos[signals.MIN_DAYS - 1])
+        self.assertEqual(pos[-1], 0.0)                         # 창 안의 최저
+        screen = signals.price_position(rows(closes))
+        self.assertAlmostEqual(pos[-1], screen['pos'], places=3)
+        mid = 300
+        want = signals.price_position(rows(closes[:mid + 1]))['pos']
+        self.assertAlmostEqual(pos[mid], want, places=3)
+
+    def test_spike_events(self):
+        closes = [100] * 10 + [106, 112.5, 112.5, 112.5, 112.5, 112.5, 112.5, 112.5, 100]
+        ev = sc.events(sc.series(rows(closes)))
+        self.assertEqual(ev['spike_up'], [10])                 # 이튿날의 급등은 5일 안이라 한 번
+        self.assertEqual(ev['spike_down'], [18])
+
+
+class Forward(unittest.TestCase):
+    def setUp(self):
+        n = 200
+        self.all = {f'P{k}': sc.series(rows([100] * n)) for k in range(6)}        # 견줄 회사 여섯 곳은 제자리
+        self.all['A'] = sc.series(rows([100] * 100 + [100 + k for k in range(1, 101)]))
+
+    def test_relative_to_peer_average(self):
+        own, rel = sc.forward(self.all, 'A', 99, 20)
+        self.assertAlmostEqual(own, 0.2, places=6)
+        self.assertAlmostEqual(rel, 0.2, places=6)
+
+    def test_needs_full_horizon_and_enough_peers(self):
+        self.assertIsNone(sc.forward(self.all, 'A', 190, 20))
+        few = {k: v for k, v in self.all.items() if k in ('A', 'P0', 'P1')}
+        self.assertIsNone(sc.forward(few, 'A', 99, 20))
+
+    def test_tally_holds_back_small_samples(self):
+        self.assertEqual(sc.tally([(0.1, 0.1)] * 5), {'n': 5})
+        t = sc.tally([(0.1, 0.1)] * 15 + [(-0.1, -0.1)] * 5)
+        self.assertEqual((t['n'], t['hit'], t['med']), (20, 0.75, 0.1))
+
+    def test_backtest_and_baseline_shapes(self):
+        back = sc.backtest(self.all, start='2015-01-01')
+        self.assertEqual([b['k'] for b in back], ['pos_lo', 'pos_hi', 'spike_up', 'spike_down'])
+        hi = back[1]
+        self.assertEqual((hi['n'], hi['firms']), (1, 1))        # A 가 오르기 시작한 날 한 번
+        self.assertEqual(set(hi['by']), {'20', '60', '120'})
+        base = sc.baseline(self.all, start='2015-01-01')
+        self.assertGreater(base['20']['n'], 20)
+        self.assertIn('hit', base['20'])
+
+
+class Log(unittest.TestCase):
+    BEAUTY = {'firms': [
+        {'c': 'A', 'px': {'d': '2026-12-24', 'pos': 0.05}, 'cq': {'op_m1': -0.2}, 'nc': {'gap': 0.2, 'mae': 0.1}, 'flags': [{'k': 'inv', 'label': '재고 쌓임'}]},
+        {'c': 'B', 'px': {'d': '2026-12-23', 'pos': 0.95}, 'cq': {'op_m1': 0.01}, 'nc': {'gap': 0.05, 'mae': 0.1}, 'flags': []},
+        {'c': 'C', 'px': None, 'cq': None, 'nc': None}]}
+
+    def test_todays_tags_follow_the_screen_rules(self):
+        day, got = sc.todays(self.BEAUTY, [{'c': 'B', 'k': 'lead', 'em1': 0.04}, {'c': 'A', 'k': None}])
+        self.assertEqual(day, '2026-12-24')
+        self.assertEqual(sorted((c, k) for c, k, _, _ in got),
+                         [('A', 'cq_down'), ('A', 'flag_inv'), ('A', 'gap_hi'), ('A', 'pos_lo'), ('B', 'mom_lead'), ('B', 'pos_hi')])
+
+    def test_record_replaces_the_day_and_log_counts_new_runs(self):
+        con = sqlite3.connect(':memory:')
+        self.addCleanup(con.close)
+        ds = days(120, date(2026, 6, 1))
+        allp = {'A': sc.series(rows([100] * 120, ds)), **{f'P{k}': sc.series(rows([100] * 120, ds)) for k in range(6)}}
+        sc.record(con, ds[0], [('A', 'cq_up', '분기 컨센서스 상향', 0.1), ('A', 'pos_lo', '5년 저점 근처', 0.05)])
+        sc.record(con, ds[0], [('A', 'cq_up', '분기 컨센서스 상향', 0.1)])            # 같은 날 다시: 갈아 끼운다
+        sc.record(con, ds[1], [('A', 'cq_up', '분기 컨센서스 상향', 0.1)])
+        sc.record(con, ds[60], [('A', 'cq_up', '분기 컨센서스 상향', 0.1)])           # 오래 떨어졌다가 다시 붙음
+        self.assertEqual(con.execute('SELECT COUNT(*) FROM signal_day').fetchone()[0], 3)
+        log = sc.logged(con, allp)
+        self.assertEqual((log['start'], log['last'], log['days']), (ds[0], ds[60], 3))
+        k = log['kinds'][0]
+        self.assertEqual((k['k'], k['n'], k['now']), ('cq_up', 2, 1))
+        self.assertEqual(k['by']['20'], {'n': 2})                # 20번에 못 미쳐 평균을 내지 않는다
+
+    def test_rules_are_shared_with_the_page(self):
+        self.assertEqual(signals.RULES, {'pos_lo': signals.POS_LO, 'pos_hi': signals.POS_HI, 'cq_move': signals.CQ_MOVE, 'spike': signals.SPIKE})
+        js = (ROOT / 'public/js/home.js').read_text(encoding='utf-8')
+        for k in signals.RULES:
+            self.assertIn(f"rule('{k}')", js)
+        self.assertIn("'rules': signals.RULES", (ROOT / 'build_beauty.py').read_text(encoding='utf-8'))
+
+    def test_no_advice_words_in_labels(self):
+        text = ' '.join([b[1] + b[2] for b in sc.BACK] + list(sc.LOGGED.values()))
+        for word in ('매수', '매도', '추천', '사라', '팔아'):
+            self.assertNotIn(word, text)
+
+
+if __name__ == '__main__':
+    unittest.main()

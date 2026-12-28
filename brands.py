@@ -1,0 +1,55 @@
+"""
+브랜드 이름을 상장사로 잇는 표 (beauty_brands.json). 순위 한 줄(브랜드 칸, 제품 이름)이 어느 회사 것인지 여기서만 정한다.
+
+쓰는 곳: build_beauty.py(beauty.json 의 brands, 홈 채널별 순위), rank_history.py(회사별 순위 기록).
+표에 브랜드를 더하면 두 곳에 같이 반영된다. 화면 스크립트에 따로 적지 않는다.
+"""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+PATH = ROOT / 'beauty_brands.json'
+PRODUCTS = ROOT / 'beauty_products.json'
+MIN_PRODUCT_BRAND = 3      # 대표 제품 목록의 브랜드는 세 글자부터 잇는다 (두 글자는 다른 말에 섞여 잘못 잡힌다)
+
+
+def load(path: Path = PATH, products: Path = PRODUCTS) -> list:
+    """[(회사 이름, [소문자 브랜드 표기])]. 대표 제품 목록(beauty_products.json)의 브랜드가 먼저 오고, 그다음이 연결표다.
+    같은 회사는 한 줄로 합친다. 파일이 없으면 빈 목록."""
+    out = {}
+
+    def add(company, alias):
+        alias = str(alias or '').strip().lower()
+        if company and alias and alias not in out.setdefault(company, []):
+            out[company].append(alias)
+
+    if products.exists():
+        for x in json.loads(products.read_text(encoding='utf-8')).get('items', []):
+            if len(str(x.get('brand') or '')) >= MIN_PRODUCT_BRAND:
+                add(x.get('company'), x['brand'])
+    if path.exists():
+        for o in json.loads(path.read_text(encoding='utf-8')).get('owners', []):
+            for a in o.get('brands', []):
+                add(o.get('company'), a)
+    return list(out.items())
+
+
+def owner_of(brand, product, owners: list):
+    """순위 한 줄의 브랜드 칸과 제품 이름에 표기가 들어 있는 첫 회사 이름. 없으면 None."""
+    text = f"{brand or ''} {product or ''}".lower()
+    for company, aliases in owners:
+        if any(a in text for a in aliases):
+            return company
+    return None
+
+
+def for_page(owners: list, codes: dict) -> tuple:
+    """화면에 실을 모양 [{'c': 종목 코드, 'a': [표기]}] 과, 표(beauty.json 회사 목록)에 없어 빠진 회사 이름들."""
+    rows, missing = [], []
+    for company, aliases in owners:
+        if company in codes:
+            rows.append({'c': codes[company], 'a': aliases})
+        else:
+            missing.append(company)
+    return rows, missing
