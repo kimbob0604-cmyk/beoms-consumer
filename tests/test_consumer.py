@@ -359,3 +359,49 @@ class UnmappedFlows(unittest.TestCase):
         self.assertTrue(all(f['cand'] or f.get('note') for f in flows))                   # 후보가 없으면 살핀 내용을 적는다
         js = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
         self.assertNotIn('미매핑', js)
+
+
+class Pace(unittest.TestCase):
+    """전년 대비만으로는 한 번 뛴 수준이 열두 달 같은 숫자로 보인다. 전월 대비, 직전 3개월 대비, 이어진 달을 같이 낸다 (2026-12-29)."""
+
+    def test_step_is_month_on_month_or_three_on_three(self):
+        v = [100, 100, 100, 110, 121, 133.1]
+        self.assertAlmostEqual(K.step(v), 0.1)
+        self.assertAlmostEqual(K.step(v, span=3), (110 + 121 + 133.1) / 300 - 1)
+        self.assertIsNone(K.step(v[:5], span=3))                      # 앞 석 달이 모자라다
+        self.assertIsNone(K.step([0, 5]))                             # 앞 값이 0 이면 비율을 내지 않는다
+        self.assertIsNone(K.step([None, 5]))
+
+    def test_level_shift_shows_as_flat_steps_with_a_start_month(self):
+        ms = K.months('2023-01', '2026-04')                           # 40개월
+        v = [100.0] * 30 + [200.0] * 10
+        p = K.pace(v, ms)
+        self.assertEqual((p['mom'], p['q3'], p['acc']), (0.0, 0.0, 0.0))          # 전년비는 +100%지만 요즘은 그대로
+        self.assertEqual(p['run'][-1], 1.0)
+        self.assertEqual((p['streak'], p['since'], p['open']), (9, ms[31], None))  # 석 달 합이 지금의 절반(+50%)을 넘은 첫 달부터
+        self.assertTrue(p['top'])
+
+    def test_streak_says_why_it_could_not_go_further_back(self):
+        fresh = [0.0] * 20 + [10.0] * 8 + [100.0] * 12
+        p = K.pace(fresh, K.months('2023-01', '2026-04'))
+        self.assertEqual((p['streak'], p['open']), (8, 'zero'))                    # 1년 전 값이 0 인 달에서 멈춘다
+        short = K.pace([100.0] * 12 + [200.0] * 4)
+        self.assertEqual((short['streak'], short['open']), (2, 'short'))            # 자료가 거기서 끝난다
+        self.assertNotIn('since', short)                                            # 달 이름을 주지 않으면 첫 달은 내지 않는다
+        self.assertNotIn('streak', K.pace([100.0] * 30 + [105.0] * 6))             # 전년비가 작으면 '언제부터'를 세지 않는다
+        self.assertIsNone(K.pace([1.0, None]))
+
+    def test_usual_step_for_the_same_month_needs_two_past_years(self):
+        year = [100.0] * 11 + [200.0]                                 # 해마다 12월에 두 배
+        p = K.pace(year * 4)
+        self.assertEqual((p['mom'], p['mom_norm']), (1.0, 1.0))                     # 평소 같은 달과 같으면 계절일 뿐이다
+        self.assertIsNone(K.pace(year * 2)['mom_norm'])                             # 지난 해가 하나뿐이면 '평소'를 내지 않는다
+
+    def test_pages_show_the_steps(self):
+        root = Path(__file__).resolve().parents[1]
+        home = (root / 'public/js/home.js').read_text(encoding='utf-8')
+        self.assertIn('전년 / 전분기', home)
+        self.assertIn('xl-pace', home)
+        cons = (root / 'public/js/consumer.js').read_text(encoding='utf-8')
+        self.assertIn('직전 3개월 대비', cons)
+        self.assertIn("'cool': COOL", (root / 'build_beauty.py').read_text(encoding='utf-8'))

@@ -317,3 +317,6 @@ main .cs-nc-prog span[class], main .cs-nc-prog span { padding: 2px 0; margin-rig
 main .cs-nc-prog span.on { border-bottom-color: var(--text); color: var(--text); font-weight: 600; }
 main :is(.cs-nc-prog small, h4 small.muted, .cs-d-head small) { font-size: 12px; }
 main .cs-cand { display: block; margin-top: 2px; max-width: 46ch; font-size: 12px; line-height: 1.5; white-space: normal; }
+main .cs-g-pace { font-size: 12px; line-height: 1.4; }
+main .cs-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+main table.cs-nc-tbl td:last-child { white-space: normal; min-width: 230px; }   /* 되맞춤 설명이 길면 줄을 바꾼다(표가 가로로 밀리지 않게) */

@@ -218,13 +218,13 @@ def group_cards(t: Trade) -> list:
         top_sgg = sorted(sggs.items(), key=lambda kv: -last12(kv[1]))[:TOP_SGG]
         out.append({
             'id': g['id'], 'sector': g['sector'], 'label': g['label'], 'note': g.get('note'), 'mixed': bool(g.get('mixed')),
-            'hs6': g['hs6'], 'usd': tail(usd, len(usd)), 'yoy': K.yoy(usd), 'yoy3': K.yoy(usd, span=3),
+            'hs6': g['hs6'], 'usd': tail(usd, len(usd)), 'yoy': K.yoy(usd), 'yoy3': K.yoy(usd, span=3), 'pace': K.pace(usd, t.months),
             'price_yoy3': K.yoy([p for p in price], span=3) if all(p is not None for p in price[-15:]) else None,
             'kg_yoy3': K.yoy(kg, span=3), 'usd12': round(total12),
             'items': [{'hs': h, 'n': nm, 'usd12': round(u or 0)} for h, nm, u in t.items(g['id'])],
             'countries': [{'c': c, 'n': COUNTRY.get(c, c), 'usd': tail(v, 36), 'usd12': round(last12(v)),
-                           'share': last12(v) / total12 if total12 else None, 'yoy3': K.yoy(v, span=3)} for c, v in top],
-            'sgg': [{'sido': k[0], 'n': k[1], 'usd12': round(last12(v)), 'yoy3': K.yoy(v, span=3)} for k, v in top_sgg if last12(v) > 0],
+                           'share': last12(v) / total12 if total12 else None, 'yoy3': K.yoy(v, span=3), 'pace': K.pace(v, t.months)} for c, v in top],
+            'sgg': [{'sido': k[0], 'n': k[1], 'usd12': round(last12(v)), 'yoy3': K.yoy(v, span=3), 'pace': K.pace(v, t.months)} for k, v in top_sgg if last12(v) > 0],
             'heat': heat_row(cs, total12, len(t.months)),
         })
     return out
@@ -370,7 +370,7 @@ def flow_stats(t: Trade, usd: list, fx: dict, rev_q: dict) -> dict:
     r, n = K.yoy_corr(exp_q, rev_q)
     common = [q for q in sorted(set(exp_q) & set(rev_q))][-4:]
     cover = sum(exp_q[q] for q in common) / sum(rev_q[q] for q in common) if len(common) == 4 and sum(rev_q[q] for q in common) > 0 else None
-    return {'usd': tail(usd, len(usd)), 'yoy': K.yoy(usd), 'yoy3': K.yoy(usd, span=3), 'r': r, 'nq': n, 'cover': cover, 'exp_q': exp_q,
+    return {'usd': tail(usd, len(usd)), 'yoy': K.yoy(usd), 'yoy3': K.yoy(usd, span=3), 'pace': K.pace(usd), 'r': r, 'nq': n, 'cover': cover, 'exp_q': exp_q,
             'cover_q': [common[0], common[-1]] if cover is not None else None}   # 비중을 낸 4개 분기
 
 
@@ -585,7 +585,11 @@ def nowcast_row(t: Trade, fx: dict, flows: list, rev_q: dict, opm, mix: bool = F
     r1 = lambda v: None if v is None else round(v, 1)
     r4 = lambda v: None if v is None else round(v, 4)
     op = b['est'] * opm if b['est'] is not None and opm is not None else None
-    return {'q': q, 'months': months, 'flow': f['id'], 'label': f['label'], 'r': r4(f['r']), 'cover': r4(f['cover']),
+    # 전분기 대비: 추정 ÷ 바로 앞 분기 실적 − 1. qoq_ly = 작년 같은 분기의 전분기 대비(계절을 견줄 값)
+    before, ago = rev_q.get(NC.prev_q(q)), rev_q.get(NC.prev_q(K.prev_year(q)))
+    qoq = b['est'] / before - 1 if b['est'] is not None and before and before > 0 else None
+    qoq_ly = b['base'] / ago - 1 if b['base'] is not None and ago and ago > 0 else None
+    return {'prev': r1(before), 'qoq': r4(qoq), 'qoq_ly': r4(qoq_ly), 'q': q, 'months': months, 'flow': f['id'], 'label': f['label'], 'r': r4(f['r']), 'cover': r4(f['cover']),
             'w': b['w'], 'base': r1(b['base']), 'est': r1(b['est']), 'yoy': r4(b['yoy']), 'range': b['range'],
             'x': r4(b['x']), 'g_exp': r4(b['g_exp']), 'est_exp': r1(b['est_exp']), 'g_season': r4(b['g_season']),
             'est_season': r1(b['est_season']), 'a': r4(b['a']), 'b': r4(b['b']), 'r2': r4(b['r2']), 'n': b['n'],
@@ -665,7 +669,7 @@ def surges(t: Trade, assets: dict) -> list:
                 stocks = [s['name'] for s in assets['stocks'] for f in with_factories(s, fac)
                           if f['kind'] == 'sigungu' and f['group'] == g['id'] and K.region_match(sido, name, f['regions'])]
                 out.append({'g': g['id'], 'label': g['label'], 'hs6': hs6, 'sgg': name, 'usd3': round(cur), 'yoy3': y,
-                            'inc': round(cur - cur / (1 + y)), 'stocks': sorted(set(stocks)), 'spark': tail(v, 24),
+                            'inc': round(cur - cur / (1 + y)), 'stocks': sorted(set(stocks)), 'spark': tail(v, 24), 'pace': K.pace([x or 0 for x in v], t.months),
                             **({} if stocks else known.get((name, g['id'])) or {})})
     return sorted(out, key=lambda x: -x['inc'])[:40]
 

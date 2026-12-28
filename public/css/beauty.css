@@ -211,3 +211,5 @@
 @media (max-width: 760px) { .beauty .stage { height: auto; } .beauty .stage-copy { padding: 28px 18px 24px; } #hero-title { font-size: 28px; } .stage .bt-interp { max-width: none; } }
 /* 표지가 같은 제목과 한 줄 결론을 이미 말한다. 둘째 띠는 화면에서 걷고 제목(h1)만 화면 낭독기용으로 남긴다 */
 .beauty .stage, .beauty .stage[class] { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* 값 옆에 견줄 값(작년, 평소)을 한 줄로 */
+.bt .bt-one { white-space: nowrap; } .bt .bt-one small { display: inline; margin-left: 3px; font-size: 12px; }

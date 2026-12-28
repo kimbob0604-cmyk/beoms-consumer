@@ -139,7 +139,7 @@
     const d = data.demand, p = d.prelim, s = sel || DEFAULT_STAGE, node = nodeOf(s), st = node?.stat;
     const item = (label, value, delta, note) => `<div class="bt-metric"><dt>${label}</dt><dd><strong>${value}</strong>${delta ? `<span>${delta}</span>` : ''}</dd><dd class="note">${note}</dd></div>`;
     $('kpis').innerHTML = [
-      item('최근 3개월 수출', `${fixed(d.final.usd / 1e8)}억$`, pct(d.final.yoy), `${month(d.last_ym)}까지 확정, 전년비`),
+      item('최근 3개월 수출', `${fixed(d.final.usd / 1e8)}억$`, pct(d.final.yoy), `${month(d.last_ym)}까지 확정, 전년비${d.final.pace?.q3 != null ? `. 직전 3개월 대비 ${pctText(d.final.pace.q3)}` : ''}`),
       p ? item(`${month(p.ym)} 잠정치`, `${fixed(p.usd / 1e8)}억$`, pct(p.yoy), p.prev == null ? '산업부' : `산업부, 전달 ${pctText(p.prev)}`)
         : item('잠정치', '–', '', '확정치보다 새 잠정치 없음'),
       item(`${esc(SHORT[s] || s)} ${data.q.slice(-1)}분기 매출 전년비`, st ? pct(st.sum) : '–', '', st ? `${st.n}곳 합계, 중앙값 ${pctText(st.med)}` : '합계를 낼 값 없음'),
@@ -255,6 +255,7 @@
       <th scope="row" class="name-cell">${Stock.link({ c: f.c, n: f.n })}</th>
       <td class="bt-stagecell ${shade(f.stage)}"><i aria-hidden="true"></i>${esc(SHORT[f.stage] || f.stage)}</td>
       ${num(f.yoy, `${f.basis ? `<span class="cs-fit" title="${esc(f.basis)}">부문</span>` : ''}${f.q && f.q !== data.q ? `<span class="cs-fit">${f.q}</span>` : ''}${mini(f.yoy)}${pct(f.yoy)}`, ' bt-yoy')}
+      <td class="num bt-one"${f.qoq_ly != null ? ` title="작년 같은 분기의 전분기 대비 ${pctText(f.qoq_ly)}. 최근 네 분기 전년비 ${(f.run || []).filter(r => r[1] != null).map(([q, v]) => `${q.slice(2, 4)}Q${q.slice(5)} ${pctText(v)}`).join(' → ')}"` : ''}>${f.qoq == null ? none : `${pct(f.qoq)}${f.qoq_ly != null ? ` <small class="muted">작년 ${f.qoq_ly > 0.005 ? '+' : f.qoq_ly < -0.005 ? '−' : ''}${Math.round(Math.abs(f.qoq_ly) * 100)}%</small>` : ''}`}</td>
       ${num(f.mc, f.mc ? comma(f.mc) : none)}
       ${num(f.por, f.por ? fixed(f.op1 && f.mc ? f.mc / f.op1 : f.por) : none)}
       ${num(f.opm, f.opm == null ? none : `${fixed(f.opm * 100)}%`)}
@@ -264,7 +265,7 @@
     $('firms').innerHTML = `<div class="bt-sechead"><h2>주요 기업 비교</h2><p>${sel ? `${esc(sel)} ${list.length}곳${inSum && inSum !== list.length ? `, 단계 합계에는 비교할 수 있는 ${inSum}곳만 들어갑니다` : ''}` : `전체 ${list.length}곳, 시총이 큰 순`}. 열 제목을 누르면 정렬합니다.</p>
         ${sel ? '<button type="button" class="bt-reset" data-stage="">전체 보기</button>' : ''}</div>
       <div class="bt-scroll" tabindex="0" role="region" aria-label="회사 비교표"><table class="tbl bt-tbl bt-firms"><thead><tr>
-        <th>회사</th><th>단계</th><th class="num" title="${qLabel()} 매출의 전년비">분기 매출 전년비</th><th class="num">시총(억원)</th><th class="num" title="시총 ÷ 내년 영업이익 컨센서스">내년 POR(배)</th>
+        <th>회사</th><th>단계</th><th class="num" title="${qLabel()} 매출의 전년비">분기 매출 전년비</th><th class="num" title="${qLabel()} 매출을 바로 앞 분기와 견준 값. 계절이 섞여 있어 작년 같은 분기의 값을 옆에 적습니다">전분기 대비</th><th class="num">시총(억원)</th><th class="num" title="시총 ÷ 내년 영업이익 컨센서스">내년 POR(배)</th>
         <th class="num" title="최근 4개 분기 합, 연결">영업이익률</th><th class="num">4분기 매출 추정(억원)</th><th class="num">컨센 대비</th><th>주의</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p class="bt-src">${qLabel()} 보고서와 최신 시세 기준. DART, FnGuide</p>
       <details class="bt-note"><summary>표 읽는 법</summary><p>'부문' 표시가 있는 전년비는 화장품 부문 매출만 본 값입니다. 그 회사의 나머지 값은 회사 전체입니다.
@@ -302,18 +303,19 @@
   function renderTables() {
     const d = data.demand, m = data.demand.monthly, last = m.months.length - 1;
     const dest = d.dest.slice().sort((a, b) => (a.n === '그 밖') - (b.n === '그 밖') || b.usd - a.usd);
-    const months = m.months.map((x, i) => [x, m.usd[i], m.usd[i - 12] ?? null]).slice(last - 11).reverse();
+    const months = m.months.map((x, i) => [x, m.usd[i], m.usd[i - 12] ?? null, m.usd[i - 1] ?? null]).slice(last - 11).reverse();
+    const since = p => (!p || p.streak == null ? '' : p.open === 'zero' ? '1년 전에는 거의 없음' : !p.since ? '' : p.open === 'short' ? `${p.streak}개월 넘게` : `${p.since.slice(0, 4) === d.last_ym.slice(0, 4) ? '' : `${p.since.slice(2, 4)}년 `}${+p.since.slice(5)}월부터 ${p.streak}개월째`);
     const share = d.share.map(s => `<tr><th scope="row">${esc(s.n)}</th><td class="num">${fixed(s.prev * 100)}%</td><td class="num">${fixed(s.share * 100)}%</td><td class="num">${+s.ym.slice(5)}월까지 3개월</td></tr>`).join('');
     $('demand').innerHTML = `<h2 class="bt-h">비교표</h2><div class="bt-two">
-      <div><h3>나라별 수출</h3><div class="bt-scroll"><table class="tbl bt-tbl bt-fix"><thead><tr><th>나라</th><th class="num">수출액(억$)</th><th class="num">전년비</th></tr></thead>
-        <tbody>${dest.map(x => `<tr><th scope="row">${esc(x.n)}</th>${num(x.usd, fixed(x.usd / 1e8, 2))}${num(x.yoy, pct(x.yoy))}</tr>`).join('')}</tbody></table></div></div>
-      <div><h3>품목별 수출</h3><div class="bt-scroll"><table class="tbl bt-tbl bt-fix"><thead><tr><th>품목</th><th class="num">수출액(억$)</th><th class="num">전년비</th><th class="num">물량</th><th class="num">단가</th></tr></thead>
-        <tbody>${d.cats.map(c => `<tr><th scope="row">${esc(c.n)}</th>${num(c.usd, fixed(c.usd / 1e8, 2))}${num(c.yoy, pct(c.yoy))}${num(c.kg, pct(c.kg))}${num(c.price, pct(c.price))}</tr>`).join('')}</tbody></table></div></div></div>
-      <p class="bt-src">${month(d.last_ym)}까지 3개월 확정치의 전년비. 관세청. <a href="export.html">나라와 품목 전체 표</a> <a href="demand.html">해외 수요</a></p>
+      <div><h3>나라별 수출</h3><div class="bt-scroll"><table class="tbl bt-tbl bt-fix"><thead><tr><th>나라</th><th class="num">수출액(억$)</th><th class="num">전년비</th><th class="num" title="최근 3개월 합을 그 앞 3개월 합과 견준 값. 분기로 치면 전분기 대비">직전 3개월 대비</th><th class="num" title="마지막 달을 그 앞 달과 견준 값">전월 대비</th><th title="3개월 합 전년비가 지금의 절반을 넘은 채 이어진 첫 달">이어진 때</th></tr></thead>
+        <tbody>${dest.map(x => `<tr><th scope="row">${esc(x.n)}</th>${num(x.usd, fixed(x.usd / 1e8, 2))}${num(x.yoy, pct(x.yoy))}${num(x.pace?.q3, pct(x.pace?.q3))}${num(x.pace?.mom, pct(x.pace?.mom))}<td class="muted">${since(x.pace) || '–'}</td></tr>`).join('')}</tbody></table></div></div>
+      <div><h3>품목별 수출</h3><div class="bt-scroll"><table class="tbl bt-tbl bt-fix"><thead><tr><th>품목</th><th class="num">수출액(억$)</th><th class="num">전년비</th><th class="num" title="최근 3개월 합을 그 앞 3개월 합과 견준 값. 작은 글씨는 지난 해들 같은 때의 중앙값(평소)">직전 3개월 대비</th><th class="num">물량</th><th class="num">단가</th></tr></thead>
+        <tbody>${d.cats.map(c => `<tr><th scope="row">${esc(c.n)}</th>${num(c.usd, fixed(c.usd / 1e8, 2))}${num(c.yoy, pct(c.yoy))}${num(c.pace?.q3, `${pct(c.pace?.q3)}${c.pace?.q3_norm != null ? ` <small class="muted">평소 ${pctText(c.pace.q3_norm)}</small>` : ''}`, ' bt-one')}${num(c.kg, pct(c.kg))}${num(c.price, pct(c.price))}</tr>`).join('')}</tbody></table></div></div></div>
+      <p class="bt-src">${month(d.last_ym)}까지 3개월 확정치의 전년비. 전년비는 한 번 뛴 수준이 열두 달 동안 같은 숫자로 남으므로, 직전 3개월 대비와 전월 대비로 지금도 늘고 있는지를 같이 봅니다. 이 두 값에는 계절이 섞여 있습니다. 관세청. <a href="export.html">나라와 품목 전체 표</a> <a href="demand.html">해외 수요</a></p>
       ${share ? `<h3>수입국 통계에서 한국산 점유</h3><div class="bt-scroll"><table class="tbl bt-tbl bt-fix bt-share"><thead><tr><th>나라</th><th class="num">1년 전</th><th class="num">지금</th><th class="num">기간</th></tr></thead><tbody>${share}</tbody></table></div>
       <p class="bt-src">한국산에는 ODM 이 해외 브랜드에 만들어 준 물량도 섞여 있어 한국 브랜드 점유와는 다릅니다. UN Comtrade</p>` : ''}
-      <details class="bt-more"><summary>월별 수출 값 (최근 12개월)</summary><div class="bt-scroll"><table class="tbl bt-tbl bt-fix"><thead><tr><th>월</th><th class="num">수출액(억$)</th><th class="num">1년 전(억$)</th><th class="num">전년비</th></tr></thead>
-        <tbody>${months.map(([x, v, a]) => `<tr><th scope="row">${ym(x)}</th><td class="num">${v == null ? '–' : fixed(v / 1e8, 2)}</td><td class="num">${a == null ? '–' : fixed(a / 1e8, 2)}</td><td class="num">${v != null && a ? pct(v / a - 1) : none}</td></tr>`).join('')}</tbody></table></div></details>`;
+      <details class="bt-more"><summary>월별 수출 값 (최근 12개월)</summary><div class="bt-scroll"><table class="tbl bt-tbl bt-fix"><thead><tr><th>월</th><th class="num">수출액(억$)</th><th class="num">1년 전(억$)</th><th class="num">전년비</th><th class="num">전월 대비</th></tr></thead>
+        <tbody>${months.map(([x, v, a, b]) => `<tr><th scope="row">${ym(x)}</th><td class="num">${v == null ? '–' : fixed(v / 1e8, 2)}</td><td class="num">${a == null ? '–' : fixed(a / 1e8, 2)}</td><td class="num">${v != null && a ? pct(v / a - 1) : none}</td><td class="num">${v != null && b ? pct(v / b - 1) : none}</td></tr>`).join('')}</tbody></table></div></details>`;
   }
 
   function renderSources() {

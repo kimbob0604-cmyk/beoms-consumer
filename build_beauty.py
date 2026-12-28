@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 from statistics import median
 
 import brands
+import consumer as K
 import dash
 import fundamentals
 import signals
@@ -296,10 +297,10 @@ def demand(data, con):
     for name in dest_panel['names']:
         v = dest_panel['values'][name]
         now = month_sum(v, len(v))
-        dest.append({'n': name, 'usd': now, 'yoy': yoy(now, month_sum(v, len(v) - 12))})
+        dest.append({'n': name, 'usd': now, 'yoy': yoy(now, month_sum(v, len(v) - 12)), 'pace': K.pace(v, data['decomp']['months'])})
     tot = sum(sum(dest_panel['values'][n][-3:]) for n in dest_panel['names'])
     tot0 = sum(sum(dest_panel['values'][n][-15:-12]) for n in dest_panel['names'])
-    cats = [{'id': g['id'], 'n': g['label'], 'usd': month_sum(g['usd'], len(months)), 'yoy': g['yoy3'], 'kg': g.get('kg_yoy3'), 'price': g.get('price_yoy3')}
+    cats = [{'id': g['id'], 'n': g['label'], 'usd': month_sum(g['usd'], len(months)), 'yoy': g['yoy3'], 'kg': g.get('kg_yoy3'), 'price': g.get('price_yoy3'), 'pace': g.get('pace')}
             for i in CATS for g in data['groups'] if g['id'] == i]
     share = [{'cc': cc, 'n': name, **s} for cc, name in REPORTERS if (s := import_share(con, cc))]
     pre = next((g for g in (data.get('prelim') or {}).get('groups', []) if g.get('sector') == '화장품'), None)
@@ -317,7 +318,9 @@ def demand(data, con):
     if prelim and prelim['ym'] <= data['last_ym']:
         prelim = None                                       # 확정치가 이미 나온 달의 잠정치는 쓰지 않는다
     stk = stacked(data, con)
-    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'], 'final': {'usd': tot, 'yoy': last3, 'krw_yoy': krw}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'stacked': stk, 'share': share,
+    whole = monthly_series(data['groups'], months, n=len(months))       # 전월 대비, 직전 3개월 대비와 '평소'는 긴 기록으로 잰다
+    return {'monthly': monthly_series(data['groups'], months), 'last_ym': data['last_ym'],
+            'final': {'usd': tot, 'yoy': last3, 'krw_yoy': krw, 'pace': K.pace(whole['usd'], whole['months'])}, 'prelim': prelim, 'dest': dest, 'cats': cats, 'stacked': stk, 'share': share,
             'online': kosis_yoy(con, 'DT_1KE10071', 'online:계'), 'xborder': kosis_yoy(con, 'DT_1KE10081', 'xborder:합계:계'),
             'xborder_cn': kosis_yoy(con, 'DT_1KE10081', 'xborder:중국:계')}
 
@@ -707,6 +710,7 @@ def coverage(firms):
 
 VAL_LO, VAL_HI = 1 / 3, 2 / 3   # 판단 지도: POR 5년 범위의 아래 셋째, 위 셋째
 EXP_MOVE = 0.02                 # 판단 지도: 영업이익 컨센서스 1개월 변화가 이만큼 넘어야 방향으로 센다
+COOL = 0.05                     # 전분기 대비가 작년 같은 분기의 전분기 대비보다 이만큼 넘게 낮으면 '식는 중'으로 표시
 
 
 def stance(f: dict, em1) -> dict:
@@ -868,6 +872,10 @@ def build():
             f['flags'] = [*f['flags'], flag]
         f['q'] = max(f['rev']) if f['rev'] else None
         f['yoy'] = yoy(f['rev'].get(q), f['rev'].get(year_ago(q)))
+        # 전분기 대비와, 계절을 견줄 작년 같은 분기의 전분기 대비. run = 최근 네 분기의 전년비(옛 분기부터)
+        f['qoq'] = yoy(f['rev'].get(q), f['rev'].get(prev_q(q)))
+        f['qoq_ly'] = yoy(f['rev'].get(year_ago(q)), f['rev'].get(prev_q(q, 5)))
+        f['run'] = [[prev_q(q, k), yoy(f['rev'].get(prev_q(q, k)), f['rev'].get(prev_q(q, k + 4)))] for k in (3, 2, 1, 0)]
         for k in ('rev', 'full', 'gm', 'gm_prev', 'dio_prev', 'ops'):
             del f[k]
     order = {st: i for i, st in enumerate(STAGES)}
@@ -877,7 +885,7 @@ def build():
                         {'q': '그 수요가 어디의 매출로 잡히나', **who, 'to': 'chain'},
                         {'q': '다음 분기는 컨센서스와 다른가', **next_answer(firms, nowcast), 'to': 'firms'}],
             'nodes': nodes, 'lead': note, 'firms': firms, 'products': products(firms), 'brands': owners, 'coverage': coverage(firms),
-            'rules': {**signals.RULES, **fundamentals.RULES, 'val_lo': VAL_LO, 'val_hi': VAL_HI, 'exp_move': EXP_MOVE}})
+            'rules': {**signals.RULES, **fundamentals.RULES, 'val_lo': VAL_LO, 'val_hi': VAL_HI, 'exp_move': EXP_MOVE, 'cool': COOL}})
 
 
 def main():
