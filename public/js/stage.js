@@ -5,6 +5,8 @@ window.Stage = (() => {
   let cuts = {};
   const esc = t => U.esc(String(t));
   function img(p, cls = '', lazy = true) {
+    // 제품 사진이 없는 회사는 상표 없는 용기 그림(assets/containers, make_containers.py)을 쓴다
+    if (p.generic) return held ? '' : `<img class="${cls} is-cut is-generic" src="${esc(p.img)}" width="640" height="800" alt="${esc(`${p.brand}, 상표 없는 용기 그림`)}"${lazy ? ' loading="lazy"' : ''} decoding="async">`;
     const c = cuts[p.img];
     if (held && (!held.dataset.cut || !/^data:image\/(?:webp|png|jpeg);base64,/i.test(c?.src))) return '';
     const kind = c ? (c.photo ? ' is-photo' : ' is-cut') : ' is-raw';

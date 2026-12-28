@@ -84,7 +84,7 @@
       <div class="hm-tag${flash(f.c)}"><p class="hm-co">${link(f)}<span>주가</span></p>
         <p class="hm-price">${q ? `<span>${roll(`p${f.c}`, comma(q.p), q.p >= (last[f.c] ?? 0))}<small>원</small></span>` : '<small>시세 없음</small>'}<b class="${tone(q?.ch)}">${pct2(q?.ch)}</b></p>
         <dl>${fact('시가총액', U.eok(cap(f)))}${fact('내년 POR', f.por ? `${por(f).toFixed(1)}배` : '–')}${fact(`${(f.q || data.q).slice(-1)}분기 매출`, pct1(f.yoy))}</dl></div>
-      <p class="hm-links"><a href="stocks.html?s=${f.c}&v=table">수출과 매출 보기</a><a href="${url(p.site)}" target="_blank" rel="noopener noreferrer">공식몰</a></p>`;
+      <p class="hm-links"><a href="stocks.html?s=${f.c}&v=table">수출과 매출 보기</a>${p.site ? `<a href="${url(p.site)}" target="_blank" rel="noopener noreferrer">공식몰</a>` : ''}</p>`;
     const bar = $('shades'), left = bar.querySelector('ul')?.scrollLeft || 0, focus = bar.contains(document.activeElement);
     bar.innerHTML = `<ul>${rows.map(r => `<li><button type="button" data-shade="${esc(keyOf(r.p))}" aria-pressed="${keyOf(r.p) === picked}" aria-label="${esc(`${keyOf(r.p)}, ${pct2(chOf(r.f))}`)}">
       <i style="--tone:${r.p.tone}"></i><span>${esc(r.p.brand)}</span><b>${pct2(chOf(r.f))}</b></button></li>`).join('')}</ul>`;
@@ -268,7 +268,7 @@
       <ul class="line">${rows.map(({ p, f, i }) => `<li class="item" data-n="${i}" style="--tone:${p.tone}"><div class="item-art">${Stage.img(p)}</div>
         <p class="item-brand">${esc(p.brand)}</p><p class="item-name">${esc(p.product)}</p>
         <p class="item-firm">${link(f)}<b data-pct="${f.c}"></b></p><p class="item-metric">${metric(f)}</p></li>`).join('')}</ul>
-      <p class="hm-note">제품은 각 브랜드 공식몰의 대표 제품이고 판매 순위가 아닙니다. 등락과 시가총액은 그 브랜드를 가진 회사의 것입니다.</p>`;
+      <p class="hm-note">제품은 각 브랜드 공식몰의 대표 제품이고 판매 순위가 아닙니다. 등락과 시가총액은 그 브랜드를 가진 회사의 것입니다. 원료, 용기, ODM, 유통처럼 자기 상표 제품 사진이 없는 회사는 상표 없는 용기 그림으로 놓았고 실제 제품이 아닙니다.</p>`;
     paint();
   }
   function paint() {

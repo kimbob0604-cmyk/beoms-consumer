@@ -565,10 +565,34 @@ def next_answer(firms, nowcast):
     return {'a': a, 'why': why, 'band': band}
 
 
+# 제품 사진이 없는 회사가 홈 무대와 라인업에 설 때 쓰는 상표 없는 용기 그림 (make_containers.py 가 Blender 로 그린 것).
+# 단계마다 (그림 이름들, 색, 제품 자리에 적는 말). 색은 홈 섹터 팔레트(home.css --pan)와 같은 값이다
+GENERIC = {'원료/소재': (('dropper',), '#a9cfae', '원료 회사, 상표 없는 그림'),
+           '용기/부자재': (('pump',), '#a9c3ea', '용기 회사, 상표 없는 그림'),
+           'ODM/OEM': (('tube', 'jar'), '#f4bb8c', '제품을 대신 만드는 회사, 상표 없는 그림'),
+           '브랜드': (('compact', 'jar'), '#f29db0', '대표 제품 사진 없음, 상표 없는 그림'),
+           '유통/플랫폼': (('carton',), '#bfa2de', '유통 회사, 상표 없는 그림')}
+
+
+def generic_products(firms, have):
+    """제품 사진이 없는 회사마다 단계에 맞는 상표 없는 그림 한 장. have = 이미 사진이 있는 회사 코드."""
+    out, seen = [], {}
+    for f in firms:
+        if f['c'] in have or f.get('stage') not in GENERIC:
+            continue
+        kinds, tone, text = GENERIC[f['stage']]
+        k = seen.get(f['stage'], 0)
+        seen[f['stage']] = k + 1
+        out.append({'c': f['c'], 'brand': f['n'], 'product': text, 'img': f'assets/containers/{kinds[k % len(kinds)]}.webp',
+                    'site': None, 'tone': tone, 'generic': True})
+    return out
+
+
 def products(firms, path=ROOT / 'beauty_products.json'):
-    """대표 제품 사진 주소. 회사 이름이 표에 없으면 빼고 알린다(다른 회사의 사진이 붙지 않게)."""
+    """대표 제품 사진 주소. 회사 이름이 표에 없으면 빼고 알린다(다른 회사의 사진이 붙지 않게).
+    사진이 없는 회사는 뒤에 상표 없는 그림으로 붙는다(generic)."""
     if not path.exists():
-        return []
+        return generic_products(firms, set())
     codes = {f['n']: f['c'] for f in firms}
     out = []
     for x in json.loads(path.read_text(encoding='utf-8'))['items']:
@@ -577,7 +601,7 @@ def products(firms, path=ROOT / 'beauty_products.json'):
             continue
         out.append({'c': codes[x['company']], 'brand': x['brand'], 'product': x['product'], 'img': x['img'], 'site': x['site'],
                     'tone': x.get('tone', '#e6e3ea')})
-    return out
+    return out + generic_products(firms, {x['c'] for x in out})
 
 
 def long_signals(firms, q):
