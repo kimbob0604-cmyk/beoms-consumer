@@ -18,7 +18,7 @@
     scan: ['자동 탐색 후보', '이 종목의 분기 매출과 같이 움직인 수출 지역을 자동으로 찾은 것 — 같은 업황이라 우연히 맞았을 수 있다'] };
   const HEAT = [['US', '미국'], ['CN', '중국'], ['JP', '일본'], ['HK', '홍콩'], ['VN', '베트남'], ['TW', '대만'], ['RU', '러시아'], ['AE', 'UAE'], ['EU', 'EU 6국']];
   const SHOWS = [['all', '전체'], ['ok', '수출 연동 ✓', '회사 수출로 확인된 지역 흐름이 있는 종목'], ['flow', '지역 흐름 있는 종목', '대표 흐름이 회사 지역 흐름인 종목'], ['prev', '프리뷰 있는 종목'], ['gap', '수출↑ 시총↓', '회사 지역 흐름(매출의 10% 이상)의 3개월 전년비가 +15% 이상인데 시총은 3개월 -10% 이하'], ['notes', '컨콜·탐방 있는 종목']];
-  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', v: '' };
+  const DEFAULTS = { sector: 'all', g: '', s: '', f: '', q: '', show: 'all', wv: 'm', tg: '', tr: '104', im: 'eu', mk: 'all', nw: 'all', nd: '', az: 'US', v: '', wk: 'all' };
   const $ = id => document.getElementById(id);
   const smooth = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   const has = id => !!$(id);                       // 이 탭(html)에 그 칸이 있는가
@@ -27,7 +27,7 @@
   const url = u => (/^https?:\/\//i.test(u || '') ? U.esc(u) : '#');   // 바깥 주소는 http, https 만
   const pg = U.page(DEFAULTS, (patch, typing) => (typing ? (searchView(), has('table') && renderTable(), has('ratios') && renderRatios(), has('news') && renderNews(), renderChips(), applyFolds()) : render()));
   const st = pg.state;
-  let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null;
+  let data = null, calls = null, trends = null, alt = null, news = null, amz = null, ratios = null, weekly = null;
 
   // ---------- 포맷 ----------
   const usd = v => (v == null ? '–' : Math.abs(v) >= 1e8 ? `${(v / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억$` : `${Math.round(v / 1e4).toLocaleString('ko-KR')}만$`);
@@ -913,6 +913,34 @@
         <td>${x.stocks.length ? x.stocks.map(U.esc).join(', ') : x.cand?.length ? `${x.cand.map(c => `${c.url ? `<a href="${U.esc(c.url)}" target="_blank" rel="noopener noreferrer">${U.esc(c.n)}</a>` : U.esc(c.n)} <small class="muted">${U.esc([c.kind, c.what].filter(Boolean).join(', '))}</small>`).join('<br>')}<small class="muted cs-cand">수출자 후보${x.note ? `. ${U.esc(x.note)}` : ''}</small>` : `<span class="muted">수출자 확인 못 함</span>${x.note ? `<small class="muted cs-cand">${U.esc(x.note)}</small>` : ''}`}</td></tr>`).join('') || emptyRow(10, data.surge.length, '급등 흐름')}</tbody></table></div>`;
   }
 
+  // ---------- 증권사 화장품 위클리 (weekly_reports.py → data/weekly.json) ----------
+  // 한 건 = 머리(날짜, 증권사, 시리즈, 쪽수, 원문) + 원문 발췌(쪽 번호) + 숫자 + 그래프 + 언급한 회사. 주 단위로 묶어 최신 주만 펴 둔다.
+  function renderWeekly() {
+    const rs = weekly?.reports || [];
+    if (!rs.length) { $('weekly').innerHTML = ''; return; }
+    const only = st.wk === 'weekly' ? rs.filter(r => r.kind === 'weekly') : rs;
+    const weeks = [...new Set(only.map(r => r.week))];
+    const day = d => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
+    const one = (r, open) => {
+      const head = `<span class="wk-d">${day(r.date)}</span><span class="wk-b">${U.esc(r.broker)}</span><span class="wk-t">${U.esc(r.series && r.title.startsWith(r.series) ? r.title : r.title)}</span>${r.kind === 'weekly' ? '<span class="pill">주간</span>' : ''}`;
+      if (!r.parsed) return `<div class="wk-one wk-bare">${head}<a class="muted" href="${U.esc(r.url)}" target="_blank" rel="noopener">원문 ↗</a><span class="muted small">아직 읽지 않음</span></div>`;
+      const firms = (r.firms || []).filter(f => data.stocks.some(s => s.c === f.c));
+      return `<details class="wk-one"${open ? ' open' : ''}><summary>${head}</summary>
+        <div class="wk-body">
+          <p class="wk-meta muted small">${[r.analyst ? `${U.esc(r.analyst)} 작성` : '', r.pages ? `${r.pages}쪽` : '', `목록 ${U.esc(r.from)}`].filter(Boolean).join(', ')}, <a href="${U.esc(r.url)}" target="_blank" rel="noopener">원문 PDF ↗</a></p>
+          ${(r.quotes || []).length ? `<div class="wk-q">${r.quotes.map(q => `<blockquote${q.u ? ' title="원문에서 밑줄 친 문장"' : ''}>${U.esc(q.t)} <cite class="muted">${q.p}쪽</cite></blockquote>`).join('')}</div>` : ''}
+          ${(r.nums || []).length ? `<dl class="wk-n" aria-label="리포트에 나온 숫자">${r.nums.map(n =>
+            `<div><dt>${U.esc(n.l)}</dt><dd><b class="${n.v.startsWith('-') || n.v.includes('(-') ? 'down' : 'up'}">${U.esc(n.v)}</b> <span class="muted">${U.esc(n.b)}, ${n.p}쪽</span></dd></div>`).join('')}</dl>` : ''}
+          ${(r.charts || []).length ? `<div class="wk-c">${r.charts.map(c => `<figure><a href="${U.esc(c.img)}" target="_blank" rel="noopener"><img src="${U.esc(c.img)}" alt="${U.esc(c.cap)}" loading="lazy"></a><figcaption><b>${U.esc(c.cap)}</b> <span class="muted">${c.p}쪽${c.note ? `, ${U.esc(c.note)}` : ''}</span></figcaption></figure>`).join('')}</div>` : ''}
+          ${firms.length ? `<p class="wk-f small"><span class="muted">언급한 회사</span> ${firms.map(f => `<button class="linkish cs-pick" data-s="${f.c}">${U.esc(f.n)}</button><span class="muted">${f.k}회</span>`).join(' ')}</p>` : ''}
+        </div></details>`;
+    };
+    const nWeekly = rs.filter(r => r.kind === 'weekly').length, brokers = new Set(rs.map(r => r.broker)).size;
+    $('weekly').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>증권사 화장품 위클리 <small class="muted">${day(weekly.since)} 이후 ${brokers}곳 ${rs.length}건, 그중 매주 나오는 자료 ${nWeekly}건. 제목을 누르면 발췌와 그래프가 열립니다</small></h3>
+        ${pg.seg('wk', [['all', '전체'], ['weekly', '주간만']])}</div>
+      ${weeks.map((w, i) => `<div class="wk-week"><h4>${day(w)} 주 <small class="muted">${only.filter(r => r.week === w).length}건</small></h4>${only.filter(r => r.week === w).map((r, j) => one(r, i === 0 && j === 0)).join('')}</div>`).join('')}
+      <p class="muted small">원문 발췌와 그래프는 각 증권사의 저작물이라 이 컴퓨터에서만 보이고 배포본에는 올리지 않습니다. 숫자는 문장에서 기계로 뽑은 것이라 이름이 어색하거나 빠진 것이 있을 수 있으니 쪽 번호로 원문을 확인하세요. 목록은 ${(weekly.sources || []).map(U.esc).join(', ')}에서 받습니다.</p></div>`;
+  }
   function renderCalls() {
     const ok = c => { const s = data.stocks.find(x => x.c === c); return s && inSector(s); };
     const irs = data.ir.filter(x => ok(x.c)).slice(0, 14);
@@ -1006,7 +1034,7 @@
   const PARTS = [['brief', () => renderBrief()], ['watch', () => renderWatch()], ['mom', () => renderMom()], ['news', () => renderNews()],
     ['heat', () => renderHeat()], ['eu', () => renderEU()], ['tour', () => renderTour()], ['med', () => renderMed()], ['trends', () => renderTrends()],
     ['alt', () => renderAlt()], ['amz', () => renderAmz()], ['prelim', () => renderPrelim()], ['decomp', () => renderDecomp()], ['groups', () => renderGroups()], ['nowcast', () => renderNowcast()], ['chain', () => renderChain()], ['table', () => renderTable()],
-    ['ratios', () => renderRatios()], ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['calls', () => renderCalls()]];
+    ['ratios', () => renderRatios()], ['detail', () => renderDetail()], ['surge', () => renderSurge()], ['weekly', () => renderWeekly()], ['calls', () => renderCalls()]];
   // 탭 링크에 분야 필터를 붙인다 (다른 탭으로 가도 같은 분야)
   function tabLinks() {
     const q = st.sector === 'all' ? '' : `?sector=${encodeURIComponent(st.sector)}`;
@@ -1112,7 +1140,8 @@
   const health = UI.health({ place: el => $('asof').before(el), bannerIn: document.querySelector('main'), onRetry: () => (data ? refresh(true) : boot(true)) });
   // 있으면 쓰는 파일 — 없거나 실패해도 그 칸만 비운다
   const EXTRA = [['data/consumer_calls.json', x => { calls = x; }], ['data/news.json', x => { news = x; }],
-    ...(has('ratios') ? [['data/ratios.json', x => { ratios = x; }]] : [])];
+    ...(has('ratios') ? [['data/ratios.json', x => { ratios = x; }]] : []),
+    ...(has('weekly') ? [['data/weekly.json', x => { weekly = x; }]] : [])];     // 증권사 위클리 묶음 (weekly_reports.py). 배포본에는 없다
   const optional = async url => { try { return await U.json(url); } catch (e) { return null; } };
 
   async function boot(manual) {
