@@ -358,8 +358,10 @@ def collect_rising(seeds: list[dict], old: dict, web: bool, google: dict, log=pr
 
 
 def sales_rows(rankings: dict) -> list[dict]:
-    """판매 순위 채널의 줄만(틱톡 해시태그 같은 콘텐츠 칸은 뺀다). 견줄 글(text)은 상품 이름과 덧붙임(국문 이름)이다."""
-    owners = brands.load()
+    """판매 순위 채널의 줄만(틱톡 해시태그 같은 콘텐츠 칸은 뺀다). 견줄 글(text)은 상품 이름과 덧붙임(국문 이름)이다.
+    co 는 판정표에 있는 상장사, 없으면 own 과 kind 에 표 밖 회사(비상장, 해외 기업, 화장품 아님)를 적는다. 둘 다 비면 운영사를 확인하지 못한 줄이다."""
+    owners, others = brands.load(), brands.outside()
+    kinds = {company: kind for company, _, kind in others}
     rows = []
     for sec in rankings.get('sections', []):
         for ch in sec.get('channels', []):
@@ -368,9 +370,19 @@ def sales_rows(rankings: dict) -> list[dict]:
                 continue
             for x in ch.get('items', []):
                 name = x.get('product_name') or ''
+                co = brands.owner_of(x.get('brand'), name, owners) or ''
+                own = '' if co else brands.owner_of(x.get('brand'), name, others) or ''
                 rows.append({'ch': ch.get('label') or key, 'rank': x.get('rank'), 'brand': x.get('brand') or '', 'name': name,
-                             'co': brands.owner_of(x.get('brand'), name, owners) or '', 'text': brands.clean(f"{name} {x.get('note') or ''}")})
+                             'co': co, 'own': own, 'kind': kinds.get(own, ''), 'text': brands.clean(f"{name} {x.get('note') or ''}")})
     return rows
+
+
+def owner_mix(rows: list[dict]) -> dict:
+    """순위 줄이 어떤 회사 것인지의 구성: 판정표 상장사, 표 밖 종류별(표 밖 상장사, 국내 비상장, 해외 기업, 화장품 아님), 확인 못 함."""
+    out = {'rows': len(rows), 'listed': sum(1 for r in rows if r['co']), 'unknown': sum(1 for r in rows if not r['co'] and not r.get('own'))}
+    for k in brands.OUTSIDE_KINDS:
+        out[k] = sum(1 for r in rows if r.get('kind') == k)
+    return out
 
 
 TOKEN = re.compile(r'[a-z][a-z\-]{2,}|[가-힣]{2,}')
@@ -502,7 +514,8 @@ def link_signals(looks: list[dict], tags: list[dict], rows: list[dict], videos: 
         t = by_tag.get((x.get('tag') or '').lower())
         x['tiktok'] = {k: t[k] for k in ('tag', 'months', 'read', 'n', 'recent', 'top', 'state') if k in t} if t and t.get('state') else None
         hit = sorted((r for r in rows if found(terms, r['text'])), key=lambda r: (r['rank'] or 999, r['ch']))
-        x['goods_hit'] = [{'ch': r['ch'], 'rank': r['rank'], 'brand': r['brand'], 'name': r['name'][:70], 'co': r['co']} for r in hit[:8]]
+        x['goods_hit'] = [{'ch': r['ch'], 'rank': r['rank'], 'brand': r['brand'], 'name': r['name'][:70], 'co': r['co'], 'own': r.get('own', ''), 'kind': r.get('kind', '')}
+                          for r in hit[:8]]
         x['goods_n'], x['cos'] = len(hit), sorted({r['co'] for r in hit if r['co']})
         vids = [v for v in videos if found(terms, brands.clean(v['t']))]
         x['video_hit'] = [{k: v.get(k) for k in ('t', 'u', 'd', 'views', 'ch')} for v in sorted(vids, key=lambda v: -(v.get('views') or 0))[:4]]
@@ -536,8 +549,8 @@ def main(argv=None) -> int:
            'looks': {'checked': trend.get('checked', ''), 'items': looks},
            'watch': {'checked': trend.get('checked', ''), 'items': watch},
            'signals': {'terms': {'at': now().isoformat(timespec='seconds'), 'rows': len(rows), 'items': rank_terms(rows, week_ago_rows(len(rows)))},
-                       'rising': rise, 'video': video},
-           'tiktok': {'checked': trend.get('checked', ''), 'items': tags, 'live': live_tags()},
+                       'owners': owner_mix(rows), 'rising': rise, 'video': video},
+           'tiktok': {'checked': trend.get('checked', ''), 'items': tags, 'live': live_tags(), 'top': trend.get('tiktok_top') or {}},
            'insta': trend.get('insta') or {},
            'press': press}
     OUT.parent.mkdir(parents=True, exist_ok=True)

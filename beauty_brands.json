@@ -32,7 +32,10 @@
     "=려",
     "미장센",
     "mise-en-scene",
-    "=ryo"
+    "=ryo",
+    "라보에이치",
+    "labo-h",
+    "labo.h"
    ]
   },
   {
@@ -331,7 +334,9 @@
     "=맥",
     "=mac",
     "조말론",
-    "jo malone"
+    "jo malone",
+    "디오디너리",
+    "the ordinary"
    ],
    "kind": "해외 기업",
    "src": "https://en.wikipedia.org/wiki/The_Est%C3%A9e_Lauder_Companies"
@@ -343,7 +348,13 @@
     "aesop",
     "입생로랑",
     "yves saint laurent",
-    "=ysl"
+    "=ysl",
+    "프라다",
+    "=prada",
+    "메이블린",
+    "maybelline",
+    "라로슈포제",
+    "la roche-posay"
    ],
    "kind": "해외 기업",
    "src": "https://en.wikipedia.org/wiki/L%27Or%C3%A9al"
@@ -433,6 +444,371 @@
    ],
    "kind": "화장품 아님",
    "src": "https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260319001235"
+  },
+  {
+   "company": "디와이디",
+   "brands": [
+    "릴리바이레드",
+    "lilybyred",
+    "lily by red"
+   ],
+   "kind": "표 밖 상장사",
+   "src": "https://www.asiae.co.kr/en/article/2025050709390339585"
+  },
+  {
+   "company": "브랜드501",
+   "brands": [
+    "닥터멜락신",
+    "dr.melaxin",
+    "dr. melaxin"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://news.mtn.co.kr/article/2026112616572094938"
+  },
+  {
+   "company": "쑥쑥컴퍼니",
+   "brands": [
+    "헤트라스",
+    "hetras"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.hankyung.com/article/202604137941r"
+  },
+  {
+   "company": "더퓨어랩",
+   "brands": [
+    "닥터엘시아",
+    "dr. althea",
+    "dr.althea"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.tenasia.co.kr/article/2026030349414"
+  },
+  {
+   "company": "서린컴퍼니",
+   "brands": [
+    "라운드랩",
+    "round lab",
+    "roundlab"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.smarttoday.co.kr/ko-kr/articles/108552"
+  },
+  {
+   "company": "CJ올리브영",
+   "brands": [
+    "바이오힐보",
+    "bioheal boh",
+    "bio heal boh"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://corp.oliveyoung.com/en/business/brand/boh"
+  },
+  {
+   "company": "앱솔브랩",
+   "brands": [
+    "셀리맥스",
+    "celimax"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://celimax.co.kr"
+  },
+  {
+   "company": "와이에스코스",
+   "brands": [
+    "오히어",
+    "=ohir"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.segye.com/newsView/20260709518762"
+  },
+  {
+   "company": "바이트랩",
+   "brands": [
+    "릴리이브",
+    "lilyeve"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.mt.co.kr/article/2026112510024535223"
+  },
+  {
+   "company": "크레이버코퍼레이션",
+   "brands": [
+    "스킨1004",
+    "skin1004"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://news.tf.co.kr/read/ogmeta/2368514.htm"
+  },
+  {
+   "company": "모먼츠컴퍼니",
+   "brands": [
+    "비플레인",
+    "beplain"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://m.seoul.co.kr/news/2025/12/26/20251226500137"
+  },
+  {
+   "company": "글루가",
+   "brands": [
+    "오호라",
+    "ohora"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.newstopkorea.com/news/articleView.html?idxno=47920"
+  },
+  {
+   "company": "팔로우미코스메틱",
+   "brands": [
+    "로지킴",
+    "losy kim"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://losykim.com"
+  },
+  {
+   "company": "트랜드아이",
+   "brands": [
+    "더블유드레스룸",
+    "w.dressroom"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://wdressroom.com"
+  },
+  {
+   "company": "올리브인터내셔널",
+   "brands": [
+    "성분에디터",
+    "sungboon editor"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.fnnews.com/news/202512080816311234"
+  },
+  {
+   "company": "자연의벗",
+   "brands": [
+    "=다자연"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://eco.pe.kr/"
+  },
+  {
+   "company": "트루넥스",
+   "brands": [
+    "퓨리피아",
+    "puripia"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://puripia.co.kr/"
+  },
+  {
+   "company": "한국파워셀러",
+   "brands": [
+    "=ybk"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://ybk-cosmetics.com/shopinfo/company.html"
+  },
+  {
+   "company": "그레이스클럽",
+   "brands": [
+    "코스노리",
+    "cosnori"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.koreadaily.com/article/20260528205511039"
+  },
+  {
+   "company": "지티컴퍼니",
+   "brands": [
+    "=912"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://the912.co.kr/"
+  },
+  {
+   "company": "에이치티오인터내셔널",
+   "brands": [
+    "써니콘",
+    "sunnicorn"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://sunnicorn.com/"
+  },
+  {
+   "company": "뉴셀렉트",
+   "brands": [
+    "트리코닉스",
+    "triconix"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://sports.khan.co.kr/article/202610270448003/"
+  },
+  {
+   "company": "아멜리글로벌",
+   "brands": [
+    "=아멜리",
+    "=ameli"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://ameli.co.kr/shopinfo/company.html"
+  },
+  {
+   "company": "위시컴퍼니",
+   "brands": [
+    "클레어스",
+    "klairs"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.mt.co.kr/living/2024/10/01/2024092517533412055"
+  },
+  {
+   "company": "키네틱하우스",
+   "brands": [
+    "=리스키"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://riskybeauty.com/"
+  },
+  {
+   "company": "디마프",
+   "brands": [
+    "디마프",
+    "demaf"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://demaf.kr/shopinfo/company.html"
+  },
+  {
+   "company": "플르부아",
+   "brands": [
+    "플르부아",
+    "pleuvoir"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://pleuvoir.co.kr/"
+  },
+  {
+   "company": "무신사",
+   "brands": [
+    "무신사 스탠다드"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.hankyung.com/article/2026090796526"
+  },
+  {
+   "company": "고운세상코스메틱",
+   "brands": [
+    "=닥터지",
+    "=dr.g"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.loreal.com/ko-kr/korea/press-releases/news/2024-skincare-brand-drg/"
+  },
+  {
+   "company": "유니레버",
+   "brands": [
+    "폴라초이스",
+    "paula's choice"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.unilever.com/news/press-and-media/press-releases/2021/unilever-to-acquire-paulas-choice-skincare/"
+  },
+  {
+   "company": "러쉬",
+   "brands": [
+    "=러쉬",
+    "=lush"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/Lush_(company)"
+  },
+  {
+   "company": "킴벌리클라크",
+   "brands": [
+    "뉴트로지나",
+    "neutrogena"
+   ],
+   "kind": "해외 기업",
+   "src": "https://cosmeticsbusiness.com/kimberly-clark-completes-48-7-billion-acquisition-of-kenvue"
+  },
+  {
+   "company": "P&G",
+   "brands": [
+    "native aluminum-free",
+    "native deodorant"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.cnbc.com/2017/11/15/pg-has-acquired-native-natural-deodorant-brand.html"
+  },
+  {
+   "company": "Naterra",
+   "brands": [
+    "tree hut"
+   ],
+   "kind": "해외 기업",
+   "src": "https://en.wikipedia.org/wiki/Naterra"
+  },
+  {
+   "company": "Innovist",
+   "brands": [
+    "bare anatomy",
+    "chemist at play"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.loreal.com/en/press-release/group/l-oreal-to-acquire-a-majority-stake-in-innovist/"
+  },
+  {
+   "company": "IDAM House of Brands",
+   "brands": [
+    "bella vita",
+    "bellavita"
+   ],
+   "kind": "해외 기업",
+   "src": "https://in.fashionnetwork.com/news/Bella-vita-luxury-launches-festive-campaign-with-milind-soman,1453079.html"
+  },
+  {
+   "company": "어댑트",
+   "brands": [
+    "푸드올로지",
+    "foodology"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://news.bizwatch.co.kr/article/consumer/2026/04/03/0032"
+  },
+  {
+   "company": "SC존슨",
+   "brands": [
+    "mrs. meyer's",
+    "mrs meyer's"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://www.scjohnson.com/newsroom/fact-sheets/sc-johnson-acquisitions-bring-quality-brands"
+  },
+  {
+   "company": "아마존",
+   "brands": [
+    "amazon essentials"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://en.wikipedia.org/wiki/List_of_Amazon_brands"
+  },
+  {
+   "company": "Hismile",
+   "brands": [
+    "hismile"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://en.wikipedia.org/wiki/Hismile"
+  },
+  {
+   "company": "마루베니",
+   "brands": [
+    "=kitsch"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://www.marubeni.com/en/news/2026/release/00037.html"
   }
  ]
 }

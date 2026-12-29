@@ -977,28 +977,29 @@
   }
  ],
  "gaps": [
-  "TikTok Creative Center 공개 화면에서 해시태그 목록이 보이지 않아 조회수와 순위를 확인하지 못했다.",
   "오버나이트 콜라겐 마스크는 하반기 기사(월 확인)를 충분히 확보하지 못해 looks에서 뺐다.",
   "일본의 하반기 스킨케어 루틴 유행 기사는 PDRN 신제품 외에는 확보가 약하다.",
   "Cosmetics Design-Asia는 누리집이 curl과 크롬 모두에서 404라 매체 목록에서 뺐다.",
   "Byrdie는 RSS가 403이라 feed를 비웠고, 인스타그램 계정도 확인하지 못했다. 장업신문 인스타그램 계정은 미확인이다.",
   "Global News와 일부 해외 기사는 제휴 링크가 있는 상품 소개 성격이다.",
-  "TikTok Creative Center(광고주 화면)는 로그인이 끝나지 않아 뷰티 분류 해시태그 순위와 조회수를 읽지 못했다(2026-12-29). 틱톡 기록은 태그 화면의 상위 영상 30개가 올라온 달을 센 것이고, 로그인한 계정에 따라 순서가 달라질 수 있다.",
-  "인스타그램은 해시태그 게시물 수를 더는 보여주지 않는다. 사진 글의 본문은 화면에서 잡히지 않아 표지에 적힌 주제만 읽었다. 글로우픽, Zans 매거진, 디스패치 뷰티 계정은 읽지 않았다.",
   "후보(watch)의 낱말은 표지 글귀에서 옮긴 것이라 실제로 그 유행을 가리키는지 기사로 확인하지 않았다.",
-  "유튜브 채널 목록은 주소를 열어 최근 영상이 있는 채널만 골랐다. 한국 채널이 4곳뿐이다."
+  "유튜브 채널 목록은 주소를 열어 최근 영상이 있는 채널만 골랐다. 한국 채널이 4곳뿐이다.",
+  "TikTok Creative Center(광고주 화면)는 로그인한 크롬에서 미국 뷰티 분류 30일 순위를 51위까지 읽었다(2026-12-29, 31~33위는 화면에서 놓쳤다). 태그별 조회수 화면은 태그 번호로만 열려, 우리가 보는 태그 10개의 조회수는 읽지 못했다. 한국과 일본 순위는 읽지 않았다.",
+  "인스타그램은 해시태그 게시물 수를 더는 보여주지 않는다. 사진 글의 본문은 화면에서 잡히지 않아 표지에 적힌 주제만 읽었다. Zans 매거진은 패션과 생활 글이 대부분이라 뷰티 주제만 적었다.",
+  "급상승 씨앗 makeup trend 는 연관 검색어가 없어 moisturizer 로 바꿨다."
  ],
  "watch": [
   {
    "name": "해리포터 협업 화장품",
-   "from": "인스타 매거진 표지(뷰티어쓰, 삐룸)와 순위 상품 이름",
+   "from": "인스타 매거진 표지(뷰티어쓰, 삐룸, 디스패치 뷰티)와 순위 상품 이름",
    "naver": [
     "해리포터 화장품",
     "웨이크메이크 해리포터",
     "해리포터 팔레트",
     "해리포터 콜라보",
     "메디힐 해리포터",
-    "일리윤 해리포터"
+    "일리윤 해리포터",
+    "클리오 해리포터"
    ],
    "match": [
     "harry potter",
@@ -1007,12 +1008,14 @@
   },
   {
    "name": "듀얼립",
-   "from": "인스타 매거진 표지(뷰티어쓰)",
+   "from": "인스타 매거진 표지(뷰티어쓰, 글로우픽)",
    "naver": [
     "듀얼립",
     "듀얼 립",
     "어뮤즈 듀얼립",
-    "듀얼 틴트"
+    "듀얼 틴트",
+    "롬앤 듀얼 립",
+    "커버 코팅 듀얼 립"
    ],
    "base": [
     "립스틱",
@@ -1059,10 +1062,8 @@
     "아이섀도우"
    ],
    "match": [
-    "purple",
-    "lavender",
-    "퍼플",
-    "라벤더"
+    "=purple",
+    "퍼플"
    ]
   },
   {
@@ -1115,6 +1116,60 @@
     "클렌징패드",
     "remover pad"
    ]
+  },
+  {
+   "name": "바디 쉬머",
+   "from": "인스타 매거진 표지(디스패치 뷰티)",
+   "naver": [
+    "바디 쉬머",
+    "바디 글리터",
+    "바디 하이라이터",
+    "쉬머 바디로션",
+    "바디 펄"
+   ],
+   "match": [
+    "body shimmer",
+    "body glitter",
+    "바디 쉬머",
+    "바디 글리터",
+    "바디 하이라이터"
+   ]
+  },
+  {
+   "name": "눈꺼풀 아이패치",
+   "from": "인스타 매거진 표지(글로우픽)",
+   "naver": [
+    "아이패치",
+    "눈꺼풀 패치",
+    "하이드로겔 아이패치",
+    "아이 마스크"
+   ],
+   "base": [
+    "마스크팩"
+   ],
+   "match": [
+    "eye patch",
+    "eye mask",
+    "아이패치",
+    "아이 패치",
+    "아이 마스크"
+   ]
+  },
+  {
+   "name": "중국풍 메이크업",
+   "from": "인스타 매거진 표지(글로우픽)",
+   "naver": [
+    "중녀 메이크업",
+    "중국 메이크업",
+    "도우인 메이크업",
+    "왕홍 메이크업"
+   ],
+   "match": [
+    "douyin",
+    "도우인",
+    "왕홍 메이크업",
+    "중녀 메이크업"
+   ]
   }
  ],
  "seeds": [
@@ -1144,8 +1199,8 @@
    "geo": "US"
   },
   {
-   "q": "makeup trend",
-   "ko": "메이크업 유행",
+   "q": "moisturizer",
+   "ko": "보습 크림",
    "geo": "US"
   }
  ],
@@ -1215,6 +1270,23 @@
   "read": "2026-12-29",
   "accounts": [
    {
+    "name": "디스패치 뷰티",
+    "handle": "dispatch_beauty",
+    "fol": "21만",
+    "topics": [
+     "해리포터 협업 화장품 모음",
+     "클리오 해리포터 행사 초대",
+     "해리포터 드라마 분장 뒷이야기",
+     "펄을 몸에 올리는 연말 바디 쉬머링",
+     "연말 모임 헤어 스타일링",
+     "2026년 올해의 향수",
+     "AI로 만든 뷰티 광고",
+     "음식 모양을 한 화장품",
+     "아이돌 메이크업 참고 사진",
+     "아이돌 헤어 메이크업 따라 하기"
+    ]
+   },
+   {
     "name": "뷰티어쓰",
     "handle": "beautyus_mag",
     "fol": "9.2만",
@@ -1229,6 +1301,23 @@
      "퓌 립 마스크 출시",
      "겨울 분위기 '실연 쇼콜라티에 코어'",
      "겨울 립밤 4가지"
+    ]
+   },
+   {
+    "name": "글로우픽",
+    "handle": "glowpick_official",
+    "fol": "2.7만",
+    "topics": [
+     "뷰티 전문가가 일본에서 사 오는 제품",
+     "롬앤 커버 코팅 듀얼 립 출시",
+     "어뮤즈 신상 듀얼립",
+     "눈꺼풀까지 덮는 아이패치",
+     "중국풍 여성 메이크업 요령",
+     "팁토우 위시 팟 블러셔 출시",
+     "겨울 아우터별 향수",
+     "10년 차 에디터의 겨울 애용품",
+     "에디터의 무인양품 활용법",
+     "코덕과 에디터의 차이"
     ]
    },
    {
@@ -1261,6 +1350,16 @@
      "베리모어와 무신사 클렌징 패드 기획세트",
      "에이지투웨니스 베이스 전 단계 제품",
      "12월 올영세일 제품"
+    ]
+   },
+   {
+    "name": "Zans 매거진",
+    "handle": "zans_mag",
+    "fol": "2,314",
+    "topics": [
+     "고가와 1만 원대 쿠션 블라인드 테스트",
+     "립밤 5종 블라인드 테스트",
+     "보습크림 가격 견주기"
     ]
    }
   ],
@@ -1299,7 +1398,8 @@
      "얼루어 코리아",
      "엘르 코리아",
      "하퍼스 바자 코리아",
-     "W 코리아"
+     "W 코리아",
+     "디스패치 뷰티"
     ]
    },
    {
@@ -1322,6 +1422,355 @@
     "where": [
      "하퍼스 바자 코리아"
     ]
+   }
+  ]
+ },
+ "tiktok_top": {
+  "read": "2026-12-29",
+  "geo": "US",
+  "days": 30,
+  "upto": 51,
+  "missing": [
+   31,
+   32,
+   33
+  ],
+  "items": [
+   {
+    "rank": 1,
+    "tag": "#dentalscam",
+    "posts": 14800,
+    "views": 26900000,
+    "kind": "구강"
+   },
+   {
+    "rank": 2,
+    "tag": "#teethwhiteninghacks",
+    "posts": 14000,
+    "views": 26400000,
+    "kind": "구강"
+   },
+   {
+    "rank": 3,
+    "tag": "#hygienisttips",
+    "posts": 13800,
+    "views": 26500000,
+    "kind": "구강"
+   },
+   {
+    "rank": 4,
+    "tag": "#christmashaul2026",
+    "posts": 11200,
+    "views": 30200000,
+    "kind": "연말 쇼핑"
+   },
+   {
+    "rank": 5,
+    "tag": "#tiktokshopholidayhual",
+    "posts": 26900,
+    "views": 38600000,
+    "kind": "연말 쇼핑"
+   },
+   {
+    "rank": 6,
+    "tag": "#nailmas",
+    "posts": 7100,
+    "views": 6300000,
+    "kind": "네일"
+   },
+   {
+    "rank": 7,
+    "tag": "#christmassale",
+    "posts": 24800,
+    "views": 35800000,
+    "kind": "연말 쇼핑"
+   },
+   {
+    "rank": 8,
+    "tag": "#christmasmakeup",
+    "posts": 21700,
+    "views": 60900000,
+    "kind": "메이크업"
+   },
+   {
+    "rank": 9,
+    "tag": "#christmasnails",
+    "posts": 142800,
+    "views": 418900000,
+    "kind": "네일"
+   },
+   {
+    "rank": 10,
+    "tag": "#holidayhauls",
+    "posts": 10900,
+    "views": 9200000,
+    "kind": "연말 쇼핑"
+   },
+   {
+    "rank": 11,
+    "tag": "#dandruff",
+    "posts": 15000,
+    "views": 45800000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 12,
+    "tag": "#decembernails",
+    "posts": 4200,
+    "views": 16400000,
+    "kind": "네일"
+   },
+   {
+    "rank": 13,
+    "tag": "#teethtok",
+    "posts": 18300,
+    "views": 23600000,
+    "kind": "구강"
+   },
+   {
+    "rank": 14,
+    "tag": "#newyearnewaura",
+    "posts": 7200,
+    "views": 29300000,
+    "kind": "기타"
+   },
+   {
+    "rank": 15,
+    "tag": "#hairlosssupport",
+    "posts": 3300,
+    "views": 13200000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 16,
+    "tag": "#finehair",
+    "posts": 47000,
+    "views": 59300000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 17,
+    "tag": "#oralstory",
+    "posts": 13500,
+    "views": 68300000,
+    "kind": "구강"
+   },
+   {
+    "rank": 18,
+    "tag": "#tiktokshopholidayhauls",
+    "posts": 7800,
+    "views": 8300000,
+    "kind": "연말 쇼핑"
+   },
+   {
+    "rank": 19,
+    "tag": "#oralstruggle",
+    "posts": 15600,
+    "views": 77800000,
+    "kind": "구강"
+   },
+   {
+    "rank": 20,
+    "tag": "#toothproblems",
+    "posts": 2800,
+    "views": 7800000,
+    "kind": "구강"
+   },
+   {
+    "rank": 21,
+    "tag": "#teethstaining",
+    "posts": 2800,
+    "views": 10200000,
+    "kind": "구강"
+   },
+   {
+    "rank": 22,
+    "tag": "#aquasplash",
+    "posts": 3000,
+    "views": 12200000,
+    "kind": "기타"
+   },
+   {
+    "rank": 23,
+    "tag": "#christmashair",
+    "posts": 9100,
+    "views": 52100000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 24,
+    "tag": "#uñasnavideñas",
+    "posts": 6200,
+    "views": 18300000,
+    "kind": "네일"
+   },
+   {
+    "rank": 25,
+    "tag": "#tspp",
+    "posts": 2600,
+    "views": 3000000,
+    "kind": "기타"
+   },
+   {
+    "rank": 26,
+    "tag": "#dropdeaddiva",
+    "posts": 5700,
+    "views": 44900000,
+    "kind": "기타"
+   },
+   {
+    "rank": 27,
+    "tag": "#relatablepain",
+    "posts": 14900,
+    "views": 76400000,
+    "kind": "기타"
+   },
+   {
+    "rank": 28,
+    "tag": "#holidayglam",
+    "posts": 14200,
+    "views": 85500000,
+    "kind": "메이크업"
+   },
+   {
+    "rank": 29,
+    "tag": "#christmasnailart",
+    "posts": 7300,
+    "views": 19100000,
+    "kind": "네일"
+   },
+   {
+    "rank": 30,
+    "tag": "#grinchnails",
+    "posts": 2500,
+    "views": 4100000,
+    "kind": "네일"
+   },
+   {
+    "rank": 34,
+    "tag": "#tossi",
+    "posts": 3200,
+    "views": 43700000,
+    "kind": "기타"
+   },
+   {
+    "rank": 35,
+    "tag": "#mouthulcers",
+    "posts": 5100,
+    "views": 49500000,
+    "kind": "구강"
+   },
+   {
+    "rank": 36,
+    "tag": "#pantone",
+    "posts": 2400,
+    "views": 18000000,
+    "kind": "메이크업"
+   },
+   {
+    "rank": 37,
+    "tag": "#christmasnailinspo",
+    "posts": 7400,
+    "views": 27300000,
+    "kind": "네일"
+   },
+   {
+    "rank": 38,
+    "tag": "#adventcalendar",
+    "posts": 233900,
+    "views": 642300000,
+    "kind": "연말 쇼핑"
+   },
+   {
+    "rank": 39,
+    "tag": "#teethhealth",
+    "posts": 15600,
+    "views": 86000000,
+    "kind": "구강"
+   },
+   {
+    "rank": 40,
+    "tag": "#darkspotremoval",
+    "posts": 3200,
+    "views": 3400000,
+    "kind": "스킨케어"
+   },
+   {
+    "rank": 41,
+    "tag": "#yellowteeth",
+    "posts": 58600,
+    "views": 127600000,
+    "kind": "구강"
+   },
+   {
+    "rank": 42,
+    "tag": "#candycanenails",
+    "posts": 2100,
+    "views": 4500000,
+    "kind": "네일"
+   },
+   {
+    "rank": 43,
+    "tag": "#hairadvice",
+    "posts": 2100,
+    "views": 4100000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 44,
+    "tag": "#xmasnails",
+    "posts": 4000,
+    "views": 13700000,
+    "kind": "네일"
+   },
+   {
+    "rank": 45,
+    "tag": "#dentalcosts",
+    "posts": 2000,
+    "views": 3800000,
+    "kind": "구강"
+   },
+   {
+    "rank": 46,
+    "tag": "#hairgoals",
+    "posts": 66000,
+    "views": 75700000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 47,
+    "tag": "#christmashairstyles",
+    "posts": 2000,
+    "views": 18500000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 48,
+    "tag": "#newyearsnails",
+    "posts": 2000,
+    "views": 5400000,
+    "kind": "네일"
+   },
+   {
+    "rank": 49,
+    "tag": "#hairgrowthjourney",
+    "posts": 27700,
+    "views": 66600000,
+    "kind": "헤어"
+   },
+   {
+    "rank": 50,
+    "tag": "#winternails",
+    "posts": 15000,
+    "views": 80500000,
+    "kind": "네일"
+   },
+   {
+    "rank": 51,
+    "tag": "#wintermakeup",
+    "posts": 7500,
+    "views": 39700000,
+    "kind": "메이크업"
    }
   ]
  }

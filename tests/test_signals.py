@@ -163,6 +163,11 @@ class Brands(unittest.TestCase):
         self.assertEqual(brands.owner_of('innisfree', 'Green Tea Seed Serum', out), '아모레퍼시픽홀딩스')
         self.assertEqual(brands.owner_of('Anua', 'PDRN Serum', out), '더파운더즈')
         self.assertEqual({k for c, _, k in out if c == '보다나'}, {'화장품 아님'})
+        self.assertEqual(brands.owner_of('LABO-H', 'Scalp Strengthening Shampoo', brands.load()), '아모레퍼시픽')
+        self.assertEqual(brands.owner_of('릴리바이레드', '러브빔 치크무스', out), '디와이디')
+        self.assertEqual(brands.owner_of('닥터지', '레드 블레미쉬 클리어 수딩 크림', out), '고운세상코스메틱')
+        self.assertIsNone(brands.owner_of('Dr.Groot', 'Shampoo', out))                               # dr.g 는 낱말로 떨어져 있을 때만
+        self.assertIsNone(brands.owner_of(None, 'Kitschy Hair Clip 912ml', out))
         raw = json.loads((ROOT / 'beauty_brands.json').read_text(encoding='utf-8'))['outside']
         self.assertTrue(all(o.get('src') for o in raw if o['kind'] != '표 밖 상장사'))                 # 표 밖 회사는 근거 주소가 있어야 한다
         rows, missing = brands.for_page([('가', ['a'])], {'가': '000010', '나': '000020'}, [('나', ['b'], '표 밖 상장사'), ('다', ['c'], '국내 비상장')])
