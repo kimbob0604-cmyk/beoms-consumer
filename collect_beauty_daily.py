@@ -91,12 +91,23 @@ def fill(d: dict, start: date, end: date) -> tuple:
     return days, [float(d.get(x, 0)) for x in days]
 
 
+def post(url: str, h: dict, body: dict, timeout: int) -> dict:
+    """네이버가 멀쩡한 요청도 가끔 400 으로 거절한다(12-28 1건, 12-29 아침 16건, 같은 요청이 낮에는 정상).
+    5초 뒤 한 번 더 해 보고, 그래도 안 되면 네이버가 준 사유를 오류 글 앞에 붙인다"""
+    for again in (True, False):
+        r = requests.post(url, headers=h, data=json.dumps(body, ensure_ascii=False).encode('utf-8'), timeout=timeout)
+        if r.ok or r.status_code in (401, 403) or not again:
+            break
+        time.sleep(5)
+    if not r.ok:
+        raise requests.HTTPError(f'{r.status_code} {" ".join(r.text.split())[:90]}', response=r)
+    return r.json()
+
+
 def naver(kws: list, start: date, end: date) -> dict:
     url, h = endpoint()
     body = {'startDate': start.isoformat(), 'endDate': end.isoformat(), 'timeUnit': 'date', 'keywordGroups': [{'groupName': kws[0], 'keywords': kws}]}
-    r = requests.post(url, headers=h, data=json.dumps(body, ensure_ascii=False).encode('utf-8'), timeout=30)
-    r.raise_for_status()
-    return {x['period']: x['ratio'] for x in r.json()['results'][0]['data']}
+    return {x['period']: x['ratio'] for x in post(url, h, body, 30)['results'][0]['data']}
 
 
 def shop(kws, start: date, end: date) -> dict:
@@ -107,10 +118,8 @@ def shop(kws, start: date, end: date) -> dict:
         path, body['category'] = '/categories', [{'name': MARKET, 'param': [BEAUTY]}]
     else:
         path, body['category'], body['keyword'] = '/category/keywords', BEAUTY, [{'name': k, 'param': [k]} for k in kws]
-    r = requests.post(SHOP_URL + path, headers=h, data=json.dumps(body, ensure_ascii=False).encode('utf-8'), timeout=60)
-    r.raise_for_status()
     out = {}
-    for g in r.json()['results']:
+    for g in post(SHOP_URL + path, h, body, 60)['results']:
         for x in g['data']:
             out[x['period']] = out.get(x['period'], 0) + x['ratio']
     return out

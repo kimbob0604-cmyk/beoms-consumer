@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 import collect_beauty_daily as b
 
@@ -46,6 +47,30 @@ class Stats(unittest.TestCase):
             self.assertEqual(c.execute('SELECT d, v FROM series ORDER BY d').fetchall(), [('2026-01-02', 40.0), ('2026-01-03', 100.0)])
             self.assertEqual(c.execute('SELECT COUNT(*) FROM snap').fetchone()[0], 2)
             c.close()
+
+
+class Post(unittest.TestCase):
+    """네이버가 가끔 멀쩡한 요청을 거절한다: 한 번 더 해 보고, 키 문제면 바로 멈추고, 사유를 남긴다"""
+
+    def run_post(self, *replies):
+        def reply(code, text):
+            r = b.requests.Response()
+            r.status_code, r._content, r.encoding = code, text.encode(), 'utf-8'
+            return r
+        with mock.patch.object(b.requests, 'post', side_effect=[reply(*x) for x in replies]) as p, mock.patch.object(b.time, 'sleep'):
+            try:
+                return b.post('u', {}, {}, 1), p.call_count
+            except b.requests.RequestException as e:
+                return str(e), p.call_count
+
+    def test_retry_then_ok(self):
+        self.assertEqual(self.run_post((400, 'x'), (200, '{"results": []}')), ({'results': []}, 2))
+
+    def test_reason_is_kept(self):
+        self.assertEqual(self.run_post((400, 'x'), (400, '{"msg":\n "잘못된 날짜"}')), ('400 {"msg": "잘못된 날짜"}', 2))
+
+    def test_bad_key_no_retry(self):
+        self.assertEqual(self.run_post((401, '권한 없음')), ('401 권한 없음', 1))
 
 
 if __name__ == '__main__':
