@@ -173,6 +173,13 @@ class Brands(unittest.TestCase):
         self.assertEqual(brands.outside_of('리더스', '밀크 스폰지 마스크', out), ('리더스코스메틱', '표 밖 상장사'))
         self.assertEqual(brands.outside_of(None, 'Nizoral Anti-Dandruff Shampoo', out), ('Arcadia Consumer Healthcare', '화장품 아님'))
         self.assertEqual(brands.outside_of('리더스킨', '오브제리 크림', out), ('', ''))
+        self.assertEqual(brands.outside_of('fwee', '3D Voluming Gloss', out), ('비나우', '국내 비상장'))
+        self.assertEqual(brands.outside_of(None, '망고 퓌레 립밤', out), ('', ''))                                  # 퓌 는 낱말로 떨어져 있을 때만
+        self.assertEqual(brands.outside_of('CAREPLUS', 'CARE PLUS Scar Cover Spot Patch', out), ('CJ올리브영', '국내 비상장'))
+        self.assertEqual(brands.outside_of(None, 'Skincare Plus Toner', out), ('', ''))
+        self.assertEqual(brands.outside_of('삼대오백', 'WPC 웨이프로틴 1kg', out), ('오아투엑스', '화장품 아님'))        # 상장사라도 순위 상품이 식품이면 화장품 아님
+        self.assertEqual(brands.outside_of('익스트림', '밀크씨슬 플러스 60정', out), ('익스트림', '화장품 아님'))
+        self.assertEqual(brands.outside_of('무신사 스탠다드 뷰티', '[익스트림 컬래버] 에너제틱 데일리 키트', out)[0], '무신사')   # 흔한 낱말은 맨 끝 줄이라 앞줄이 먼저 맞는다
         raw = json.loads((ROOT / 'beauty_brands.json').read_text(encoding='utf-8'))['outside']
         self.assertTrue(all(o.get('src') for o in raw if o['kind'] != '표 밖 상장사'))                 # 표 밖 회사는 근거 주소가 있어야 한다
         aliases = [a for o in raw for a in o['brands']]

@@ -1045,6 +1045,153 @@
    ],
    "kind": "화장품 아님",
    "src": "https://concp.com/wp-content/uploads/2026/01/Arcadia-Press-Release_vF.pdf"
+  },
+  {
+   "company": "코링코",
+   "brands": [
+    "코링코",
+    "coringco"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.saramin.co.kr/zf_user/company-info/view/csn/UWlFSVQ5K3RGTzJqbDBEaTc1Q0VSQT09/company_nm/(%EC%A3%BC)%EC%BD%94%EB%A7%81%EC%BD%94"
+  },
+  {
+   "company": "종근당건강",
+   "brands": [
+    "락토핏",
+    "lactofit"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://dailypharm.com/user/news/53278"
+  },
+  {
+   "company": "CJ올리브영",
+   "brands": [
+    "케어플러스",
+    "=careplus",
+    "=care plus"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://corp.oliveyoung.com/ko/business/brand/careplus"
+  },
+  {
+   "company": "에스더포뮬러",
+   "brands": [
+    "에스더포뮬러",
+    "esther formula"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://www.esthermall.co.kr/"
+  },
+  {
+   "company": "비나우",
+   "brands": [
+    "=퓌",
+    "fwee",
+    "넘버즈인",
+    "numbuzin"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.etoday.co.kr/news/view/2544299"
+  },
+  {
+   "company": "CJ웰케어",
+   "brands": [
+    "멜라메이트",
+    "melamate"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://dailypharm.com/user/news/340002"
+  },
+  {
+   "company": "구다이글로벌",
+   "brands": [
+    "조선미녀",
+    "beauty of joseon"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.dailian.co.kr/news/view/1714906/"
+  },
+  {
+   "company": "옴니버스센트럴",
+   "brands": [
+    "누그레이"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.hankyung.com/article/202609028022H"
+  },
+  {
+   "company": "코이즈(COIZ)",
+   "brands": [
+    "옥시젠슈티컬스",
+    "oxygen ceuticals",
+    "oxygenceuticals"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://oxygenceuticals.co.kr/member/agreement.html"
+  },
+  {
+   "company": "오아투엑스",
+   "brands": [
+    "삼대오백"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://www.newswire.co.kr/newsRead.php?no=1048012"
+  },
+  {
+   "company": "유니레버",
+   "brands": [
+    "아워글래스",
+    "=hourglass"
+   ],
+   "kind": "해외 기업",
+   "src": "https://finchannel.com/unilever-to-acquire-hourglass/65838/american-business-trends/2017/06/"
+  },
+  {
+   "company": "메디테라피",
+   "brands": [
+    "메디테라피",
+    "meditherapy"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://meditherapy.co.kr/member/agreement.html"
+  },
+  {
+   "company": "파나소닉코리아",
+   "brands": [
+    "파나소닉",
+    "panasonic"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://magazine.hankyung.com/money/article/202506195256c"
+  },
+  {
+   "company": "다른코스메틱스",
+   "brands": [
+    "닥터디퍼런트",
+    "dr.different",
+    "dr different"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://drdifferent.com/member/agreement.html"
+  },
+  {
+   "company": "큐링",
+   "brands": [
+    "에스앤피이",
+    "=snpe",
+    "도깨비손"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://snpeshop.com/product/%EB%8F%84%EA%B9%A8%EB%B9%84%EC%86%90/26/"
+  },
+  {
+   "company": "익스트림",
+   "brands": [
+    "=익스트림"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://exxxtreme.co.kr/"
   }
  ]
 }
