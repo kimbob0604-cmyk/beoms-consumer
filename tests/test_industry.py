@@ -130,10 +130,20 @@ class Signals(unittest.TestCase):
     def test_sales_rows_skip_content_channels(self):
         r = {'sections': [{'channels': [{'channel': 'tiktok_us', 'label': '틱톡', 'items': [{'rank': 1, 'product_name': '#tag'}]},
                                         {'channel': 'tiktok_shop_us', 'label': '틱톡샵', 'items': [{'rank': 1, 'product_name': 'A Serum', 'brand': 'A', 'note': '에이 세럼'}]}]}]}
-        with mock.patch.object(ci.brands, 'load', return_value=[]):
+        with mock.patch.object(ci.brands, 'load', return_value=[]), mock.patch.object(ci.brands, 'outside', return_value=[]):
             got = ci.sales_rows(r)
-        self.assertEqual([(x['ch'], x['co']) for x in got], [('틱톡샵', '')])
+        self.assertEqual([(x['ch'], x['co'], x['own']) for x in got], [('틱톡샵', '', '')])
         self.assertIn('에이 세럼', got[0]['text'])
+
+    def test_rows_name_the_company_outside_the_table_only_when_no_listed_owner(self):
+        r = {'sections': [{'channels': [{'channel': 'oliveyoung', 'label': '올영', 'items': [
+            {'rank': 1, 'product_name': 'A Serum', 'brand': '가'}, {'rank': 2, 'product_name': 'B Cream', 'brand': '나'}, {'rank': 3, 'product_name': 'C Toner', 'brand': '다'}]}]}]}
+        with mock.patch.object(ci.brands, 'load', return_value=[('상장사', ['가'])]), \
+                mock.patch.object(ci.brands, 'outside', return_value=[('비상장사', ['나', '가'], '국내 비상장')]):
+            got = ci.sales_rows(r)
+        self.assertEqual([(x['co'], x['own'], x['kind']) for x in got], [('상장사', '', ''), ('', '비상장사', '국내 비상장'), ('', '', '')])
+        mix = ci.owner_mix(got)
+        self.assertEqual((mix['rows'], mix['listed'], mix['국내 비상장'], mix['해외 기업'], mix['unknown']), (3, 1, 1, 0, 1))
 
     def test_link_signals_joins_tag_goods_videos_and_press(self):
         tags = [{'tag': '#pdrn', **ci.tag_read({'months': {'2026-11': 8, '2026-12': 4, '2026-06': 3}, 'read': '2026-12-29'}), 'months': {}, 'read': '2026-12-29'}]
@@ -197,6 +207,17 @@ class Notes(unittest.TestCase):
             self.assertTrue(ci.tag_read(t).get('state'), t['tag'])
         for c in self.trend['channels']:
             self.assertRegex(c['id'], r'^UC[\w-]{22}$')
+
+    def test_read_records_carry_a_date_and_numbers(self):
+        top = self.trend['tiktok_top']
+        self.assertRegex(top['read'], r'^\d{4}-\d{2}-\d{2}$')
+        ranks = [x['rank'] for x in top['items']]
+        self.assertEqual(ranks, sorted(set(ranks)))
+        self.assertTrue(all(x['tag'].startswith('#') and x['views'] > 0 and x['posts'] > 0 and x['kind'] for x in top['items']))
+        self.assertRegex(self.trend['insta']['read'], r'^\d{4}-\d{2}-\d{2}$')
+        handles = [a['handle'] for a in self.trend['insta']['accounts']]
+        self.assertEqual(len(handles), len(set(handles)))
+        self.assertTrue(all(s.get('ko') for s in self.trend['seeds']))
 
     def test_wording(self):
         shown = [self.notes['chapters'], self.trend['looks'], self.trend['tiktok'], self.trend['watch'], self.trend['insta']]

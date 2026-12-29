@@ -28,6 +28,9 @@
   const chip = (label, lead = '') => (label ? `<span class="in-stage ${TONE[label] || ''}">${lead ? `<span class="muted">${esc(lead)}</span> ` : ''}${esc(label)}</span>` : '');
   const pct = n => (n == null ? '' : `<b class="${n >= 0 ? 'up' : 'down'}">${n >= 0 ? '+' : ''}${Math.round(n * 100)}%</b>`);
   const views = n => (n >= 1e9 ? `${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n ?? ''));
+  // 직접 읽어 적은 기록(틱톡 태그, 인스타)은 자동으로 바뀌지 않는다. 읽은 지 이레가 넘으면 며칠 지났는지 적는다
+  const OLD_DAYS = 7;
+  const old = read => { const n = read ? Math.floor((Date.now() - Date.parse(`${read}T00:00:00+09:00`)) / 864e5) : 0; return n > OLD_DAYS ? ` <span class="in-old">읽은 지 ${n}일 지남</span>` : ''; };
   const stageOf = t => (!t ? '' : t.quiet ? '검색 적음' : t.stage || '');
 
   // 틱톡 기록: 읽은 달까지 12개월 동안 태그 상위 영상이 올라온 달별 개수를 막대로
@@ -52,8 +55,8 @@
     if (tk) out.push(['틱톡', `${chip(tk.state)} ${bars(tk)} <span class="muted">${esc(tk.tag)} 상위 영상 ${tk.n}개 가운데 ${Math.round(tk.recent * 100)}%가 최근 두 달에 올라옴</span>`, `${day(tk.read)} 읽음`]);
     if (x.goods_n) {
       out.push(['순위에 든 상품', `<b>${x.goods_n}</b>개${x.cos?.length ? ` <span class="muted">이어지는 회사</span> ${x.cos.map(esc).join(', ')}` : ''}
-        <ul class="in-hits">${x.goods_hit.map(g => `<li><span class="muted">${esc(g.ch)} ${g.rank}위</span> ${g.brand ? `<b>${esc(g.brand)}</b> ` : ''}${esc(g.name)}${g.co ? ` <span class="muted">${esc(g.co)}</span>` : ''}</li>`).join('')}</ul>`,
-      '판매 순위 상품 이름에 이 낱말이 든 줄. 회사는 브랜드 연결표에 있는 상장사만 적습니다']);
+        <ul class="in-hits">${x.goods_hit.map(g => `<li><span class="muted">${esc(g.ch)} ${g.rank}위</span> ${g.brand ? `<b>${esc(g.brand)}</b> ` : ''}${esc(g.name)}${g.co ? ` <b class="in-co">${esc(g.co)}</b>` : g.own ? ` <span class="muted">${esc(g.own)}, ${esc(g.kind)}</span>` : ''}</li>`).join('')}</ul>`,
+      '판매 순위 상품 이름에 이 낱말이 든 줄. 굵은 이름은 판정표에 있는 상장사이고, 그 밖의 회사는 종류(비상장, 해외 기업)를 같이 적습니다']);
     }
     if (x.video_n) out.push(['영상', `<b>${x.video_n}</b>건 <ul class="in-hits">${x.video_hit.map(v => `<li><span class="muted">${esc(v.ch)} ${day(v.d)}${v.views != null ? `, 조회 ${views(v.views)}` : ''}</span> <a href="${safe(v.u)}" target="_blank" rel="noopener">${esc(v.t)}</a></li>`).join('')}</ul>`, '']);
     if (x.press_n) out.push(['기사', `<b>${x.press_n}</b>건 <ul class="in-hits">${x.press_hit.map(p => `<li><span class="muted">${esc(p.src)} ${day(p.d)}</span> <a href="${safe(p.u)}" target="_blank" rel="noopener">${esc(p.t)}</a></li>`).join('')}</ul>`, '']);
@@ -89,6 +92,10 @@
       <p class="muted small in-foot">단계는 네이버 검색의 4주 평균으로 매깁니다. 12개월 최고점의 85% 이상이면서 늘고 있으면 뜨는 중, 최고점에는 못 미치지만 앞 4주보다 15% 넘게 늘었으면 다시 오름, 70% 이상이면 정점 부근, 그 밑은 식는 중과 식음입니다. 12개월 내내 비슷하면 꾸준으로 적습니다. 검색은 소비자가 치는 비슷한 말을 묶어 더한 값이고, 낱말마다 자기 최고점과 견준 값이라 화장법끼리 크기를 견줄 수 없습니다. 판매량이 아닙니다.</p></div>`;
   }
 
+  // 순위 줄이 어떤 회사 것인지: 판정표 상장사, 표 밖 상장사, 비상장, 해외 기업, 화장품 아님, 확인 못 함
+  const mix = o => (!o?.rows ? '' : `<p class="in-mix small"><span class="muted">순위 ${o.rows}줄의 운영사</span> ${[['판정표 상장사', o.listed], ['표 밖 상장사', o['표 밖 상장사']], ['국내 비상장', o['국내 비상장']],
+    ['해외 기업', o['해외 기업']], ['화장품 아님', o['화장품 아님']], ['확인 못 함', o.unknown]].filter(([, n]) => n).map(([k, n]) => `<span><b>${n}</b> ${k}</span>`).join('')}</p>`);
+
   // 아래에서 올라온 신호: 후보 낱말, 순위 상품 이름의 낱말, 구글 급상승 검색어, 유튜브 새 영상
   function renderSignals() {
     const watch = data.watch?.items || [], sg = data.signals || {}, terms = sg.terms?.items || [], seeds = (sg.rising?.seeds || []).filter(s => s.items?.length);
@@ -102,6 +109,7 @@
     $('signals').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>새로 잡힌 신호 <small class="muted">이름이 붙기 전에 판매, 검색, 영상에서 먼저 보이는 것</small></h3></div>
       ${cand ? `<h4 class="in-h">후보 낱말 <small class="muted">${watch.length}개. 인스타 매거진 표지와 순위에서 먼저 눈에 띈 낱말에 한국 검색 흐름을 붙였습니다</small></h4>${cand}` : ''}
       ${terms.length ? `<h4 class="in-h">순위 상품 이름에 많이 나온 낱말 <small class="muted">판매 순위 ${sg.terms.rows}줄 가운데, 세 브랜드 이상이 두 채널 이상에서 쓴 낱말. ${day(sg.terms.at)} 기준</small></h4><ul class="in-words">${terms.map(word).join('')}</ul>` : ''}
+      ${mix(sg.owners)}
       ${seeds.length ? `<h4 class="in-h">미국 구글 급상승 검색어 <small class="muted">품목 낱말과 함께 찾는 말 가운데 최근 3개월에 가장 늘어난 것</small></h4>
         <dl class="in-kv">${seeds.map(s => `<div><dt>${esc(s.ko || s.seed)} <small class="muted">${esc(s.seed)}</small></dt><dd><span class="in-chips">${s.items.map(i => `<span><b>${esc(i.q)}</b> <span class="${i.v === '급등' ? 'up' : 'muted'}">${esc(i.v)}</span></span>`).join('')}</span><small class="muted">${day(s.at)} 받음</small></dd></div>`).join('')}</dl>` : ''}
       ${vids.length ? `<h4 class="in-h">유튜브 뷰티 채널 새 영상 <small class="muted">최근 14일, 조회수 많은 순. 채널 ${(sg.video.sources || []).length}곳, ${day(sg.video.at)} 받음</small></h4>
@@ -109,24 +117,41 @@
       <p class="muted small in-foot">후보 낱말은 표지 글귀에서 옮긴 것이라 기사로 확인하지 않았습니다. 순위 낱말은 품목 이름(크림, 세럼)과 판매 문구, 브랜드 이름을 빼고 셉니다. 급상승 검색어는 구글이 주는 그대로라 화장품과 무관한 말이 섞일 수 있고, 하루에 품목 두 개씩만 새로 받습니다. 영상은 제목에 뷰티 낱말이 있는 것만 싣습니다. 조회수와 검색은 판매량이 아닙니다.</p></div>`;
   }
 
+  // 틱톡 광고주 화면의 뷰티 분류 순위. 갈래(구강, 네일, 헤어, 메이크업)별로 몇 개인지와 조회수 합, 그리고 메이크업과 스킨케어 태그를 따로 적는다
+  function topBlock(top) {
+    const rows = top?.items || [];
+    if (!rows.length) return '';
+    const by = {};
+    rows.forEach(x => { (by[x.kind] ||= { n: 0, v: 0 }); by[x.kind].n += 1; by[x.kind].v += x.views || 0; });
+    const kinds = Object.entries(by).sort((a, b) => b[1].n - a[1].n);
+    const face = rows.filter(x => x.kind === '메이크업' || x.kind === '스킨케어');
+    const tag = x => `<span><b>${esc(x.tag)}</b> <span class="muted">${x.rank}위, 조회 ${views(x.views)}, 글 ${views(x.posts)}</span></span>`;
+    return `<h4 class="in-h">미국 뷰티 분류 상위 해시태그 <small class="muted">최근 ${top.days}일, ${top.upto}위까지 가운데 ${rows.length}개. ${day(top.read)} 읽음${old(top.read)}</small></h4>
+      <dl class="in-kv"><div><dt>갈래별</dt><dd><span class="in-chips">${kinds.map(([k, o]) => `<span><b>${esc(k)}</b> ${o.n}개 <span class="muted">조회 ${views(o.v)}</span></span>`).join('')}</span>
+          <small class="muted">뷰티 분류라도 구강, 헤어, 네일, 연말 쇼핑 태그가 대부분이고 한국 화장품 태그는 ${top.upto}위 안에 없습니다</small></dd></div>
+        ${face.length ? `<div><dt>메이크업과 스킨케어</dt><dd><span class="in-chips">${face.map(tag).join('')}</span></dd></div>` : ''}
+        <div><dt>상위 10개</dt><dd><span class="in-chips">${rows.slice(0, 10).map(tag).join('')}</span></dd></div></dl>`;
+  }
+
   function renderTiktok() {
     const t = data.tiktok || {}, live = t.live?.items || [], rank = ['지금 몰림', '꾸준', '지나감'];
     const items = (t.items || []).map((x, i) => [x, i]).sort((a, b) => (rank.indexOf(a[0].state) + 1 || 9) - (rank.indexOf(b[0].state) + 1 || 9) || a[1] - b[1]).map(a => a[0]);
     if (!live.length && !items.length) { $('tiktok').innerHTML = ''; return; }
     const read = items.find(x => x.read)?.read;
-    $('tiktok').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>틱톡 흐름 <small class="muted">${items.length ? `태그 ${items.length}개${read ? `, ${day(read)} 읽음` : ''}. 막대는 최근 12개월에 상위 영상이 올라온 달입니다` : ''}</small></h3></div>
+    $('tiktok').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>틱톡 흐름 <small class="muted">${items.length ? `태그 ${items.length}개${read ? `, ${day(read)} 읽음` : ''}. 막대는 최근 12개월에 상위 영상이 올라온 달입니다` : ''}${old(read)}</small></h3></div>
       ${items.map(x => `<details class="in-one"><summary><span class="in-name"><b>${esc(x.tag)}</b></span><span class="in-tags muted small">${(x.goods || []).map(esc).join(', ')}</span>
           <span class="in-trend">${x.state ? `${bars(x)}<span class="in-now">${chip(x.state)}</span>` : '<span class="muted small">읽은 기록 없음</span>'}</span></summary>
         <div class="in-body"><p>${esc(x.what)}</p>${x.state ? `<p class="muted small">상위 영상 ${x.n}개 가운데 ${Math.round(x.recent * 100)}%가 최근 두 달에 올라왔고, 가장 많이 올라온 달은 ${+x.top.slice(5, 7)}월(${x.top.slice(0, 4)})입니다</p>` : ''}<p class="small">${links(x.src)}</p></div></details>`).join('')}
+      ${topBlock(t.top)}
       ${live.length ? `<p class="in-live in-more"><span class="muted small">미국 뷰티 분류 상위 해시태그, 최근 7일 조회수 (${day(t.live.at)} 받음)</span> ${live.map(x => `<span class="in-tag"><b>${esc(x.tag)}</b> <span class="muted">${views(x.views)}</span></span>`).join(' ')}</p>` : ''}
-      <p class="muted small in-foot">태그 기록은 태그 화면을 직접 열어 상위 영상 30개가 올라온 달을 센 것입니다. 절반 넘게 최근 두 달에 몰려 있으면 지금 몰림, 가장 몰린 석 달이 두 달 넘게 전에 끝났으면 지나감으로 적습니다. 조회수가 아니고, 계정에 따라 순서가 조금 달라질 수 있으며, 자동으로 받지 못해 읽은 날 이후는 반영되지 않습니다. 상위 해시태그는 공개 집계 표를 날마다 받는데 뷰티와 거리가 먼 태그가 섞입니다.</p></div>`;
+      <p class="muted small in-foot">태그 기록은 태그 화면을 직접 열어 상위 영상 30개가 올라온 달을 센 것입니다. 절반 넘게 최근 두 달에 몰려 있으면 지금 몰림, 가장 몰린 석 달이 두 달 넘게 전에 끝났으면 지나감으로 적습니다. 조회수가 아니고, 계정에 따라 순서가 조금 달라질 수 있으며, 자동으로 받지 못해 읽은 날 이후는 반영되지 않습니다. 분류 순위는 틱톡 광고주 화면에서 직접 읽은 것이고, 맨 아래 7일 조회수 줄만 공개 집계 표에서 날마다 받습니다.</p></div>`;
   }
 
   function renderInsta() {
     const n = data.insta || {}, acc = n.accounts || [], ads = n.ads || [], big = n.big || [];
     if (!acc.length && !ads.length) { $('insta').innerHTML = ''; return; }
     const at = h => `<a href="https://www.instagram.com/${encodeURIComponent(h)}/" target="_blank" rel="noopener">@${esc(h)} ↗</a>`;
-    $('insta').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>인스타 매거진 <small class="muted">${day(n.read)} 읽음. 계정마다 최근 글의 표지에서 다룬 주제입니다</small></h3></div>
+    $('insta').innerHTML = `<div class="card cs-chain"><div class="cs-d-head"><h3>인스타 매거진 <small class="muted">${day(n.read)} 읽음. 계정마다 최근 글의 표지에서 다룬 주제입니다${old(n.read)}</small></h3></div>
       ${acc.map((a, i) => `<details class="in-one"${i === 0 ? ' open' : ''}><summary><span class="in-name"><b>${esc(a.name)}</b></span><span class="in-tags muted small">팔로워 ${esc(a.fol)}</span><span class="in-trend muted small">주제 ${a.topics.length}개</span></summary>
         <div class="in-body"><ul class="in-topics">${a.topics.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="small">${at(a.handle)}</p></div></details>`).join('')}
       ${ads.length ? `<h4 class="in-h">대형 매거진 계정의 광고와 협찬 <small class="muted">${big.map(b => esc(b.name)).join(', ')}의 최근 글 12개씩</small></h4>
