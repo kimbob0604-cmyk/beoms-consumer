@@ -89,6 +89,8 @@ TREND = ('트렌드 엔진', ['trend_nowcast.py'], (0, 4), '화장품 트렌드 
 BOT = ('텔레그램 봇', ['consumer_bot.py', 'daily'], (0, 4), '텔레그램 봇(@beomjun_consumer_bot) 아침 글 실패 — 다음 실행에서 다시 보냄')
 # 암호 배포 https://kimbob0604-cmyk.github.io/beoms-consumer/ (CONSUMER_PASS 가 없으면 0 으로 건너뜀, 바뀐 게 없으면 건너뜀)
 PUBLISH = ('배포', ['publish.py'], (0,), 'GitHub Pages 배포 실패 — 다음 실행에서 다시 올림')
+# 배포 앞: 코드 시험. 하나라도 깨지면 이번 배포를 건너뛴다(사이트는 직전 판 그대로, 뒤의 알림은 그대로 간다)
+TESTS = ('코드 시험', ['-m', 'unittest', 'discover', '-s', 'tests'], (0,), '코드 시험 실패로 배포를 건너뜀 (logs 의 코드 시험 부분 확인)')
 # 배포 뒤: 월간 수출 확정치 알림(차트 사진 + 표). 전월 확정치를 빠짐없이 받은 첫 실행에서 한 번 (꺼져 있으면 4).
 # 2026-11-30 빌드·배포 앞에서 뒤로 옮김 — 글의 사이트 링크를 열었을 때 같은 달 표가 이미 올라가 있게
 EXPORT_ALERT = ('수출 알림', ['export_watch.py', '--notify'], (0, 4), '월간 수출 확정치 텔레그램 알림 실패 — 다음 실행에서 다시 보냄')
@@ -116,6 +118,9 @@ def main() -> int:
     problems = []
     with open(LOG_DIR / f'daily_{datetime.now():%Y%m%d}.log', 'a', encoding='utf-8') as log:
         for step, args, ok, why in steps:
+            if step == PUBLISH[0] and run(TESTS[0], TESTS[1], log) != 0:
+                problems.append(TESTS[3])
+                continue
             code = run(step, args, log)
             if ok is not None and code not in ok:
                 problems.append(why)
