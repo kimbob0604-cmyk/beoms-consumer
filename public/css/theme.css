@@ -338,7 +338,7 @@ main table.tbl td.cs-step small { display: block; font-size: 12px; font-weight: 
 .wk-f { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
 @media (max-width: 700px) { .wk-body { padding-left: 0; } .wk-b { width: auto; } }
 
-/* 업계 화면 (industry.js): 요즘 화장법, 틱톡 흐름, 매체 새 글, 산업 읽는 법 */
+/* 업계 화면 (industry.js): 요즘 화장법, 새로 잡힌 신호, 틱톡 흐름, 인스타 매거진, 매체 새 글, 산업 읽는 법 */
 .in-one { border-top: 1px solid var(--grid); } .in-one > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 13px 0; font-size: 14px; cursor: pointer; list-style: none; }
 .in-one > summary::-webkit-details-marker { display: none; } .in-one > summary:focus-visible { outline: 2px solid var(--field); outline-offset: 2px; }
 .in-name { flex: 0 1 300px; min-width: 0; } .in-name small { margin-left: 6px; font-weight: 400; } .in-tags { flex: 1 1 160px; min-width: 0; }
@@ -358,8 +358,20 @@ main table.tbl td.cs-step small { display: block; font-size: 12px; font-weight: 
 .in-terms { margin: 8px 0 0; padding-top: 12px; border-top: 1px solid var(--grid); display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 28px; font-size: 13px; }
 .in-terms > div { display: flex; gap: 10px; align-items: baseline; } .in-terms dt { flex: none; font-weight: 600; } .in-terms dd { margin: 0; color: var(--muted); line-height: 1.55; }
 .in-srclist { margin: 0 0 16px; font-size: 13px; line-height: 1.9; max-width: 900px; } .in-srclist li.hit { background: color-mix(in srgb, var(--field) 22%, transparent); }
+/* 단계 낱말(뜨는 중, 식는 중)과 신호 줄, 틱톡 달별 막대, 후보와 순위 낱말, 급상승 검색어, 인스타 주제 */
+.in-stage { display: inline-block; margin-right: 12px; font-size: 13px; font-weight: 600; white-space: nowrap; } .in-stage .muted { font-weight: 400; } .in-stage.up, .in-kv .up, .in-chips .up { color: var(--up); } .in-stage.down, .in-kv .down { color: var(--down); } .in-stage b.up { color: var(--up); } .in-stage b.down { color: var(--down); }
+.in-now .in-stage { margin-right: 4px; } .in-bars { color: var(--muted); flex: none; vertical-align: middle; }
+.in-kv { margin: 4px 0; display: grid; gap: 0; } .in-kv > div { display: grid; grid-template-columns: 120px 1fr; gap: 18px; padding: 10px 0; border-top: 1px solid var(--grid); }
+.in-kv dt { font-weight: 600; font-size: 13px; } .in-kv dt small { display: block; font-weight: 400; } .in-kv dd { margin: 0; font-size: 14px; line-height: 1.65; min-width: 0; } .in-kv dd > small { display: block; margin-top: 2px; font-size: 12px; }
+.in-hits, .in-topics { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; line-height: 1.7; } .in-hits li { overflow-wrap: anywhere; } .in-hits a, .in-kv a { color: inherit; margin-right: 0; white-space: normal; }
+.in-topics { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 2px 28px; font-size: 14px; }
+.in-h { margin: 26px 0 8px; font-size: 14px; font-weight: 600; } .in-h small { margin-left: 8px; font-weight: 400; font-size: 12px; } .in-sub { margin: 22px 0 8px; }
+.in-words { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 32px; } .in-words li { padding: 9px 0; border-top: 1px solid var(--grid); font-size: 14px; line-height: 1.5; }
+.in-n { font-variant-numeric: tabular-nums; margin: 0 6px; } .in-words small { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-chips { display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 13px; } .in-chips > span { white-space: nowrap; } .in-chips b { font-weight: 500; } .in-views { flex: none; margin-left: auto; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) {
   .in-trend { margin-left: 0; flex-basis: 100%; } .in-name, .in-chapter .in-name { flex: 1 1 100%; } .in-tags { flex-basis: 100%; }
   .in-points > div { grid-template-columns: 1fr; gap: 4px; } .in-chapter .in-body, .in-sources .in-srclist { padding-left: 0; } .in-sources .in-srclist { padding-left: 22px; }
   .in-press li { flex-wrap: wrap; gap: 2px 10px; } .in-src { width: auto; } .in-press a { flex-basis: 100%; }
+  .in-kv > div { grid-template-columns: 1fr; gap: 4px; } .in-views { margin-left: 0; } .in-chips > span { white-space: normal; }
 }

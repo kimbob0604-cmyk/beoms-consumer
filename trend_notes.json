@@ -1,5 +1,5 @@
 {
- "note": "요즘 화장법, 틱톡 흐름, 매체 목록. 매거진과 업계지 기사로 확인해 사람이 정리한다(collect_industry.py 가 읽는다). looks 의 google, naver 는 검색 관심도를 받을 낱말이고 where 의 첫 나라 기준으로 한국이면 naver 첫 낱말, 그 밖에는 google 첫 낱말을 쓴다. media 의 feed 는 직접 열어 확인한 RSS 주소만 적고, only_beauty 가 false 면 뷰티 낱말이 있는 글만 싣는다. tiktok 의 loose 는 기사 속 이름을 태그 모양으로 옮긴 것(실제 태그 표기 미확인)이다. 고칠 때는 checked 날짜도 고친다.",
+ "note": "요즘 화장법, 후보 낱말, 틱톡 흐름, 인스타 매거진, 매체와 유튜브 채널 목록. collect_industry.py 가 읽는다. looks 와 watch 의 naver 는 소비자가 치는 비슷한 말을 한 묶음으로 더해 네이버 검색 흐름을 받을 낱말(20개까지, 쇼핑 흐름은 앞 5개), base 는 계절 탓인지 가릴 품목 전체 낱말, match 는 순위 상품 이름, 영상 제목, 기사 제목에서 찾을 낱말(= 로 시작하면 낱말로 떨어져 있을 때만), tag 는 tiktok 목록의 태그, google 은 where 의 첫 해외 나라에서 받을 낱말이다. watch 는 인스타 표지나 순위에서 먼저 눈에 띈 후보로, 설명 없이 검색 흐름만 붙인다. 석 달 넘게 식음이면 looks 에서 내린다. tiktok 의 months 는 로그인한 크롬에서 태그 화면을 열어 상위 영상 30개가 올라온 달을 센 것(read 는 읽은 날)이고, insta 는 같은 방식으로 계정 화면의 표지에서 다룬 주제를 적은 것이다. 둘 다 자동으로 받지 못하므로 다시 읽은 날 read 를 고친다. seeds 는 구글 급상승 연관 검색어를 받을 씨앗 낱말, channels 는 새 영상 제목과 조회수를 받을 유튜브 채널(id 는 채널 번호)이다. media 의 feed 는 직접 열어 확인한 RSS 주소만 적고, only_beauty 가 false 면 뷰티 낱말이 있는 글만 싣는다. 고칠 때는 checked 날짜도 고친다.",
  "checked": "2026-12-29",
  "looks": [
   {
@@ -21,13 +21,30 @@
    ],
    "naver": [
     "안티 블러셔",
-    "무화과 블러셔"
+    "안티블러셔",
+    "안티 블러쉬",
+    "안티블러쉬",
+    "무화과 블러셔",
+    "모브 블러셔",
+    "베이지 블러셔"
    ],
    "src": [
     "https://www.harpersbazaar.co.kr/article/1908188",
     "https://www.elle.co.kr/article/1909385",
     "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/"
-   ]
+   ],
+   "base": [
+    "블러셔"
+   ],
+   "match": [
+    "안티 블러",
+    "안티블러",
+    "anti-blush",
+    "anti blush",
+    "antiblush",
+    "무화과 블러셔"
+   ],
+   "tag": "#antiblush"
   },
   {
    "name": "내려 바르는 블러셔",
@@ -46,10 +63,22 @@
     "low blush placement"
    ],
    "naver": [
-    "블러셔 내려 바르기"
+    "블러셔 위치",
+    "블러셔 바르는 법",
+    "블러셔 내려 바르기",
+    "중안부 블러셔",
+    "얼굴형 블러셔"
    ],
    "src": [
     "https://www.allurekorea.com/2026/09/28/%EC%98%AC%EA%B0%80%EC%9D%84-%EC%B9%98%ED%81%AC%EB%8A%94-%EC%9C%84%EC%B9%98%EB%B6%80%ED%84%B0-%EB%8B%A4%EB%A6%85%EB%8B%88%EB%8B%A4/"
+   ],
+   "base": [
+    "블러셔"
+   ],
+   "match": [
+    "중안부 블러셔",
+    "블러셔 위치",
+    "low blush"
    ]
   },
   {
@@ -73,12 +102,26 @@
    ],
    "naver": [
     "블러 립",
-    "블러 누드립"
+    "블러립",
+    "블러 틴트",
+    "블러 누드립",
+    "블러 립스틱"
    ],
    "src": [
     "https://www.wkorea.com/?p=455507",
     "https://i-voce.jp/feed/4429712/"
-   ]
+   ],
+   "base": [
+    "립스틱",
+    "틴트"
+   ],
+   "match": [
+    "=blur",
+    "블러 립",
+    "블러 틴트",
+    "블러립"
+   ],
+   "tag": "#blurredlips"
   },
   {
    "name": "베리 버건디 립",
@@ -101,12 +144,26 @@
    ],
    "naver": [
     "버건디 립",
-    "플럼 틴트"
+    "버건디 틴트",
+    "버건디 립스틱",
+    "플럼 틴트",
+    "베리 틴트"
    ],
    "src": [
     "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/",
     "https://www.thezoereport.com/beauty/fall-2026-makeup-trends",
     "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
+   ],
+   "base": [
+    "립스틱",
+    "틴트"
+   ],
+   "match": [
+    "버건디",
+    "burgundy",
+    "=plum",
+    "플럼",
+    "=berry"
    ]
   },
   {
@@ -130,11 +187,26 @@
    ],
    "naver": [
     "스머지 아이라인",
-    "번짐 스모키"
+    "스머지 메이크업",
+    "번짐 스모키",
+    "스모키 메이크업",
+    "번진 아이라인",
+    "스머지 아이"
    ],
    "src": [
     "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/",
     "https://www.thezoereport.com/beauty/fall-2026-makeup-trends"
+   ],
+   "base": [
+    "아이라이너",
+    "아이섀도우"
+   ],
+   "match": [
+    "smudge",
+    "스머지",
+    "smoky",
+    "smokey",
+    "스모키"
    ]
   },
   {
@@ -155,12 +227,21 @@
     "eyemaxxing"
    ],
    "naver": [
-    "아이맥싱"
+    "아이맥싱",
+    "eyemaxxing"
    ],
    "src": [
     "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/",
     "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
-   ]
+   ],
+   "base": [
+    "아이섀도우"
+   ],
+   "match": [
+    "eyemaxx",
+    "아이맥싱"
+   ],
+   "tag": "#eyemaxxing"
   },
   {
    "name": "저온 홍조 2겹 치크",
@@ -178,10 +259,21 @@
     "微熱チーク"
    ],
    "naver": [
-    "레이어드 블러셔"
+    "레이어드 블러셔",
+    "블러셔 레이어링",
+    "투톤 블러셔",
+    "미열 메이크업"
    ],
    "src": [
     "https://maquia.hpplus.jp/makeup/news/124297/"
+   ],
+   "base": [
+    "블러셔"
+   ],
+   "match": [
+    "微熱チーク",
+    "레이어드 블러셔",
+    "미열 메이크업"
    ]
   },
   {
@@ -204,10 +296,24 @@
    ],
    "naver": [
     "물광 베이스",
-    "은은한 하이라이터"
+    "윤광 베이스",
+    "글로우 베이스",
+    "은은한 하이라이터",
+    "물광 메이크업"
    ],
    "src": [
     "https://i-voce.jp/feed/4429712/"
+   ],
+   "base": [
+    "파운데이션",
+    "쿠션"
+   ],
+   "match": [
+    "生ツヤ",
+    "글로우 베이스",
+    "glow base",
+    "윤광 베이스",
+    "물광 베이스"
    ]
   },
   {
@@ -228,12 +334,28 @@
     "skin tint"
    ],
    "naver": [
-    "스킨 틴트"
+    "스킨 틴트",
+    "스킨틴트",
+    "틴티드 세럼",
+    "세럼 파운데이션"
    ],
    "src": [
     "https://www.allurekorea.com/2026/08/04/part-1-2026%EB%85%84-%ED%95%98%EB%B0%98%EA%B8%B0-%EB%B7%B0%ED%8B%B0-%ED%95%AB-%ED%82%A4%EC%9B%8C%EB%93%9C",
     "https://www.thezoereport.com/beauty/fall-2026-makeup-trends"
-   ]
+   ],
+   "base": [
+    "파운데이션",
+    "쿠션"
+   ],
+   "match": [
+    "skin tint",
+    "skintint",
+    "스킨 틴트",
+    "스킨틴트",
+    "tinted serum",
+    "serum foundation"
+   ],
+   "tag": "#skintint"
   },
   {
    "name": "PDRN 세럼 루틴",
@@ -256,14 +378,28 @@
     "PDRN 美容液"
    ],
    "naver": [
+    "PDRN",
+    "피디알엔",
     "PDRN 앰플",
-    "비건 PDRN"
+    "PDRN 세럼",
+    "PDRN 크림",
+    "비건 PDRN",
+    "연어 앰플"
    ],
    "src": [
     "https://cosmeticsbusiness.com/loreal-primark-pdrn-mainstream-ordinary-medik8-clinique-dior-byoma",
     "https://cosmeticsbusiness.com/cosmetics-business-picks-5-beauty-trends-that-defined-2026",
     "https://maquia.hpplus.jp/skincare/news/120818/"
-   ]
+   ],
+   "base": [
+    "앰플",
+    "세럼"
+   ],
+   "match": [
+    "pdrn",
+    "피디알엔"
+   ],
+   "tag": "#pdrn"
   },
   {
    "name": "앰플과 미용기기 홈케어",
@@ -285,10 +421,22 @@
    ],
    "naver": [
     "뷰티 디바이스",
-    "부스터프로"
+    "부스터프로",
+    "부스터 프로",
+    "미용기기",
+    "홈케어 디바이스",
+    "에이지알"
    ],
    "src": [
     "https://www.vogue.co.kr/2026/09/07/%EC%9A%94%EC%A6%98-%EA%B4%91%EC%B1%84%ED%94%BC%EB%B6%80%EB%8A%94-%EC%9D%B4%EB%A0%87%EA%B2%8C-%EB%A7%8C%EB%93%A0%EB%8B%A4"
+   ],
+   "match": [
+    "부스터 프로",
+    "부스터프로",
+    "booster pro",
+    "age-r",
+    "디바이스",
+    "=device"
    ]
   },
   {
@@ -309,12 +457,25 @@
     "jelly mist"
    ],
    "naver": [
-    "젤리 미스트"
+    "젤리 미스트",
+    "젤리미스트",
+    "세럼 미스트",
+    "겔 미스트"
    ],
    "src": [
     "https://www.allurekorea.com/2026/07/17/%EC%9A%94%EC%A6%98-%EC%82%AC%EB%9E%8C%EB%93%A4%EC%9D%B4-%EC%96%BC%EA%B5%B4%EC%97%90-%EC%A0%A4%EB%A6%AC%EB%A5%BC-%EB%BF%8C%EB%A6%AC%EB%8A%94-%EC%9D%B4%EC%9C%A0",
     "https://www.mamabella.uk/jelly-mist-k-beauty-skincare-trend-best-uk/"
-   ]
+   ],
+   "base": [
+    "미스트"
+   ],
+   "match": [
+    "jelly mist",
+    "젤리 미스트",
+    "젤리미스트",
+    "gel mist"
+   ],
+   "tag": "#jellymist"
   },
   {
    "name": "그라인딩 스킨케어",
@@ -335,19 +496,31 @@
    ],
    "naver": [
     "그라인딩 클렌징밤",
-    "슬라이스 세럼"
+    "슬라이스 세럼",
+    "그라인딩 밤",
+    "갈아 쓰는 클렌징밤"
    ],
    "src": [
     "https://www.harpersbazaar.co.kr/article/1910327"
+   ],
+   "base": [
+    "클렌징밤"
+   ],
+   "match": [
+    "grinding",
+    "그라인딩",
+    "슬라이스 세럼",
+    "slice serum"
    ]
   },
   {
-   "name": "윈터 플러시 블러셔",
-   "en": "Winter flush blush",
+   "name": "콜드걸 메이크업",
+   "en": "Cold girl makeup",
    "kind": "메이크업",
    "what": "라즈베리, 크림슨 같은 차가운 색의 크림 블러셔를 광대 높이 바른다. 코끝에도 살짝 얹어 추위에 상기된 느낌을 낸다.",
    "where": [
-    "US"
+    "US",
+    "KR"
    ],
    "since": "2026-12",
    "goods": [
@@ -355,17 +528,32 @@
     "리퀴드 블러셔"
    ],
    "google": [
-    "winter flush blush",
-    "cold girl blush"
+    "cold girl makeup",
+    "winter flush blush"
    ],
    "naver": [
+    "콜드걸 메이크업",
+    "콜드걸",
     "윈터 블러셔",
-    "쿨톤 핑크 블러셔"
+    "겨울 블러셔",
+    "쿨톤 핑크 블러셔",
+    "동상 메이크업"
    ],
    "src": [
     "https://www.ynetnews.com/culture/lifestyle/article/bjnvzdpbqe",
-    "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/"
-   ]
+    "https://www.allurekorea.com/2026/08/19/%ec%98%ac%ea%b0%80%ec%9d%84-%eb%a9%94%ec%9d%b4%ed%81%ac%ec%97%85-%ec%9d%b4%eb%a0%87%ea%b2%8c-%eb%8b%ac%eb%9d%bc%ec%a7%91%eb%8b%88%eb%8b%a4/",
+    "https://www.tiktok.com/tag/coldgirlmakeup"
+   ],
+   "base": [
+    "블러셔"
+   ],
+   "match": [
+    "cold girl",
+    "콜드걸",
+    "winter flush",
+    "winter blush"
+   ],
+   "tag": "#coldgirlmakeup"
   }
  ],
  "tiktok": [
@@ -380,7 +568,20 @@
    "src": [
     "https://syncly.app/social-index/trends/winter-skincare-2026-10",
     "https://newengen.com/insights/tiktok-skincare-trends/"
-   ]
+   ],
+   "months": {
+    "2024-03": 4,
+    "2024-11": 1,
+    "2025-11": 4,
+    "2026-01": 1,
+    "2026-05": 1,
+    "2026-06": 3,
+    "2026-09": 2,
+    "2026-10": 3,
+    "2026-11": 3,
+    "2026-12": 8
+   },
+   "read": "2026-12-29"
   },
   {
    "tag": "#pdrn",
@@ -392,7 +593,23 @@
    "src": [
     "https://syncly.app/social-index/trends/winter-skincare-2026-10",
     "https://cosmeticsbusiness.com/cosmetics-business-picks-5-beauty-trends-that-defined-2026"
-   ]
+   ],
+   "months": {
+    "2025-04": 1,
+    "2025-09": 1,
+    "2025-11": 1,
+    "2025-12": 1,
+    "2026-02": 2,
+    "2026-03": 1,
+    "2026-04": 1,
+    "2026-05": 1,
+    "2026-06": 3,
+    "2026-07": 3,
+    "2026-10": 3,
+    "2026-11": 8,
+    "2026-12": 4
+   },
+   "read": "2026-12-29"
   },
   {
    "tag": "#jellymist",
@@ -402,7 +619,21 @@
    ],
    "src": [
     "https://www.mamabella.uk/jelly-mist-k-beauty-skincare-trend-best-uk/"
-   ]
+   ],
+   "months": {
+    "2025-11": 2,
+    "2025-12": 2,
+    "2026-01": 1,
+    "2026-02": 1,
+    "2026-03": 1,
+    "2026-04": 2,
+    "2026-05": 1,
+    "2026-06": 6,
+    "2026-07": 3,
+    "2026-11": 3,
+    "2026-12": 8
+   },
+   "read": "2026-12-29"
   },
   {
    "tag": "#toastymakeup",
@@ -415,7 +646,23 @@
    "src": [
     "https://www.cultbeauty.co.uk/blog/toasty-makeup/",
     "https://newengen.com/insights/tiktok-makeup-trends/"
-   ]
+   ],
+   "months": {
+    "2025-07": 2,
+    "2025-09": 2,
+    "2025-11": 1,
+    "2025-12": 1,
+    "2026-02": 2,
+    "2026-03": 2,
+    "2026-04": 1,
+    "2026-05": 3,
+    "2026-08": 3,
+    "2026-09": 3,
+    "2026-10": 4,
+    "2026-11": 2,
+    "2026-12": 1
+   },
+   "read": "2026-12-29"
   },
   {
    "tag": "#antiblush",
@@ -427,7 +674,15 @@
     "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/",
     "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
    ],
-   "loose": true
+   "months": {
+    "2026-07": 2,
+    "2026-08": 6,
+    "2026-09": 11,
+    "2026-10": 5,
+    "2026-11": 3,
+    "2026-12": 3
+   },
+   "read": "2026-12-29"
   },
   {
    "tag": "#eyemaxxing",
@@ -440,11 +695,20 @@
     "https://globalnews.ca/the-curator/12039419/eyemaxxing-beauty-trend/",
     "https://www.byrdie.com/winter-makeup-trends-2027-12207499"
    ],
-   "loose": true
+   "months": {
+    "2026-05": 1,
+    "2026-07": 13,
+    "2026-08": 6,
+    "2026-09": 2,
+    "2026-10": 4,
+    "2026-11": 2,
+    "2026-12": 2
+   },
+   "read": "2026-12-29"
   },
   {
    "tag": "#skinimalism",
-   "what": "세안제, 보습제, 선크림 세 단계만으로 루틴을 줄여 보여주는 유행이다.",
+   "what": "세안제, 보습제, 선크림 세 단계만으로 루틴을 줄여 보여주는 유행이다. 2022년부터 쓰인 태그라 새 흐름은 아니다.",
    "goods": [
     "클렌저",
     "보습제",
@@ -453,7 +717,101 @@
    "src": [
     "https://newengen.com/insights/tiktok-skincare-trends/"
    ],
-   "loose": true
+   "months": {
+    "2022-01": 1,
+    "2022-06": 2,
+    "2022-11": 1,
+    "2023-02": 1,
+    "2023-03": 1,
+    "2023-05": 1,
+    "2023-06": 1,
+    "2023-07": 1,
+    "2023-09": 1,
+    "2024-07": 1,
+    "2024-08": 1,
+    "2025-07": 1,
+    "2025-11": 1,
+    "2026-01": 2,
+    "2026-02": 2,
+    "2026-03": 2,
+    "2026-04": 1,
+    "2026-06": 1,
+    "2026-11": 1,
+    "2026-12": 5
+   },
+   "read": "2026-12-29"
+  },
+  {
+   "tag": "#coldgirlmakeup",
+   "what": "추위에 볼과 코끝이 붉어진 듯한 얼굴을 만드는 겨울 화장이다. 차가운 색 블러셔를 넓게 쓰고 입술은 촉촉하게 둔다.",
+   "goods": [
+    "크림 블러셔",
+    "리퀴드 블러셔",
+    "립 밤"
+   ],
+   "src": [
+    "https://www.tiktok.com/tag/coldgirlmakeup"
+   ],
+   "months": {
+    "2026-10": 1,
+    "2026-11": 10,
+    "2026-12": 19
+   },
+   "read": "2026-12-29"
+  },
+  {
+   "tag": "#skintint",
+   "what": "파운데이션 대신 얇은 스킨 틴트로 피부결만 고르게 하는 화장 영상이다. 제품 비교와 바르는 법이 함께 올라온다.",
+   "goods": [
+    "스킨 틴트",
+    "컨실러"
+   ],
+   "src": [
+    "https://www.tiktok.com/tag/skintint"
+   ],
+   "months": {
+    "2026-03": 2,
+    "2026-05": 2,
+    "2026-06": 2,
+    "2026-08": 2,
+    "2026-09": 4,
+    "2026-10": 1,
+    "2026-11": 4,
+    "2026-12": 13
+   },
+   "read": "2026-12-29"
+  },
+  {
+   "tag": "#blurredlips",
+   "what": "입술선을 흐리게 번지게 바르는 법을 보여주는 영상이다. 특정 철에 몰리지 않고 꾸준히 올라온다.",
+   "goods": [
+    "매트 립",
+    "립 틴트"
+   ],
+   "src": [
+    "https://www.tiktok.com/tag/blurredlips"
+   ],
+   "months": {
+    "2023-09": 1,
+    "2025-05": 1,
+    "2025-09": 3,
+    "2025-10": 1,
+    "2025-11": 1,
+    "2025-12": 2,
+    "2026-01": 1,
+    "2026-02": 2,
+    "2026-03": 2,
+    "2026-04": 2,
+    "2026-05": 2,
+    "2026-06": 2,
+    "2026-07": 1,
+    "2026-08": 1,
+    "2026-09": 2,
+    "2026-10": 3,
+    "2026-11": 1,
+    "2026-12": 2
+   },
+   "read": "2026-12-29"
   }
  ],
  "media": [
@@ -620,13 +978,351 @@
  ],
  "gaps": [
   "TikTok Creative Center 공개 화면에서 해시태그 목록이 보이지 않아 조회수와 순위를 확인하지 못했다.",
-  "#antiblush, #eyemaxxing, #undereyeblush, #skinimalism은 기사의 트렌드 이름을 해시태그 모양으로 옮긴 것이며 태그 표기 자체는 확인하지 못했다.",
-  "#undereyeblush 근거 기사는 2026년 2월 것이라 하반기 흐름은 확인이 약하다.",
   "오버나이트 콜라겐 마스크는 하반기 기사(월 확인)를 충분히 확보하지 못해 looks에서 뺐다.",
-  "Google Trends, Pinterest 수치는 조회하지 않았다. 검색어는 기사 표현을 바탕으로 정한 후보라 검색량 확인이 필요하다.",
   "일본의 하반기 스킨케어 루틴 유행 기사는 PDRN 신제품 외에는 확보가 약하다.",
   "Cosmetics Design-Asia는 누리집이 curl과 크롬 모두에서 404라 매체 목록에서 뺐다.",
   "Byrdie는 RSS가 403이라 feed를 비웠고, 인스타그램 계정도 확인하지 못했다. 장업신문 인스타그램 계정은 미확인이다.",
-  "Global News와 일부 해외 기사는 제휴 링크가 있는 상품 소개 성격이다."
- ]
+  "Global News와 일부 해외 기사는 제휴 링크가 있는 상품 소개 성격이다.",
+  "TikTok Creative Center(광고주 화면)는 로그인이 끝나지 않아 뷰티 분류 해시태그 순위와 조회수를 읽지 못했다(2026-12-29). 틱톡 기록은 태그 화면의 상위 영상 30개가 올라온 달을 센 것이고, 로그인한 계정에 따라 순서가 달라질 수 있다.",
+  "인스타그램은 해시태그 게시물 수를 더는 보여주지 않는다. 사진 글의 본문은 화면에서 잡히지 않아 표지에 적힌 주제만 읽었다. 글로우픽, Zans 매거진, 디스패치 뷰티 계정은 읽지 않았다.",
+  "후보(watch)의 낱말은 표지 글귀에서 옮긴 것이라 실제로 그 유행을 가리키는지 기사로 확인하지 않았다.",
+  "유튜브 채널 목록은 주소를 열어 최근 영상이 있는 채널만 골랐다. 한국 채널이 4곳뿐이다."
+ ],
+ "watch": [
+  {
+   "name": "해리포터 협업 화장품",
+   "from": "인스타 매거진 표지(뷰티어쓰, 삐룸)와 순위 상품 이름",
+   "naver": [
+    "해리포터 화장품",
+    "웨이크메이크 해리포터",
+    "해리포터 팔레트",
+    "해리포터 콜라보",
+    "메디힐 해리포터",
+    "일리윤 해리포터"
+   ],
+   "match": [
+    "harry potter",
+    "해리포터"
+   ]
+  },
+  {
+   "name": "듀얼립",
+   "from": "인스타 매거진 표지(뷰티어쓰)",
+   "naver": [
+    "듀얼립",
+    "듀얼 립",
+    "어뮤즈 듀얼립",
+    "듀얼 틴트"
+   ],
+   "base": [
+    "립스틱",
+    "틴트"
+   ],
+   "match": [
+    "dual lip",
+    "듀얼립",
+    "듀얼 립"
+   ]
+  },
+  {
+   "name": "립 마스크",
+   "from": "인스타 매거진 표지(뷰티어쓰)",
+   "naver": [
+    "립 마스크",
+    "립마스크",
+    "퓌 립 마스크",
+    "립 슬리핑 마스크"
+   ],
+   "base": [
+    "립밤"
+   ],
+   "match": [
+    "lip mask",
+    "lip sleeping",
+    "립 마스크",
+    "립마스크",
+    "립 슬리핑"
+   ]
+  },
+  {
+   "name": "퍼플 메이크업",
+   "from": "인스타 매거진 표지(우즈매거진)",
+   "naver": [
+    "퍼플 메이크업",
+    "퍼플 블러셔",
+    "라벤더 블러셔",
+    "보라색 섀도우",
+    "퍼플 섀도우"
+   ],
+   "base": [
+    "블러셔",
+    "아이섀도우"
+   ],
+   "match": [
+    "purple",
+    "lavender",
+    "퍼플",
+    "라벤더"
+   ]
+  },
+  {
+   "name": "쇼콜라 메이크업",
+   "from": "인스타 매거진 표지(뷰티어쓰)",
+   "naver": [
+    "쇼콜라 메이크업",
+    "초코 메이크업",
+    "쇼콜라티에 코어",
+    "모카 메이크업"
+   ],
+   "match": [
+    "chocolat",
+    "쇼콜라",
+    "mocha",
+    "모카"
+   ]
+  },
+  {
+   "name": "바쿠치올",
+   "from": "인스타 매거진 표지(우즈매거진)",
+   "naver": [
+    "바쿠치올",
+    "바쿠치올 세럼",
+    "바쿠치올 크림",
+    "레티놀 대체"
+   ],
+   "base": [
+    "레티놀"
+   ],
+   "match": [
+    "bakuchiol",
+    "바쿠치올"
+   ]
+  },
+  {
+   "name": "클렌징 패드",
+   "from": "인스타 매거진 표지(우즈매거진)",
+   "naver": [
+    "클렌징 패드",
+    "클렌징패드",
+    "리무버 패드"
+   ],
+   "base": [
+    "클렌징"
+   ],
+   "match": [
+    "cleansing pad",
+    "클렌징 패드",
+    "클렌징패드",
+    "remover pad"
+   ]
+  }
+ ],
+ "seeds": [
+  {
+   "q": "blush",
+   "ko": "블러셔",
+   "geo": "US"
+  },
+  {
+   "q": "lip tint",
+   "ko": "립 틴트",
+   "geo": "US"
+  },
+  {
+   "q": "korean skincare",
+   "ko": "한국 스킨케어",
+   "geo": "US"
+  },
+  {
+   "q": "serum",
+   "ko": "세럼",
+   "geo": "US"
+  },
+  {
+   "q": "sunscreen",
+   "ko": "선크림",
+   "geo": "US"
+  },
+  {
+   "q": "makeup trend",
+   "ko": "메이크업 유행",
+   "geo": "US"
+  }
+ ],
+ "channels": [
+  {
+   "name": "RISABAE",
+   "id": "UC9kmlDcqksaOnCkC_qzGacA",
+   "geo": "KR"
+  },
+  {
+   "name": "LeoJ Makeup",
+   "id": "UCnFFOjljp1_sacTz7PfIIyg",
+   "geo": "KR"
+  },
+  {
+   "name": "회사원A",
+   "id": "UCnekLiljel-Px4ClMC7b3mg",
+   "geo": "KR"
+  },
+  {
+   "name": "PONY Syndrome",
+   "id": "UCT-_4GqC-yLY1xtTHhwY0hA",
+   "geo": "KR"
+  },
+  {
+   "name": "Kawanishi Miki",
+   "id": "UCgpq8b6bCzkSLquNQeSE6QQ",
+   "geo": "JP"
+  },
+  {
+   "name": "James Charles",
+   "id": "UCucot-Zp428OwkyRm2I7v2Q",
+   "geo": "US"
+  },
+  {
+   "name": "NikkieTutorials",
+   "id": "UCzTKskwIc_-a0cGvCXA848Q",
+   "geo": "US"
+  },
+  {
+   "name": "Robert Welsh",
+   "id": "UC2GUcyD6KYjmU_ofQtPTSSA",
+   "geo": "US"
+  },
+  {
+   "name": "James Welsh",
+   "id": "UCPP291gN79qI1QZY1znOscg",
+   "geo": "US"
+  },
+  {
+   "name": "Hyram",
+   "id": "UC2sYit3cZ2CuD_8FHYH7O_Q",
+   "geo": "US"
+  },
+  {
+   "name": "Liah Yoo",
+   "id": "UC3y1VNzSbMVIUlKC2ErEVZw",
+   "geo": "US"
+  },
+  {
+   "name": "Hindash",
+   "id": "UCs7hbbgJFer2AcKtwAV5Bwg",
+   "geo": "US"
+  }
+ ],
+ "insta": {
+  "read": "2026-12-29",
+  "accounts": [
+   {
+    "name": "뷰티어쓰",
+    "handle": "beautyus_mag",
+    "fol": "9.2만",
+    "topics": [
+     "하반기 빅세일 정리",
+     "에디터가 여러 번 다시 산 제품 6가지",
+     "연차별 메이크업 차이",
+     "2013년과 2026년 메이크업 견주기",
+     "아이돌 연말 네일 모음",
+     "해리포터 협업 제품 모음",
+     "어뮤즈 듀얼립 신상",
+     "퓌 립 마스크 출시",
+     "겨울 분위기 '실연 쇼콜라티에 코어'",
+     "겨울 립밤 4가지"
+    ]
+   },
+   {
+    "name": "삐룸",
+    "handle": "b_room_mag",
+    "fol": "3,056",
+    "topics": [
+     "웨이크메이크 해리포터 에디션",
+     "메이크업 아티스트가 꼽은 2027 한일 뷰티 트렌드",
+     "성수 크리스마스 팝업 정보",
+     "손상모 제품 8종 사용기",
+     "벨벳버니와 무신사 뷰티 크리스마스 팝업",
+     "12월 2주차 한일 뷰티 트렌드",
+     "연말 메이크업 참고 사진",
+     "해외 뷰티 브랜드 6가지"
+    ]
+   },
+   {
+    "name": "우즈매거진",
+    "handle": "oozemag_",
+    "fol": "1,595",
+    "topics": [
+     "블러셔와 쉐딩 사이, 컨투어를 닮은 치크 메이크업",
+     "퍼스널 컬러 경계를 넘는 퍼플 뷰티",
+     "뷰티 브랜드 8곳 연합 팝업",
+     "뮤드 성수 팝업 후기",
+     "닥터브리드씨 성수 팝업",
+     "12월 4주차 뷰티 뉴스 모음",
+     "에포드 바쿠치올 제품",
+     "베리모어와 무신사 클렌징 패드 기획세트",
+     "에이지투웨니스 베이스 전 단계 제품",
+     "12월 올영세일 제품"
+    ]
+   }
+  ],
+  "big": [
+   {
+    "name": "얼루어 코리아",
+    "handle": "allurekorea",
+    "fol": "257.8만"
+   },
+   {
+    "name": "보그 코리아",
+    "handle": "voguekorea",
+    "fol": "526.5만"
+   },
+   {
+    "name": "엘르 코리아",
+    "handle": "ellekorea",
+    "fol": "457.4만"
+   },
+   {
+    "name": "하퍼스 바자 코리아",
+    "handle": "harpersbazaarkorea",
+    "fol": "272.4만"
+   },
+   {
+    "name": "W 코리아",
+    "handle": "wkorea",
+    "fol": "525.5만"
+   }
+  ],
+  "ads": [
+   {
+    "brand": "입생로랑 뷰티",
+    "item": "워터스테인 틴트, 2027년 1월 출시 예고",
+    "where": [
+     "얼루어 코리아",
+     "엘르 코리아",
+     "하퍼스 바자 코리아",
+     "W 코리아"
+    ]
+   },
+   {
+    "brand": "프라다 뷰티",
+    "item": "한정판 핑크 쿠션",
+    "where": [
+     "보그 코리아"
+    ]
+   },
+   {
+    "brand": "모로칸오일",
+    "item": "헤어 컬러",
+    "where": [
+     "엘르 코리아"
+    ]
+   },
+   {
+    "brand": "지미추 퍼퓸",
+    "item": "향수 두 가지",
+    "where": [
+     "하퍼스 바자 코리아"
+    ]
+   }
+  ]
+ }
 }
