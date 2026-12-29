@@ -12,10 +12,13 @@
 """
 
 import fcntl
+import os
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+
+import logmask
 
 ROOT = Path(__file__).resolve().parent
 LOG_DIR = ROOT / 'logs'
@@ -100,7 +103,9 @@ PRELIM_ALERT = ('잠정치 알림', ['collect_motie.py', '--notify'], (0, 4), '�
 def run(step: str, args: list, log) -> int:
     log.write(f'\n=== {datetime.now():%H:%M:%S} {step}: {" ".join(args)}\n')
     log.flush()
+    start = os.fstat(log.fileno()).st_size
     code = subprocess.run([sys.executable, *args], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT).returncode
+    logmask.mask_file(log.name, start)      # 오류 글의 요청 주소에 든 키
     log.write(f'=== {datetime.now():%H:%M:%S} {step} 종료 코드 {code}\n')
     log.flush()
     return code
