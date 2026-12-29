@@ -168,8 +168,15 @@ class Brands(unittest.TestCase):
         self.assertEqual(brands.owner_of('닥터지', '레드 블레미쉬 클리어 수딩 크림', out), '고운세상코스메틱')
         self.assertIsNone(brands.owner_of('Dr.Groot', 'Shampoo', out))                               # dr.g 는 낱말로 떨어져 있을 때만
         self.assertIsNone(brands.owner_of(None, 'Kitschy Hair Clip 912ml', out))
+        self.assertEqual(brands.outside_of('푸드올로지', '콜레올로지 컷팅제로', out), ('어댑트', '화장품 아님'))      # 같은 회사라도 종류는 맞은 줄에서 읽는다
+        self.assertEqual(brands.outside_of('오브제', '내추럴 커버 파운데이션 PRO', out), ('어댑트', '국내 비상장'))
+        self.assertEqual(brands.outside_of('리더스', '밀크 스폰지 마스크', out), ('리더스코스메틱', '표 밖 상장사'))
+        self.assertEqual(brands.outside_of(None, 'Nizoral Anti-Dandruff Shampoo', out), ('Arcadia Consumer Healthcare', '화장품 아님'))
+        self.assertEqual(brands.outside_of('리더스킨', '오브제리 크림', out), ('', ''))
         raw = json.loads((ROOT / 'beauty_brands.json').read_text(encoding='utf-8'))['outside']
         self.assertTrue(all(o.get('src') for o in raw if o['kind'] != '표 밖 상장사'))                 # 표 밖 회사는 근거 주소가 있어야 한다
+        aliases = [a for o in raw for a in o['brands']]
+        self.assertEqual(len(aliases), len(set(aliases)))                                             # 한 표기는 한 줄에만
         rows, missing = brands.for_page([('가', ['a'])], {'가': '000010', '나': '000020'}, [('나', ['b'], '표 밖 상장사'), ('다', ['c'], '국내 비상장')])
         self.assertEqual(rows, [{'c': '000010', 'a': ['a']}, {'n': '다', 'a': ['c'], 'k': '국내 비상장'}])      # 표 안에 든 회사는 표 밖 줄에서 뺀다
 

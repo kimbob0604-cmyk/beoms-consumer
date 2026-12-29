@@ -75,6 +75,16 @@ def owner_of(brand, product, owners: list):
     return None
 
 
+def outside_of(brand, product, others: list) -> tuple:
+    """순위 한 줄이 표 밖 어느 회사 것인지 (회사 이름, 종류). 없으면 ('', '').
+    한 회사가 화장품 브랜드와 식품 브랜드를 같이 하면 줄이 둘이라, 종류는 회사가 아니라 맞은 줄에서 읽는다."""
+    text = clean(f"{brand or ''} {product or ''}")
+    for company, aliases, kind in others:
+        if any(matches(a, text) for a in aliases):
+            return company, kind
+    return '', ''
+
+
 def for_page(owners: list, codes: dict, others: list | None = None) -> tuple:
     """화면에 실을 모양 [{'c': 종목 코드, 'a': [표기]}] 과, 표(beauty.json 회사 목록)에 없어 빠진 회사 이름들.
     others(outside() 결과)는 코드 없이 [{'n': 회사 이름, 'a': [표기], 'k': 종류}] 로 뒤에 붙는다. 표 안에 든 회사는 뺀다."""
