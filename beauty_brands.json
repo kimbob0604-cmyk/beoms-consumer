@@ -809,6 +809,242 @@
    ],
    "kind": "화장품 아님",
    "src": "https://www.marubeni.com/en/news/2026/release/00037.html"
+  },
+  {
+   "company": "리더스코스메틱",
+   "brands": [
+    "=리더스",
+    "리더스코스메틱",
+    "leaders insolution"
+   ],
+   "kind": "표 밖 상장사",
+   "src": "https://www.leaderscosmetics.com"
+  },
+  {
+   "company": "동아제약",
+   "brands": [
+    "파티온",
+    "fation"
+   ],
+   "kind": "표 밖 상장사",
+   "src": "https://www.fation.co.kr/"
+  },
+  {
+   "company": "LF",
+   "brands": [
+    "=아떼"
+   ],
+   "kind": "표 밖 상장사",
+   "src": "https://news.bizwatch.co.kr/article/consumer/2025/12/09/0032"
+  },
+  {
+   "company": "이안에프엔씨",
+   "brands": [
+    "=2an",
+    "투에이엔"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://fashionbiz.co.kr/article/226573"
+  },
+  {
+   "company": "한방미인화장품HBMIC",
+   "brands": [
+    "뷰티레시피"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://brecipe.com/"
+  },
+  {
+   "company": "왁티",
+   "brands": [
+    "에스더블유나인틴",
+    "=sw19"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://magazine.hankyung.com/business/article/202609304556b"
+  },
+  {
+   "company": "바람인터내셔날",
+   "brands": [
+    "디어달리아",
+    "dear dahlia"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.cosinkorea.com/news/article.html?no=37903"
+  },
+  {
+   "company": "엔드게임벤처스",
+   "brands": [
+    "베이시아",
+    "=basea"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://basea.co.kr/"
+  },
+  {
+   "company": "어댑트",
+   "brands": [
+    "=오브제",
+    "=obge"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://www.cosinkorea.com/news/article.html?no=57224"
+  },
+  {
+   "company": "어댑트",
+   "brands": [
+    "에이페",
+    "epais"
+   ],
+   "kind": "국내 비상장",
+   "src": "http://www.hansbiz.co.kr/news/articleView.html?idxno=891481"
+  },
+  {
+   "company": "브라이트이스트",
+   "brands": [
+    "문오피스",
+    "moonoffice"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://moonoffice.co.kr/"
+  },
+  {
+   "company": "언네임드",
+   "brands": [
+    "=리베르"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://liber-seoul.com/shopinfo/company.html"
+  },
+  {
+   "company": "스킨이데아",
+   "brands": [
+    "메디필",
+    "medi-peel",
+    "medipeel"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://biz.sbs.co.kr/amp/article/20000332627"
+  },
+  {
+   "company": "자연인",
+   "brands": [
+    "아이소이",
+    "=isoi"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://isoi.co.kr/"
+  },
+  {
+   "company": "더젊음마켓",
+   "brands": [
+    "네리티아",
+    "neritia"
+   ],
+   "kind": "국내 비상장",
+   "src": "https://neritia.com/"
+  },
+  {
+   "company": "에스티로더",
+   "brands": [
+    "르라보",
+    "le labo"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.lelabofragrances.com/client-care-terms-and-conditions.html"
+  },
+  {
+   "company": "로레알",
+   "brands": [
+    "메종 마르지엘라",
+    "maison margiela"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.loreal.com/en/luxe-division/maison-margiela-fragrances/"
+  },
+  {
+   "company": "Beauty Creations Cosmetics",
+   "brands": [
+    "beauty creations"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.latintimes.com/exclusive-beauty-creations-esmeralda-hernandez-what-it-takes-latina-founder-scale-cosmetics-595158"
+  },
+  {
+   "company": "GravitiQ X",
+   "brands": [
+    "grace & stella"
+   ],
+   "kind": "해외 기업",
+   "src": "https://tsdr.uspto.gov/statusview/sn87159870"
+  },
+  {
+   "company": "Body Restore",
+   "brands": [
+    "body restore shower"
+   ],
+   "kind": "해외 기업",
+   "src": "https://tsdr.uspto.gov/statusview/sn97481588"
+  },
+  {
+   "company": "EADEM",
+   "brands": [
+    "=eadem"
+   ],
+   "kind": "해외 기업",
+   "src": "https://www.eadem.co/pages/about"
+  },
+  {
+   "company": "Zhejiang Jinghui Cosmetics",
+   "brands": [
+    "qawafi"
+   ],
+   "kind": "해외 기업",
+   "src": "https://tsdr.uspto.gov/statusview/sn99161830"
+  },
+  {
+   "company": "넥스온케어",
+   "brands": [
+    "라피타",
+    "lapitta"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://lapitta.co.kr/shopinfo/company.html"
+  },
+  {
+   "company": "딥포인트",
+   "brands": [
+    "포뷰트",
+    "forbeaut"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://www.forbeaut.co.kr/shopinfo/company.html"
+  },
+  {
+   "company": "오리온",
+   "brands": [
+    "=닥터유",
+    "닥터유프로"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://newstomato.com/ReadNews.aspx?no=1131444"
+  },
+  {
+   "company": "이그니스",
+   "brands": [
+    "랩노쉬",
+    "labnosh"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://zdnet.co.kr/view/?no=20260420104738"
+  },
+  {
+   "company": "Arcadia Consumer Healthcare",
+   "brands": [
+    "nizoral"
+   ],
+   "kind": "화장품 아님",
+   "src": "https://concp.com/wp-content/uploads/2026/01/Arcadia-Press-Release_vF.pdf"
   }
  ]
 }

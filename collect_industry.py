@@ -361,7 +361,6 @@ def sales_rows(rankings: dict) -> list[dict]:
     """판매 순위 채널의 줄만(틱톡 해시태그 같은 콘텐츠 칸은 뺀다). 견줄 글(text)은 상품 이름과 덧붙임(국문 이름)이다.
     co 는 판정표에 있는 상장사, 없으면 own 과 kind 에 표 밖 회사(비상장, 해외 기업, 화장품 아님)를 적는다. 둘 다 비면 운영사를 확인하지 못한 줄이다."""
     owners, others = brands.load(), brands.outside()
-    kinds = {company: kind for company, _, kind in others}
     rows = []
     for sec in rankings.get('sections', []):
         for ch in sec.get('channels', []):
@@ -371,9 +370,9 @@ def sales_rows(rankings: dict) -> list[dict]:
             for x in ch.get('items', []):
                 name = x.get('product_name') or ''
                 co = brands.owner_of(x.get('brand'), name, owners) or ''
-                own = '' if co else brands.owner_of(x.get('brand'), name, others) or ''
+                own, kind = ('', '') if co else brands.outside_of(x.get('brand'), name, others)
                 rows.append({'ch': ch.get('label') or key, 'rank': x.get('rank'), 'brand': x.get('brand') or '', 'name': name,
-                             'co': co, 'own': own, 'kind': kinds.get(own, ''), 'text': brands.clean(f"{name} {x.get('note') or ''}")})
+                             'co': co, 'own': own, 'kind': kind, 'text': brands.clean(f"{name} {x.get('note') or ''}")})
     return rows
 
 

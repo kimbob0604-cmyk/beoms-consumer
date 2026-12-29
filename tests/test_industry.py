@@ -139,7 +139,7 @@ class Signals(unittest.TestCase):
         r = {'sections': [{'channels': [{'channel': 'oliveyoung', 'label': '올영', 'items': [
             {'rank': 1, 'product_name': 'A Serum', 'brand': '가'}, {'rank': 2, 'product_name': 'B Cream', 'brand': '나'}, {'rank': 3, 'product_name': 'C Toner', 'brand': '다'}]}]}]}
         with mock.patch.object(ci.brands, 'load', return_value=[('상장사', ['가'])]), \
-                mock.patch.object(ci.brands, 'outside', return_value=[('비상장사', ['나', '가'], '국내 비상장')]):
+                mock.patch.object(ci.brands, 'outside', return_value=[('비상장사', ['나', '가'], '국내 비상장')]):      # 가는 상장사가 먼저 잡는다
             got = ci.sales_rows(r)
         self.assertEqual([(x['co'], x['own'], x['kind']) for x in got], [('상장사', '', ''), ('', '비상장사', '국내 비상장'), ('', '', '')])
         mix = ci.owner_mix(got)
