@@ -5,17 +5,35 @@
 // - fetch 를 한 겹 감싸서 위 둘을 처리하므로 util.js, stock.js, consumer.js 는 고치지 않는다. util.js 보다 먼저 읽혀야 한다.
 (() => {
   const LOCKED = false;
-  if (!LOCKED) return;
+  const orig = window.fetch.bind(window);
+  // 자료 요청 제한 시간. 서버가 답을 안 하면 화면이 '갱신 중'에서 멈추므로 30초 뒤 끊어 실패로 넘긴다(그러면 '다시 받기'가 뜬다).
+  // 본문까지 다 받아야 끝난 것으로 본다. 암호를 넣는 시간은 세지 않는다(실제 요청에만 건다). 잠그지 않은 로컬 화면에도 같이 건다.
+  const LIMIT = 30000;
+  async function timed(url, init) {
+    const c = new AbortController();
+    const t = setTimeout(() => c.abort(), LIMIT);
+    try {
+      const r = await orig(url, { ...init, signal: c.signal });
+      const body = await r.arrayBuffer();
+      return new Response([204, 205, 304].includes(r.status) ? null : body, { status: r.status, statusText: r.statusText, headers: r.headers });
+    } catch (e) {
+      if (c.signal.aborted) throw new Error(`${url}: ${LIMIT / 1000}초 안에 응답이 없습니다`);
+      throw e;
+    } finally { clearTimeout(t); }
+  }
+  if (!LOCKED) {
+    window.fetch = (input, init) => (typeof input === 'string' && /^(?:\.\/)?data\//.test(input) ? timed(input, init) : orig(input, init));
+    return;
+  }
   const DASH = '../beoms-dashboard/';
   const OWN = new Set(['consumer.json', 'consumer_calls.json', 'trends.json', 'naver_trends.json', 'news.json', 'ratios.json', 'beauty.json', 'cuts.json', 'product_rankings.json', 'rankings.json', 'rankings-status.json', 'rank_moves.json', 'signal_check.json', 'industry.json', 'altdata.json']);
-  const orig = window.fetch.bind(window);
   const b64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
   let keyP = null;
 
   function unlock() {
     if (keyP) return keyP;
     keyP = (async () => {
-      const lock = await (await orig(`data/lock.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })).json();
+      const lock = await (await timed(`data/lock.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-store' })).json();
       const salt = b64(lock.salt), chk = b64(lock.check);
       const ok = async k => { try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: chk.slice(0, 12) }, k, chk.slice(12)); return true; } catch (e) { return false; } };
       const id = 'consumer.key.' + lock.salt.slice(0, 8);
@@ -52,9 +70,9 @@
     const m = /^(?:\.\/)?data\/([^?#]+)(\?[^#]*)?$/.exec(url);
     if (!m) return orig(input, init);
     const [, name, qs = ''] = m;
-    if (!OWN.has(name)) return orig(`${DASH}data/${name}${qs}`, init);        // 종목 패널 → 범스보드 공개 사이트
+    if (!OWN.has(name)) return timed(`${DASH}data/${name}${qs}`, init);        // 종목 패널 → 범스보드 공개 사이트
     const k = await unlock();
-    const r = await orig(`data/${name}.enc${qs}`, init);
+    const r = await timed(`data/${name}.enc${qs}`, init);
     if (!r.ok) return r;                                                        // 올리지 않은 파일(altdata 등) → 그 카드는 숨는다
     const b = new Uint8Array(await r.arrayBuffer());
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k, b.slice(12));
