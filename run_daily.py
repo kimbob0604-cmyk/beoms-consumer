@@ -71,6 +71,8 @@ STEPS = [
     # NH 아마존 Top 100 PDF: ~/Downloads·research/amazon/ 에 새 파일이 있으면 db/amazon.db 로 (없으면 바로 끝, 화면은 이 컴퓨터에서만)
     # 산업부 '○월 수출입 동향'(매월 1일 09시) 품목 잠정치 — 전월 치가 있으면 바로 끝, 아직이면 4
     ('수출 잠정치', ['collect_motie.py'], (0, 4), '산업부 수출입 동향 잠정치 받기 실패 — PDF 모양 확인(collect_motie.py)'),
+    # 10일 단위 화장품 수출 속보(11일, 21일, 1일): 증권사 공개 채널 글에서 숫자만 → db/prelim.db. 이번 기간이 있으면 바로 끝, 아직이면 4. 공개 배포 안 함
+    ('수출 속보', ['collect_prelim.py'], (0, 4), '화장품 10일 수출 속보 못 받음: 채널 글 모양 확인(collect_prelim.py)'),
     ('아마존 Top 100', ['amazon_top100.py', '--scan'], (0,), '아마존 Top 100 PDF 읽기 실패 — 파일 모양 확인(amazon_top100.py)'),
     # 저장 버튼(save_button.html)으로 ~/Downloads 에 내려받은 페이지 → research/saved/ 로 옮기고 감시말 세기 (없으면 바로 끝)
     ('저장 페이지', ['saved_pages.py'], (0,), '저장 버튼 파일 읽기 실패 — ~/Downloads 의 beomsave 파일 확인(saved_pages.py)'),
